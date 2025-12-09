@@ -104,7 +104,7 @@ export default async function DailyLogsPage({ params }: { params: Promise<{ id: 
                      </p>
                      <div className="flex gap-3 overflow-x-auto pb-2">
                         {log.weather_evidence.map((evidence: any) => (
-                           <a key={evidence.id} href={evidence.image_url} target="_blank" rel="noopener noreferrer" className="group relative block w-32 h-24 flex-shrink-0 rounded overflow-hidden border">
+                           <a key={evidence.id} href={evidence.image_url} target="_blank" rel="noopener noreferrer" className="group relative block w-32 h-24 shrink-0 rounded overflow-hidden border">
                               <Image 
                                 src={evidence.image_url} 
                                 alt="Evidence" 
