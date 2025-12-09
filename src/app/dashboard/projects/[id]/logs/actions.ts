@@ -76,3 +76,47 @@ export async function recordMaterialUsage(logId: string, projectId: string, form
   revalidatePath(`/dashboard/projects/${projectId}/logs`)
   return { success: true, message: "Material deducted successfully" }
 }
+
+// 3. Upload Weather Evidence Photo
+export async function uploadWeatherEvidence(logId: string, projectId: string, formData: FormData) {
+  const supabase = await createClient()
+
+  // Auth Check
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { success: false, message: 'Unauthorized' }
+
+  const file = formData.get('file') as File
+  const notes = formData.get('notes') as string
+
+  if (!file) return { success: false, message: "No file selected" }
+
+  // 1. Upload to Supabase Storage (Reuse 'project-files' bucket)
+  const fileExt = file.name.split('.').pop()
+  // Path: project_id / weather / log_id / random_name.jpg
+  const filePath = `${projectId}/weather/${logId}/${Date.now()}.${fileExt}`
+
+  const { error: uploadError } = await supabase.storage
+    .from('project-files')
+    .upload(filePath, file)
+
+  if (uploadError) return { success: false, message: "Upload failed: " + uploadError.message }
+
+  // 2. Get URL
+  const { data: urlData } = supabase.storage
+    .from('project-files')
+    .getPublicUrl(filePath)
+
+  // 3. Save to Database
+  const { error: dbError } = await supabase
+    .from('weather_evidence')
+    .insert({
+      log_id: logId,
+      image_url: urlData.publicUrl,
+      notes: notes
+    })
+
+  if (dbError) return { success: false, message: "Database insert failed" }
+
+  revalidatePath(`/dashboard/projects/${projectId}/logs`)
+  return { success: true, message: "Weather evidence saved" }
+}
