@@ -3,19 +3,16 @@
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
 
-// 1. Create a simple Daily Log Entry
+// 1. Create Daily Log Logic
 export async function createDailyLog(formData: FormData, projectId: string) {
   const supabase = await createClient()
-   // 1. Get User
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { success: false, message: 'Unauthorized' }
 
-  // 2. Extract Data
   const date = formData.get('date') as string
   const weather = formData.get('weather') as string
   const work_description = formData.get('work_description') as string
 
-  // 3. Attempt Insert
   const { error } = await supabase
     .from('daily_logs')
     .insert({
@@ -26,17 +23,16 @@ export async function createDailyLog(formData: FormData, projectId: string) {
       created_by: user.id
     })
 
-  // 4. IMPROVED ERROR LOGGING
   if (error) {
-    console.error("LOGGING ERROR:", error) 
-    return { success: false, message: `Failed: ${error.message}` }
+     console.error("LOG ERROR:", error)
+     return { success: false, message: 'Failed to create log' }
   }
 
   revalidatePath(`/dashboard/projects/${projectId}/logs`)
   return { success: true, message: 'Daily log entry created' }
 }
 
-// 2. The Complex Action: Record Usage AND Deduct Stock
+// 2. Material Usage Logic (Deducts stock)
 export async function recordMaterialUsage(logId: string, projectId: string, formData: FormData) {
   const supabase = await createClient()
 
@@ -45,7 +41,7 @@ export async function recordMaterialUsage(logId: string, projectId: string, form
 
   if (!qtyUsed || qtyUsed <= 0) return { success: false, message: "Invalid quantity" }
 
-  // A. Check current stock first
+  // A. Check Stock
   const { data: item } = await supabase
     .from('inventory')
     .select('quantity_in_stock')
@@ -57,7 +53,7 @@ export async function recordMaterialUsage(logId: string, projectId: string, form
     return { success: false, message: `Not enough stock! Available: ${item.quantity_in_stock}` }
   }
 
-  // B. Deduct Stock (Update Inventory)
+  // B. Deduct Stock
   const newStock = Number(item.quantity_in_stock) - qtyUsed
   const { error: updateError } = await supabase
     .from('inventory')
@@ -66,7 +62,7 @@ export async function recordMaterialUsage(logId: string, projectId: string, form
   
   if (updateError) return { success: false, message: "Failed to update inventory" }
 
-  // C. Record Usage History
+  // C. Record History
   const { error: logError } = await supabase
     .from('daily_material_usage')
     .insert({
