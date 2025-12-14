@@ -15,6 +15,7 @@ export function ProjectNav({ projectId }: { projectId: string }) {
     { name: "Daily Logs", href: `${baseUrl}/logs` },
     { name: "Evidence & Files", href: `${baseUrl}/evidence` }, // The document module
     { name: "Project Inventory", href: `${baseUrl}/inventory` },
+    { name: "Billing", href: `${baseUrl}/billing` },
     { name: "Settings", href: `${baseUrl}/settings` },
   ]
 
