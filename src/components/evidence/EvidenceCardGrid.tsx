@@ -1,0 +1,86 @@
+import { Card, CardContent, CardFooter } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Download, FileText, Image as ImageIcon } from "lucide-react"
+import { format } from "date-fns"
+
+// Reusing styles from EvidenceTable for consistency
+const categoryStyles: Record<string, string> = {
+    letter_in: "bg-blue-100 text-blue-700 hover:bg-blue-100",
+    letter_out: "bg-indigo-100 text-indigo-700 hover:bg-indigo-100",
+    bill_submitted: "bg-amber-100 text-amber-700 hover:bg-amber-100",
+    bill_certified: "bg-green-100 text-green-700 hover:bg-green-100",
+    handover_map: "bg-purple-100 text-purple-700 hover:bg-purple-100",
+    default: "bg-slate-100 text-slate-700 hover:bg-slate-100"
+}
+
+export function EvidenceCardGrid({ docs }: { docs: any[] }) {
+    if (docs.length === 0) {
+        return (
+            <div className="flex flex-col items-center justify-center p-12 text-slate-500 border rounded-md border-dashed bg-slate-50/50">
+                <FileText className="h-10 w-10 mb-3 text-slate-300" />
+                <p>No documents found matching your filters.</p>
+            </div>
+        )
+    }
+
+    // Helper to check for image extensions (naive check for UI purposes)
+    const isImage = (url: string) => {
+        if (!url) return false
+        const ext = url.split('.').pop()?.toLowerCase()
+        return ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext || '')
+    }
+
+    return (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {docs.map((doc) => {
+                const isImg = isImage(doc.file_url)
+                return (
+                    <Card key={doc.id} className="group overflow-hidden hover:shadow-md transition-all duration-200 border-slate-200">
+                        {/* Preview/Icon Area */}
+                        <div className="aspect-[4/3] bg-slate-100 flex items-center justify-center border-b relative overflow-hidden">
+                            {isImg ? (
+                                // In a real app we'd use Next.js Image with a proxy/loader, but here we use the raw URL if accessible
+                                // or a placeholder. Assuming file_url is accessible.
+                                <img
+                                    src={doc.file_url}
+                                    alt={doc.name}
+                                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                    loading="lazy"
+                                />
+                            ) : (
+                                <FileText className="h-12 w-12 text-slate-300 group-hover:text-slate-400 transition-colors" />
+                            )}
+
+                            <div className="absolute top-2 right-2">
+                                <Badge className={`${categoryStyles[doc.category] || categoryStyles.default} shadow-sm border-0`} variant="secondary">
+                                    {doc.category.replace('_', ' ')}
+                                </Badge>
+                            </div>
+                        </div>
+
+                        <CardContent className="p-4">
+                            <div className="mb-2">
+                                <h3 className="font-semibold text-slate-900 truncate leading-tight" title={doc.name}>{doc.name}</h3>
+                                <p className="text-xs text-slate-500 truncate mt-1" title={doc.description}>{doc.description || "No description"}</p>
+                            </div>
+
+                            <div className="flex items-center justify-between text-xs text-slate-400 mt-3 pt-3 border-t border-slate-100">
+                                <span className="font-mono">{doc.reference_no || "-"}</span>
+                                <span>{format(new Date(doc.doc_date), 'MMM dd, yyyy')}</span>
+                            </div>
+                        </CardContent>
+
+                        <CardFooter className="p-4 pt-0">
+                            <a href={doc.file_url} target="_blank" rel="noopener noreferrer" className="w-full">
+                                <Button size="sm" variant="outline" className="w-full h-9 hover:bg-slate-50 hover:text-slate-900">
+                                    <Download className="h-3.5 w-3.5 mr-2" /> Download
+                                </Button>
+                            </a>
+                        </CardFooter>
+                    </Card>
+                )
+            })}
+        </div>
+    )
+}
