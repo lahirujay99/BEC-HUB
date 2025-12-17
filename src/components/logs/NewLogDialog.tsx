@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner"
 import { PlusSquare, Sun, CloudRain, CloudLightning } from "lucide-react"
 
-export function NewLogDialog({ projectId }: { projectId: string }) {
+export function NewLogDialog({ projectId, defaultDate }: { projectId: string, defaultDate?: Date }) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
 
@@ -50,27 +50,33 @@ export function NewLogDialog({ projectId }: { projectId: string }) {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Date</Label>
-              <Input name="date" type="date" required defaultValue={new Date().toISOString().split('T')[0]} />
+              <Input
+                name="date"
+                type="date"
+                required
+                defaultValue={defaultDate ? defaultDate.toISOString().split('T')[0] : new Date().toISOString().split('T')[0]}
+                max={new Date().toISOString().split('T')[0]}
+              />
             </div>
             <div className="space-y-2">
               <Label>Weather Condition</Label>
               <Select name="weather" defaultValue="sunny">
-                 <SelectTrigger>
-                   <SelectValue />
-                 </SelectTrigger>
-                 <SelectContent>
-                   <SelectItem value="sunny">Sunny (Work Normal)</SelectItem>
-                   <SelectItem value="cloudy">Cloudy</SelectItem>
-                   <SelectItem value="light_rain">Light Rain</SelectItem>
-                   <SelectItem value="heavy_rain">Heavy Rain (Halts Work)</SelectItem>
-                 </SelectContent>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="sunny">Sunny (Work Normal)</SelectItem>
+                  <SelectItem value="cloudy">Cloudy</SelectItem>
+                  <SelectItem value="light_rain">Light Rain</SelectItem>
+                  <SelectItem value="heavy_rain">Heavy Rain (Halts Work)</SelectItem>
+                </SelectContent>
               </Select>
             </div>
           </div>
 
           <div className="space-y-2">
-             <Label>Work Accomplished / Description</Label>
-             <Textarea name="work_description" placeholder="Laid 40m pipe at section B..." required rows={4} />
+            <Label>Work Accomplished / Description</Label>
+            <Textarea name="work_description" placeholder="Laid 40m pipe at section B..." required rows={4} />
           </div>
 
           <Button type="submit" disabled={loading} className="w-full">
