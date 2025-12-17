@@ -13,6 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner"
 import { PlusSquare, Sun, CloudRain, CloudLightning } from "lucide-react"
 
+import { format } from "date-fns"
+
 export function NewLogDialog({ projectId, defaultDate }: { projectId: string, defaultDate?: Date }) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -54,8 +56,8 @@ export function NewLogDialog({ projectId, defaultDate }: { projectId: string, de
                 name="date"
                 type="date"
                 required
-                defaultValue={defaultDate ? defaultDate.toISOString().split('T')[0] : new Date().toISOString().split('T')[0]}
-                max={new Date().toISOString().split('T')[0]}
+                defaultValue={defaultDate ? format(defaultDate, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd')}
+                max={format(new Date(), 'yyyy-MM-dd')}
               />
             </div>
             <div className="space-y-2">
