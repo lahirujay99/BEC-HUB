@@ -1,4 +1,4 @@
-import { Card, CardContent, CardFooter } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Download, FileText, Image as ImageIcon } from "lucide-react"
@@ -32,13 +32,13 @@ export function EvidenceCardGrid({ docs }: { docs: any[] }) {
     }
 
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             {docs.map((doc) => {
                 const isImg = isImage(doc.file_url)
                 return (
                     <Card key={doc.id} className="group overflow-hidden hover:shadow-md transition-all duration-200 border-slate-200">
                         {/* Preview/Icon Area */}
-                        <div className="aspect-[4/3] bg-slate-100 flex items-center justify-center border-b relative overflow-hidden">
+                        <div className="aspect-video bg-slate-100 flex items-center justify-center border-b relative overflow-hidden">
                             {isImg ? (
                                 // In a real app we'd use Next.js Image with a proxy/loader, but here we use the raw URL if accessible
                                 // or a placeholder. Assuming file_url is accessible.
@@ -53,31 +53,31 @@ export function EvidenceCardGrid({ docs }: { docs: any[] }) {
                             )}
 
                             <div className="absolute top-2 right-2">
-                                <Badge className={`${categoryStyles[doc.category] || categoryStyles.default} shadow-sm border-0`} variant="secondary">
+                                <Badge className={`${categoryStyles[doc.category] || categoryStyles.default} shadow-sm border-0 text-[10px] px-1.5 py-0`} variant="secondary">
                                     {doc.category.replace('_', ' ')}
                                 </Badge>
                             </div>
                         </div>
 
-                        <CardContent className="p-4">
+                        <CardContent className="p-3">
                             <div className="mb-2">
-                                <h3 className="font-semibold text-slate-900 truncate leading-tight" title={doc.name}>{doc.name}</h3>
-                                <p className="text-xs text-slate-500 truncate mt-1" title={doc.description}>{doc.description || "No description"}</p>
+                                <h3 className="font-semibold text-slate-900 truncate leading-tight text-sm" title={doc.name}>{doc.name}</h3>
+                                <p className="text-[10px] text-slate-500 truncate mt-0.5" title={doc.description}>{doc.description || "No description"}</p>
                             </div>
 
-                            <div className="flex items-center justify-between text-xs text-slate-400 mt-3 pt-3 border-t border-slate-100">
+                            <div className="flex items-center justify-between text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-100">
                                 <span className="font-mono">{doc.reference_no || "-"}</span>
                                 <span>{format(new Date(doc.doc_date), 'MMM dd, yyyy')}</span>
                             </div>
                         </CardContent>
 
-                        <CardFooter className="p-4 pt-0">
-                            <a href={doc.file_url} target="_blank" rel="noopener noreferrer" className="w-full">
-                                <Button size="sm" variant="outline" className="w-full h-9 hover:bg-slate-50 hover:text-slate-900">
-                                    <Download className="h-3.5 w-3.5 mr-2" /> Download
+                        <div className="px-3 pb-3">
+                            <a href={doc.file_url} target="_blank" rel="noopener noreferrer" className="block w-full">
+                                <Button size="sm" variant="outline" className="w-full h-7 text-xs hover:bg-slate-50 hover:text-slate-900 border-slate-200">
+                                    <Download className="h-3 w-3 mr-1.5" /> Download
                                 </Button>
                             </a>
-                        </CardFooter>
+                        </div>
                     </Card>
                 )
             })}
