@@ -5,6 +5,7 @@ import { updateProfile, type ProfileState } from "@/app/dashboard/profile/action
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { toast } from "sonner"
 import { useEffect } from "react"
@@ -36,48 +37,46 @@ export function ProfileForm({
     }, [state])
 
     return (
-        <Card className="w-full max-w-2xl">
-            <CardHeader>
-                <CardTitle>Profile Information</CardTitle>
+        <Card className="w-full h-full border-none shadow-md">
+            <CardHeader className="pb-4 border-b border-slate-100 mb-6">
+                <CardTitle className="text-xl">Edit Profile</CardTitle>
                 <CardDescription>
-                    Update your personal details here.
+                    Manage your public profile and private information.
                 </CardDescription>
             </CardHeader>
             <form action={formAction}>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-6">
 
-                    <div className="space-y-2">
-                        <Label htmlFor="email">Email</Label>
-                        <Input
-                            id="email"
-                            value={userEmail}
-                            disabled
-                            className="bg-slate-100 text-slate-500"
-                        />
-                    </div>
-
-                    <div className="space-y-2">
+                    <div className="grid gap-2">
                         <Label htmlFor="full_name">Full Name</Label>
                         <Input
                             id="full_name"
                             name="full_name"
-                            defaultValue={initialFullName}
+                            defaultValue={initialFullName ?? ''}
                             placeholder="Enter your full name"
                             required
+                            className="bg-white"
                         />
                         {state.error && <p className="text-sm text-red-500">{state.error}</p>}
                     </div>
 
-                    <div className="space-y-2">
-                        <Label htmlFor="role">Role</Label>
-                        <div className="p-2 border rounded-md bg-slate-50 text-slate-600 text-sm font-medium capitalize">
-                            {userRole || 'User'}
-                        </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="email">Email Address</Label>
+                        <Input
+                            id="email"
+                            value={userEmail ?? ''}
+                            disabled
+                            readOnly
+                            className="bg-slate-50 text-slate-500 border-slate-200"
+                        />
+                        <p className="text-xs text-slate-400">Email addresses cannot be changed.</p>
                     </div>
 
+
+
                 </CardContent>
-                <CardFooter className="flex justify-end">
-                    <Button type="submit" disabled={isPending}>
+                <CardFooter className="flex justify-end pt-6 border-t border-slate-100 mt-6">
+                    <Button type="submit" disabled={isPending} className="bg-indigo-600 hover:bg-indigo-700 text-white min-w-[140px]">
                         {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                         Save Changes
                     </Button>
