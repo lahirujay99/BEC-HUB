@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Mail, Phone, Shield } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { AvatarUpload } from "@/components/dashboard/avatar-upload"
 
 export default async function ProfilePage() {
     const supabase = await createClient()
@@ -38,14 +39,15 @@ export default async function ProfilePage() {
                         <div className="h-24 bg-gradient-to-r from-indigo-500 to-purple-500"></div>
 
                         <CardContent className="relative pt-0 flex flex-col items-center">
+
+
                             {/* Avatar - positioned to overlap the background */}
                             <div className="-mt-12 mb-4 p-1 bg-white rounded-full">
-                                <Avatar className="h-24 w-24 border-2 border-white shadow-sm">
-                                    <AvatarImage src={profile?.avatar_url} />
-                                    <AvatarFallback className="bg-slate-100 text-slate-600 text-2xl font-bold">
-                                        {initials}
-                                    </AvatarFallback>
-                                </Avatar>
+                                <AvatarUpload
+                                    uid={user.id}
+                                    url={profile?.avatar_url}
+                                    fallback={initials}
+                                />
                             </div>
 
                             <div className="text-center space-y-1 mb-6">
