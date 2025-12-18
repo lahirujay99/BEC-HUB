@@ -2,39 +2,107 @@ import { login } from './actions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Construction } from 'lucide-react'
+import { HardHat } from 'lucide-react'
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50">
-      <Card className="w-full max-w-sm shadow-lg">
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-indigo-100">
-             <Construction className="h-6 w-6 text-indigo-600" />
+    <div className="flex min-h-screen">
+      {/* LEFT SIDE: Hero Image with Overlay */}
+      <div
+        className="hidden lg:flex w-1/2 relative bg-cover bg-center"
+        style={{ backgroundImage: "url('/login-hero.png')" }}
+      >
+        {/* Dark Overlay */}
+        <div className="absolute inset-0 bg-gradient-to-br from-slate-900/80 via-slate-900/70 to-indigo-900/60" />
+
+        {/* Branding Content - Centered */}
+        <div className="relative z-10 p-12 flex flex-col items-center justify-center h-full text-center">
+          {/* Logo */}
+          <div className="flex items-center gap-3 mb-8">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 backdrop-blur-sm">
+              <HardHat className="h-6 w-6 text-white" />
+            </div>
           </div>
-          <CardTitle className="text-2xl font-bold text-slate-900">BEC Hub</CardTitle>
-          <CardDescription>
-            Brians Engineering Central Hub<br/>
-            Secure Operations Login
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form action={login} className="space-y-4">
+
+          {/* Title */}
+          <div className="space-y-4">
+            <div>
+              <h1 className="text-4xl font-bold text-white tracking-tight">
+                BRIANS ENGINEERING
+              </h1>
+              <h2 className="text-3xl font-light text-indigo-300 tracking-wide">
+                CENTRAL HUB
+              </h2>
+            </div>
+            <p className="text-slate-300 text-sm max-w-md">
+              Secure Operations Portal for Pipe Layering Contract Management
+            </p>
+            <div className="flex items-center justify-center gap-2 text-xs text-slate-400 mt-4">
+              <span className="h-1.5 w-1.5 rounded-full bg-green-400 animate-pulse" />
+              System Online
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* RIGHT SIDE: Login Form */}
+      <div className="flex-1 flex items-center justify-center p-8 bg-white">
+        <div className="w-full max-w-sm space-y-8">
+          {/* Mobile Logo (hidden on desktop) */}
+          <div className="lg:hidden text-center space-y-2">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-100">
+              <HardHat className="h-6 w-6 text-indigo-600" />
+            </div>
+            <h1 className="text-xl font-bold text-slate-900">BRIANS ENGINEERING</h1>
+            <p className="text-sm text-slate-500">CENTRAL HUB</p>
+          </div>
+
+          {/* Welcome Text */}
+          <div className="text-center lg:text-left">
+            <h2 className="text-2xl font-bold text-slate-900">Welcome back</h2>
+            <p className="text-slate-500 mt-1">Sign in to your account to continue</p>
+          </div>
+
+          {/* Login Form */}
+          <form action={login} className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" name="email" type="email" placeholder="editor@bec.com" required />
+              <Label htmlFor="email" className="text-slate-700">Email address</Label>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                placeholder="you@company.com"
+                required
+                className="h-11 border-slate-200 focus:border-indigo-500 focus:ring-indigo-500"
+              />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input id="password" name="password" type="password" required />
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password" className="text-slate-700">Password</Label>
+                <a href="#" className="text-xs text-indigo-600 hover:text-indigo-500">
+                  Forgot password?
+                </a>
+              </div>
+              <Input
+                id="password"
+                name="password"
+                type="password"
+                required
+                className="h-11 border-slate-200 focus:border-indigo-500 focus:ring-indigo-500"
+              />
             </div>
-            <Button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700">
+            <Button
+              type="submit"
+              className="w-full h-11 bg-indigo-600 hover:bg-indigo-700 text-white font-medium shadow-lg shadow-indigo-500/25 transition-all hover:shadow-indigo-500/40"
+            >
               Sign In
             </Button>
           </form>
-        </CardContent>
-      </Card>
+
+          {/* Footer */}
+
+        </div>
+      </div>
     </div>
   )
 }

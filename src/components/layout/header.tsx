@@ -3,7 +3,6 @@
 import { usePathname } from "next/navigation"
 import Link from "next/link"
 import {
-    Search,
     Bell,
     ChevronRight,
     User,
@@ -22,7 +21,6 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Input } from "@/components/ui/input"
 
 export function Header({
     user,
@@ -72,19 +70,6 @@ export function Header({
                     ))}
                 </div>
 
-                {/* CENTER: Search Bar */}
-                <div className="hidden md:flex flex-1 max-w-md mx-8">
-                    <div className="relative w-full group">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
-                        <Input
-                            placeholder="Search anything... (Cmd + K)"
-                            className="w-full pl-10 bg-slate-50 border-slate-200 focus:bg-white transition-all shadow-none focus:ring-1 focus:ring-indigo-100"
-                        />
-                        <div className="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 border border-slate-200 rounded bg-white text-[10px] text-slate-400 font-mono hidden lg:block">
-                            ⌘K
-                        </div>
-                    </div>
-                </div>
 
                 {/* RIGHT: Actions & Profile */}
                 <div className="flex items-center gap-3">

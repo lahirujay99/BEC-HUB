@@ -33,7 +33,6 @@ export default async function DashboardLayout({
   return (
     // PARENT: Locked to screen height
     <div className="flex h-screen w-full overflow-hidden bg-slate-50">
-
       {/* SIDEBAR: Static width */}
       <Sidebar />
 
