@@ -62,7 +62,7 @@ export function Header({ user, profile, onSignOut }: HeaderProps) {
     return (
         <div className="sticky top-0 z-40">
             {/* Gradient top border accent line */}
-            <div className="h-1 w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500" />
+            <div className="h-0.5 w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500" />
 
             <header className="flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/80 px-6 backdrop-blur-md transition-all duration-200">
                 {/* Left: Breadcrumbs */}
