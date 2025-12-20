@@ -1,5 +1,5 @@
 import { Sidebar } from "@/components/layout/Sidebar"
-import { Header } from "@/components/layout/header"
+import { Header } from "@/components/layout/Header"
 import { redirect } from "next/navigation"
 import { createClient } from "@/utils/supabase/server"
 

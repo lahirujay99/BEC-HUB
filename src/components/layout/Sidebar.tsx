@@ -2,13 +2,13 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { 
-  LayoutDashboard, 
-  FolderKanban, 
-  Package, 
-  Users, 
-  FileText, 
-  HardHat 
+import {
+  LayoutDashboard,
+  FolderKanban,
+  Package,
+  Users,
+  FileText,
+  HardHat
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -30,11 +30,11 @@ export function Sidebar() {
           <HardHat className="h-5 w-5 text-white" />
         </div>
         <div>
-           <h1 className="text-lg font-bold tracking-tight">BEC Hub</h1>
-           <p className="text-[10px] text-slate-400">OPERATIONS V1.0</p>
+          <h1 className="text-lg font-bold tracking-tight">BEC Hub</h1>
+          <p className="text-[10px] text-slate-400">OPERATIONS V1.0</p>
         </div>
       </div>
-      
+
       <div className="flex-1 overflow-y-auto px-3 py-2">
         <nav className="space-y-1">
           {sidebarItems.map((item) => (
@@ -44,7 +44,7 @@ export function Sidebar() {
               className={cn(
                 "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
                 pathname === item.href || (item.href !== "/dashboard" && pathname?.startsWith(item.href))
-                  ? "bg-indigo-600 text-white" 
+                  ? "bg-indigo-600 text-white"
                   : "text-slate-400 hover:bg-slate-800 hover:text-white"
               )}
             >
