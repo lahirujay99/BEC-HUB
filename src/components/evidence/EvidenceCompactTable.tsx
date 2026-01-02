@@ -7,7 +7,17 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Download, Eye, FileText, Image as ImageIcon, MoreHorizontal, ExternalLink } from "lucide-react"
+import {
+    Download,
+    Eye,
+    FileText,
+    MoreHorizontal,
+    ExternalLink,
+    FileSpreadsheet,
+    FileType,
+    Presentation,
+    File
+} from "lucide-react"
 import { format } from "date-fns"
 import {
     DropdownMenu,
@@ -32,15 +42,116 @@ const categoryStyles: Record<string, { bg: string; text: string; border: string 
 
 const getStyle = (category: string) => categoryStyles[category] || categoryStyles.other
 
+// Get file extension from URL
+const getFileExtension = (url: string): string => {
+    if (!url) return ""
+    return url.split('.').pop()?.toLowerCase() || ""
+}
+
 // Check if file is an image
 const isImage = (url: string) => {
-    if (!url) return false
-    const ext = url.split('.').pop()?.toLowerCase()
-    return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext || '')
+    const ext = getFileExtension(url)
+    return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext)
+}
+
+// File type configuration with icons, colors, and labels
+const FILE_TYPE_CONFIG: Record<string, {
+    icon: React.ElementType
+    bgColor: string
+    iconColor: string
+    label: string
+}> = {
+    // PDF
+    pdf: {
+        icon: FileText,
+        bgColor: "bg-red-50",
+        iconColor: "text-red-600",
+        label: "PDF"
+    },
+    // Word Documents
+    doc: {
+        icon: FileType,
+        bgColor: "bg-blue-50",
+        iconColor: "text-blue-600",
+        label: "DOC"
+    },
+    docx: {
+        icon: FileType,
+        bgColor: "bg-blue-50",
+        iconColor: "text-blue-600",
+        label: "DOCX"
+    },
+    // Excel Spreadsheets
+    xls: {
+        icon: FileSpreadsheet,
+        bgColor: "bg-emerald-50",
+        iconColor: "text-emerald-600",
+        label: "XLS"
+    },
+    xlsx: {
+        icon: FileSpreadsheet,
+        bgColor: "bg-emerald-50",
+        iconColor: "text-emerald-600",
+        label: "XLSX"
+    },
+    csv: {
+        icon: FileSpreadsheet,
+        bgColor: "bg-emerald-50",
+        iconColor: "text-emerald-600",
+        label: "CSV"
+    },
+    // PowerPoint
+    ppt: {
+        icon: Presentation,
+        bgColor: "bg-orange-50",
+        iconColor: "text-orange-600",
+        label: "PPT"
+    },
+    pptx: {
+        icon: Presentation,
+        bgColor: "bg-orange-50",
+        iconColor: "text-orange-600",
+        label: "PPTX"
+    },
+    // Text files
+    txt: {
+        icon: FileText,
+        bgColor: "bg-slate-100",
+        iconColor: "text-slate-500",
+        label: "TXT"
+    },
+    // Default
+    default: {
+        icon: File,
+        bgColor: "bg-slate-100",
+        iconColor: "text-slate-400",
+        label: "FILE"
+    }
+}
+
+// Get file type config based on extension
+const getFileTypeConfig = (url: string) => {
+    const ext = getFileExtension(url)
+    return FILE_TYPE_CONFIG[ext] || FILE_TYPE_CONFIG.default
 }
 
 // Format category name for display
 const formatCategory = (cat: string) => cat.replace(/_/g, ' ')
+
+// File Type Icon Component
+function FileTypeIcon({ url }: { url: string }) {
+    const config = getFileTypeConfig(url)
+    const IconComponent = config.icon
+
+    return (
+        <div className={`w-10 h-10 rounded-lg ${config.bgColor} flex flex-col items-center justify-center border border-slate-200 group-hover:border-slate-300 transition-colors relative`}>
+            <IconComponent className={`h-4 w-4 ${config.iconColor}`} />
+            <span className={`text-[8px] font-bold ${config.iconColor} mt-0.5 uppercase tracking-tight`}>
+                {config.label}
+            </span>
+        </div>
+    )
+}
 
 interface DocType {
     id: string
@@ -90,20 +201,20 @@ export function EvidenceCompactTable({ docs }: { docs: DocType[] }) {
                                     className="group hover:bg-slate-50/50 transition-colors cursor-pointer"
                                     onClick={() => setPreviewDoc(doc)}
                                 >
-                                    {/* Thumbnail */}
+                                    {/* Thumbnail / File Type Icon */}
                                     <TableCell className="pl-4 py-2">
-                                        <div className="w-10 h-10 rounded-lg overflow-hidden bg-slate-100 flex items-center justify-center border border-slate-200 group-hover:border-slate-300 transition-colors">
-                                            {isImg ? (
+                                        {isImg ? (
+                                            <div className="w-10 h-10 rounded-lg overflow-hidden bg-slate-100 flex items-center justify-center border border-slate-200 group-hover:border-slate-300 transition-colors">
                                                 <img
                                                     src={doc.file_url}
                                                     alt=""
                                                     className="w-full h-full object-cover"
                                                     loading="lazy"
                                                 />
-                                            ) : (
-                                                <FileText className="h-4 w-4 text-slate-400" />
-                                            )}
-                                        </div>
+                                            </div>
+                                        ) : (
+                                            <FileTypeIcon url={doc.file_url} />
+                                        )}
                                     </TableCell>
 
                                     {/* Document Details */}
