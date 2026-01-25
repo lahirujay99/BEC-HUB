@@ -7,9 +7,7 @@ import {
     PlusCircle,
     Upload,
     Package,
-    Receipt,
-    ClipboardList,
-    Camera
+    ClipboardList
 } from "lucide-react"
 
 interface QuickActionsPanelProps {
@@ -37,13 +35,6 @@ const actions = [
         icon: Package,
         href: (id: string) => `/dashboard/projects/${id}/inventory`,
         color: "bg-amber-50 text-amber-600 hover:bg-amber-100"
-    },
-    {
-        name: "Submit Bill",
-        description: "Request payment",
-        icon: Receipt,
-        href: (id: string) => `/dashboard/projects/${id}/billing`,
-        color: "bg-cyan-50 text-cyan-600 hover:bg-cyan-100"
     }
 ]
 
