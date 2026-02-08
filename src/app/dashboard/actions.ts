@@ -16,7 +16,7 @@ export async function createProject(formData: FormData): Promise<ActionResponse>
   if (!user) return { success: false, message: 'Unauthorized' }
 
   // 2. Extract Data from Form
-  // We need to parse numbers correctly from strings
+  // Core fields
   const contract_no = formData.get('contract_no') as string
   const name = formData.get('name') as string
   const location = formData.get('location') as string
@@ -25,9 +25,15 @@ export async function createProject(formData: FormData): Promise<ActionResponse>
   const end_date_target = formData.get('end_date_target') as string
   const contract_value = Number(formData.get('contract_value'))
   const contingency_rate = Number(formData.get('contingency_rate') || 10)
-  
+
+  // New fields from AI extraction
+  const parent_scheme_name = formData.get('parent_scheme_name') as string || null
+  const client_division = formData.get('client_division') as string || null
+  const approving_authority = formData.get('approving_authority') as string || null
+  const variation_notes = formData.get('variation_notes') as string || null
+
   // Checkbox logic: 'on' means true, null means false
-  const has_vat = formData.get('has_vat') === 'on' 
+  const has_vat = formData.get('has_vat') === 'on'
 
   // 3. Validation
   if (!contract_no || !name || !award_date || !contract_value) {
@@ -40,12 +46,12 @@ export async function createProject(formData: FormData): Promise<ActionResponse>
     .select('id')
     .eq('contract_no', contract_no)
     .single()
-  
+
   if (existing) {
     return { success: false, message: 'Error: A project with this Contract Number already exists.' }
   }
 
-  // 5. Insert Data
+  // 5. Insert Data with new fields
   const { error } = await supabase.from('projects').insert({
     contract_no,
     name,
@@ -56,6 +62,12 @@ export async function createProject(formData: FormData): Promise<ActionResponse>
     contract_value,
     contingency_rate,
     has_vat,
+    parent_scheme_name,
+    client_division,
+    approving_authority,
+    original_completion_date: end_date_target, // Set initial target as original
+    revised_completion_date: end_date_target,  // Same at creation time
+    variation_notes,
     status: 'active' // Default status
   })
 

@@ -8,6 +8,7 @@ import {
   ClipboardList,
   FileImage,
   Package,
+  ScrollText,
   Settings
 } from "lucide-react"
 
@@ -22,6 +23,7 @@ export function ProjectNav({ projectId }: { projectId: string }) {
     { name: "Daily Logs", href: `${baseUrl}/logs`, icon: ClipboardList },
     { name: "Evidence & Files", href: `${baseUrl}/evidence`, icon: FileImage },
     { name: "Project Inventory", href: `${baseUrl}/inventory`, icon: Package },
+    { name: "Contract Data", href: `${baseUrl}/contract`, icon: ScrollText },
     { name: "Settings", href: `${baseUrl}/settings`, icon: Settings },
   ]
 

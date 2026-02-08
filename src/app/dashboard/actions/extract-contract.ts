@@ -1,0 +1,159 @@
+"use server";
+
+import { GoogleGenerativeAI } from "@google/generative-ai";
+import {
+    ContractExtractionSchema,
+    type ExtractionResponse,
+} from "@/lib/schemas/contract-extraction";
+
+const EXTRACTION_PROMPT = `You are a document parser specialized in NWSDB (National Water Supply & Drainage Board) Sri Lanka Award Letters and Variation Orders.
+
+Analyze this document and extract the following fields. Return ONLY valid JSON, no markdown code blocks, no explanations.
+
+Required JSON structure:
+{
+  "contract_no": "string - Contract number (format like PP/RSC(...)/YYYY/...)",
+  "name": "string - Project scope/description (the main work description)",
+  "parent_scheme_name": "string - Parent scheme or umbrella project name",
+  "client_division": "string - NWSDB division (e.g., RSC Anuradhapura, RSC Colombo)",
+  "approving_authority": "string - Authority code (DPC, MPC, PMC, Board)",
+  "location": "string - Project location/zone",
+  "award_date": "string - Award date in YYYY-MM-DD format",
+  "duration_days": "number - Contract duration in days",
+  "end_date_target": "string - Target completion date in YYYY-MM-DD format",
+  "contract_value": "number - Contract value in LKR (numeric only, no commas)",
+  "has_vat": "boolean - Whether VAT applies",
+  "contingency_rate": "number - Contingency percentage if mentioned",
+  "variation_notes": "string - Any variation or justification notes"
+}
+
+Rules:
+1. Extract dates in YYYY-MM-DD format
+2. Extract contract_value as a plain number (no currency symbols, no commas)
+3. If a field is not found, omit it from the response
+4. For duration_days, calculate from dates if not explicitly stated
+5. Return ONLY the JSON object, nothing else`;
+
+/**
+ * Server Action: Extract contract data from uploaded PDF using Gemini AI
+ */
+export async function extractContractData(
+    formData: FormData
+): Promise<ExtractionResponse> {
+    try {
+        // Check API Key first
+        const apiKey = process.env.GEMINI_API_KEY;
+        if (!apiKey) {
+            console.error("❌ Config Error: GEMINI_API_KEY is missing in .env.local");
+            return { success: false, error: "Server Configuration Error: API Key missing." };
+        }
+
+        const file = formData.get("file") as File | null;
+
+        if (!file) {
+            return { success: false, error: "No file provided" };
+        }
+
+        // Validate file type
+        if (!file.type.includes("pdf")) {
+            return { success: false, error: "Please upload a PDF file" };
+        }
+
+        // Validate file size (max 10MB)
+        const MAX_SIZE = 10 * 1024 * 1024;
+        if (file.size > MAX_SIZE) {
+            return { success: false, error: "File size must be under 10MB" };
+        }
+
+        // Convert file to Base64
+        const arrayBuffer = await file.arrayBuffer();
+        const base64Data = Buffer.from(arrayBuffer).toString("base64");
+
+        // Initialize Gemini AI inside function (ensures env vars are loaded at runtime)
+        const genAI = new GoogleGenerativeAI(apiKey);
+
+        // --- MODEL: Using gemini-2.5-flash (has available quota) ---
+        const model = genAI.getGenerativeModel({
+            model: "gemini-2.5-flash",
+            generationConfig: { responseMimeType: "application/json" }
+        });
+
+        console.log(`📤 Sending PDF (${file.size} bytes) to Gemini 2.5 Flash...`);
+
+        // Send to Gemini with the PDF
+        const result = await model.generateContent([
+            {
+                inlineData: {
+                    mimeType: "application/pdf",
+                    data: base64Data,
+                },
+            },
+            { text: EXTRACTION_PROMPT },
+        ]);
+
+        const response = await result.response;
+        const text = response.text();
+
+        console.log("📥 AI Response received (length: " + text.length + " chars)");
+
+        // Clean the response (remove markdown code blocks if present)
+        let cleanedText = text.trim();
+        if (cleanedText.startsWith("```json")) {
+            cleanedText = cleanedText.slice(7);
+        }
+        if (cleanedText.startsWith("```")) {
+            cleanedText = cleanedText.slice(3);
+        }
+        if (cleanedText.endsWith("```")) {
+            cleanedText = cleanedText.slice(0, -3);
+        }
+        cleanedText = cleanedText.trim();
+
+        // Parse JSON
+        let parsedData;
+        try {
+            parsedData = JSON.parse(cleanedText);
+        } catch {
+            console.error("❌ Failed to parse Gemini response:", text);
+            return {
+                success: false,
+                error: "Failed to parse AI response. Please enter data manually.",
+            };
+        }
+
+        // Validate with Zod schema
+        const validationResult = ContractExtractionSchema.safeParse(parsedData);
+
+        if (!validationResult.success) {
+            console.error("⚠️ Zod validation failed:", validationResult.error);
+            return {
+                success: false,
+                error: "Data validation failed. Please enter data manually.",
+            };
+        }
+
+        console.log("✅ Contract data extracted successfully!");
+        return { success: true, data: validationResult.data };
+
+    } catch (error: unknown) {
+        console.error("❌ Contract extraction error:", error);
+
+        // Handle specific API errors with user-friendly messages
+        const err = error as { status?: number; message?: string };
+
+        if (err.status === 404) {
+            return { success: false, error: "AI Model not found (404). Please contact support." };
+        }
+        if (err.status === 429) {
+            return { success: false, error: "AI rate limit exceeded (429). Please wait a minute and try again." };
+        }
+        if (err.status === 403) {
+            return { success: false, error: "API access forbidden (403). Check API key permissions." };
+        }
+
+        return {
+            success: false,
+            error: "AI extraction failed: " + (err.message || "Unknown error. Please enter data manually."),
+        };
+    }
+}
