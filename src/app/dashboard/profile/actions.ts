@@ -4,6 +4,7 @@ import { createClient } from "@/utils/supabase/server"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { formatISO } from "date-fns"
+import { requireAuth } from "@/lib/auth-check"
 
 const profileSchema = z.object({
     full_name: z.string().min(2, "Name must be at least 2 characters"),
@@ -16,13 +17,16 @@ export type ProfileState = {
 }
 
 export async function updateProfile(prevState: ProfileState, formData: FormData): Promise<ProfileState> {
-    const supabase = await createClient()
-
-    // 1. Auth Check
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-        return { error: 'Not authenticated' }
+    // 1. SECURITY: Verify user is authenticated (any role can update own profile)
+    let user
+    try {
+        user = await requireAuth()
+    } catch (error: unknown) {
+        const err = error as Error
+        return { error: err.message }
     }
+
+    const supabase = await createClient()
 
     // 2. Validation
     const validatedFields = profileSchema.safeParse({

@@ -17,6 +17,33 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+
+  // 3. SECURITY HEADERS (Prevent common attacks)
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          {
+            key: 'X-Frame-Options',
+            value: 'DENY', // Prevent clickjacking (iframe embedding)
+          },
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff', // Prevent MIME type sniffing attacks
+          },
+          {
+            key: 'Referrer-Policy',
+            value: 'strict-origin-when-cross-origin', // Control referrer leakage
+          },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=()', // Disable unused hardware features
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

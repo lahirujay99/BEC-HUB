@@ -2,6 +2,7 @@
 
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { requireEditor } from '@/lib/auth-check'
 
 export type ActionResponse = {
   success: boolean
@@ -9,11 +10,16 @@ export type ActionResponse = {
 }
 
 export async function createProject(formData: FormData): Promise<ActionResponse> {
-  const supabase = await createClient()
+  // 1. SECURITY: Verify user is authenticated AND is an Editor
+  let user
+  try {
+    user = await requireEditor()
+  } catch (error: unknown) {
+    const err = error as Error
+    return { success: false, message: err.message }
+  }
 
-  // 1. Verify Authentication
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { success: false, message: 'Unauthorized' }
+  const supabase = await createClient()
 
   // 2. Extract Data from Form
   // Core fields

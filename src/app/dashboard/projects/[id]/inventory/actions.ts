@@ -2,17 +2,22 @@
 
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { requireEditor } from '@/lib/auth-check'
 
 // We need two actions: 
 // 1. Add New Item Type (if it doesn't exist)
 // 2. Update Stock (add quantity)
 
 export async function addStock(formData: FormData, projectId: string) {
-  const supabase = await createClient()
+  // 1. SECURITY: Verify user is authenticated AND is an Editor
+  try {
+    await requireEditor()
+  } catch (error: unknown) {
+    const err = error as Error
+    return { success: false, message: err.message }
+  }
 
-  // 1. Auth Check
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { success: false, message: 'Unauthorized' }
+  const supabase = await createClient()
 
   // 2. Extract Data
   const itemName = formData.get('item_name') as string

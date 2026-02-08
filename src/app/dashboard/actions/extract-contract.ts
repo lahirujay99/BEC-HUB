@@ -5,6 +5,7 @@ import {
     ContractExtractionSchema,
     type ExtractionResponse,
 } from "@/lib/schemas/contract-extraction";
+import { requireEditor } from "@/lib/auth-check";
 
 const EXTRACTION_PROMPT = `You are a document parser specialized in NWSDB (National Water Supply & Drainage Board) Sri Lanka Award Letters and Variation Orders.
 
@@ -35,13 +36,43 @@ Rules:
 5. Return ONLY the JSON object, nothing else`;
 
 /**
+ * SECURITY: Strict PDF file validator
+ * Checks extension, MIME type, and size limit
+ */
+function validatePDF(file: File): void {
+    // 1. Check Extension
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+        throw new Error("Invalid file: Must be a PDF document");
+    }
+
+    // 2. Check MIME Type (more strict than includes)
+    if (file.type !== 'application/pdf') {
+        throw new Error("Invalid file type: Only PDF documents are accepted");
+    }
+
+    // 3. Size Limit (10MB)
+    const MAX_SIZE = 10 * 1024 * 1024;
+    if (file.size > MAX_SIZE) {
+        throw new Error("File too large: Maximum size is 10MB");
+    }
+}
+
+/**
  * Server Action: Extract contract data from uploaded PDF using Gemini AI
  */
 export async function extractContractData(
     formData: FormData
 ): Promise<ExtractionResponse> {
     try {
-        // Check API Key first
+        // SECURITY STEP 1: Verify user is an Editor
+        try {
+            await requireEditor();
+        } catch (error: unknown) {
+            const err = error as Error;
+            return { success: false, error: err.message };
+        }
+
+        // Check API Key
         const apiKey = process.env.GEMINI_API_KEY;
         if (!apiKey) {
             console.error("❌ Config Error: GEMINI_API_KEY is missing in .env.local");
@@ -54,15 +85,12 @@ export async function extractContractData(
             return { success: false, error: "No file provided" };
         }
 
-        // Validate file type
-        if (!file.type.includes("pdf")) {
-            return { success: false, error: "Please upload a PDF file" };
-        }
-
-        // Validate file size (max 10MB)
-        const MAX_SIZE = 10 * 1024 * 1024;
-        if (file.size > MAX_SIZE) {
-            return { success: false, error: "File size must be under 10MB" };
+        // SECURITY STEP 2: Strict file validation
+        try {
+            validatePDF(file);
+        } catch (error: unknown) {
+            const err = error as Error;
+            return { success: false, error: err.message };
         }
 
         // Convert file to Base64

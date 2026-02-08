@@ -2,12 +2,20 @@
 
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { requireEditor } from '@/lib/auth-check'
 
 // 1. Create Daily Log Logic
 export async function createDailyLog(formData: FormData, projectId: string) {
+  // SECURITY: Verify user is authenticated AND is an Editor
+  let user
+  try {
+    user = await requireEditor()
+  } catch (error: unknown) {
+    const err = error as Error
+    return { success: false, message: err.message }
+  }
+
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { success: false, message: 'Unauthorized' }
 
   const date = formData.get('date') as string
   const weather = formData.get('weather') as string
@@ -24,8 +32,8 @@ export async function createDailyLog(formData: FormData, projectId: string) {
     })
 
   if (error) {
-     console.error("LOG ERROR:", error)
-     return { success: false, message: 'Failed to create log' }
+    console.error("LOG ERROR:", error)
+    return { success: false, message: 'Failed to create log' }
   }
 
   revalidatePath(`/dashboard/projects/${projectId}/logs`)
@@ -34,6 +42,14 @@ export async function createDailyLog(formData: FormData, projectId: string) {
 
 // 2. Material Usage Logic (Deducts stock)
 export async function recordMaterialUsage(logId: string, projectId: string, formData: FormData) {
+  // SECURITY: Verify user is authenticated AND is an Editor
+  try {
+    await requireEditor()
+  } catch (error: unknown) {
+    const err = error as Error
+    return { success: false, message: err.message }
+  }
+
   const supabase = await createClient()
 
   const inventoryId = formData.get('inventory_id') as string
@@ -59,7 +75,7 @@ export async function recordMaterialUsage(logId: string, projectId: string, form
     .from('inventory')
     .update({ quantity_in_stock: newStock })
     .eq('id', inventoryId)
-  
+
   if (updateError) return { success: false, message: "Failed to update inventory" }
 
   // C. Record History
@@ -79,11 +95,16 @@ export async function recordMaterialUsage(logId: string, projectId: string, form
 
 // 3. Upload Weather Evidence Photo
 export async function uploadWeatherEvidence(logId: string, projectId: string, formData: FormData) {
-  const supabase = await createClient()
+  // SECURITY: Verify user is authenticated AND is an Editor
+  let user
+  try {
+    user = await requireEditor()
+  } catch (error: unknown) {
+    const err = error as Error
+    return { success: false, message: err.message }
+  }
 
-  // Auth Check
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { success: false, message: 'Unauthorized' }
+  const supabase = await createClient()
 
   const file = formData.get('file') as File
   const notes = formData.get('notes') as string

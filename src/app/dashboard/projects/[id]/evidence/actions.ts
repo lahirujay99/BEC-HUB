@@ -2,13 +2,19 @@
 
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { requireEditor } from '@/lib/auth-check'
 
 export async function uploadEvidence(formData: FormData, projectId: string) {
-  const supabase = await createClient()
+  // 1. SECURITY: Verify user is authenticated AND is an Editor
+  let user
+  try {
+    user = await requireEditor()
+  } catch (error: unknown) {
+    const err = error as Error
+    return { success: false, message: err.message }
+  }
 
-  // 1. Check Auth
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { success: false, message: "Unauthorized" }
+  const supabase = await createClient()
 
   // 2. Extract Metadata
   const file = formData.get('file') as File

@@ -2,13 +2,19 @@
 
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { requireEditor } from '@/lib/auth-check'
 
 export async function giveAdvance(formData: FormData) {
-  const supabase = await createClient()
+  // 1. SECURITY: Verify user is authenticated AND is an Editor
+  let user
+  try {
+    user = await requireEditor()
+  } catch (error: unknown) {
+    const err = error as Error
+    return { success: false, message: err.message }
+  }
 
-  // 1. Check Editor Auth
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { success: false, message: 'Unauthorized' }
+  const supabase = await createClient()
 
   // 2. Extract Data
   const employeeId = formData.get('employee_id') as string
@@ -26,7 +32,7 @@ export async function giveAdvance(formData: FormData) {
       user_id: employeeId,
       amount: amount,
       notes: notes,
-      approved_by: user.id 
+      approved_by: user.id
     })
 
   if (error) {
