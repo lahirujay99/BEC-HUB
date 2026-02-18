@@ -21,9 +21,23 @@ import {
     SelectTrigger,
     SelectValue
 } from "@/components/ui/select"
+import {
+    Command,
+    CommandEmpty,
+    CommandGroup,
+    CommandInput,
+    CommandItem,
+    CommandList,
+} from "@/components/ui/command"
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "@/components/ui/popover"
 import { toast } from "sonner"
-import { Loader2, Plus, Trash2, Camera, AlertCircle, Save } from "lucide-react"
+import { Loader2, Plus, Trash2, Camera, AlertCircle, Save, Check, ChevronsUpDown, Store, PackagePlus, X } from "lucide-react"
 import { uploadGRNEvidence, bulkReceiveStock } from "@/app/dashboard/projects/[id]/inventory/actions"
+import { cn } from "@/lib/utils"
 
 interface InventoryItem {
     id: string
@@ -43,17 +57,43 @@ interface GRNRow {
     billQty: number
     actualQty: number
     discrepancy: number
+    isNewItem: boolean
+    newItemName: string
+    newItemCode: string
+    newItemUnit: string
 }
+
+const PREDEFINED_STORES = [
+    "Regional Manager Kandy-East",
+    "RSC Central",
+    "Local Supplier",
+    "Head Office",
+    "Site Transfer"
+]
 
 export function BulkGRNForm({ projectId, inventoryItems }: Props) {
     const router = useRouter()
     const [loading, setLoading] = useState(false)
-    const [rows, setRows] = useState<GRNRow[]>([{ id: '1', inventoryId: '', billQty: 0, actualQty: 0, discrepancy: 0 }])
+    const [rows, setRows] = useState<GRNRow[]>([{
+        id: '1',
+        inventoryId: '',
+        billQty: 0,
+        actualQty: 0,
+        discrepancy: 0,
+        isNewItem: false,
+        newItemName: '',
+        newItemCode: '',
+        newItemUnit: 'Units'
+    }])
 
     // Header State
     const [minNumber, setMinNumber] = useState('')
     const [vehicleNo, setVehicleNo] = useState('')
     const [issuedFrom, setIssuedFrom] = useState('')
+    const [openStore, setOpenStore] = useState(false)
+    const [isCreatingStore, setIsCreatingStore] = useState(false)
+    const [storeSearch, setStoreSearch] = useState("")
+
     const [date, setDate] = useState(new Date().toISOString().split('T')[0])
     const [evidenceUrl, setEvidenceUrl] = useState('')
     const [uploading, setUploading] = useState(false)
@@ -65,7 +105,11 @@ export function BulkGRNForm({ projectId, inventoryItems }: Props) {
             inventoryId: '',
             billQty: 0,
             actualQty: 0,
-            discrepancy: 0
+            discrepancy: 0,
+            isNewItem: false,
+            newItemName: '',
+            newItemCode: '',
+            newItemUnit: 'Units'
         }])
     }
 
@@ -114,7 +158,13 @@ export function BulkGRNForm({ projectId, inventoryItems }: Props) {
         }
 
         // Validate Rows
-        const validItems = rows.filter(r => r.inventoryId && r.actualQty > 0)
+        const validItems = rows.filter(r => {
+            if (r.isNewItem) {
+                return r.newItemName && r.actualQty > 0
+            }
+            return r.inventoryId && r.actualQty > 0
+        })
+
         if (validItems.length === 0) {
             toast.error("Please add at least one valid item")
             return
@@ -128,9 +178,12 @@ export function BulkGRNForm({ projectId, inventoryItems }: Props) {
             evidenceUrl,
             date
         }, validItems.map(r => ({
-            inventoryId: r.inventoryId,
+            inventoryId: r.isNewItem ? undefined : r.inventoryId,
             billQty: r.billQty || 0,
-            actualQty: r.actualQty
+            actualQty: r.actualQty,
+            newItemName: r.isNewItem ? r.newItemName : undefined,
+            newItemCode: r.isNewItem ? r.newItemCode : undefined,
+            newItemUnit: r.isNewItem ? r.newItemUnit : undefined
         })))
 
         setLoading(false)
@@ -171,19 +224,86 @@ export function BulkGRNForm({ projectId, inventoryItems }: Props) {
                                 onChange={(e) => setVehicleNo(e.target.value)}
                             />
                         </div>
-                        <div className="space-y-2">
+                        <div className="flex flex-col space-y-2">
                             <Label>Issued From (Store)</Label>
-                            <Select value={issuedFrom} onValueChange={setIssuedFrom}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select Store" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="Regional Manager Kandy-East">Kandy-East (Regional)</SelectItem>
-                                    <SelectItem value="RSC Central">RSC Central</SelectItem>
-                                    <SelectItem value="Local Supplier">Local Supplier</SelectItem>
-                                    <SelectItem value="Other">Other</SelectItem>
-                                </SelectContent>
-                            </Select>
+                            {isCreatingStore ? (
+                                <div className="flex gap-2">
+                                    <Input
+                                        placeholder="Enter New Store Name..."
+                                        value={issuedFrom}
+                                        onChange={(e) => setIssuedFrom(e.target.value)}
+                                        className="bg-blue-50 border-blue-200"
+                                        autoFocus
+                                    />
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={() => {
+                                            setIsCreatingStore(false)
+                                            setIssuedFrom('')
+                                        }}
+                                        title="Cancel / Back to List"
+                                    >
+                                        <X className="h-4 w-4 text-muted-foreground" />
+                                    </Button>
+                                </div>
+                            ) : (
+                                <Popover open={openStore} onOpenChange={setOpenStore}>
+                                    <PopoverTrigger asChild>
+                                        <Button
+                                            variant="outline"
+                                            role="combobox"
+                                            aria-expanded={openStore}
+                                            className="w-full justify-between font-normal"
+                                        >
+                                            {issuedFrom ? (
+                                                <span className="truncate">{issuedFrom}</span>
+                                            ) : (
+                                                <span className="text-muted-foreground">Select Store...</span>
+                                            )}
+                                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-[300px] p-0" align="start">
+                                        <Command>
+                                            <CommandInput placeholder="Search store..." />
+                                            <CommandList>
+                                                <CommandGroup>
+                                                    <CommandItem
+                                                        onSelect={() => {
+                                                            setIsCreatingStore(true)
+                                                            setOpenStore(false)
+                                                            setIssuedFrom('')
+                                                        }}
+                                                        className="text-blue-600 font-medium cursor-pointer bg-blue-50/50"
+                                                    >
+                                                        <Plus className="mr-2 h-4 w-4" />
+                                                        Create New Store
+                                                    </CommandItem>
+                                                    {PREDEFINED_STORES.map((store) => (
+                                                        <CommandItem
+                                                            key={store}
+                                                            value={store}
+                                                            onSelect={(currentValue) => {
+                                                                setIssuedFrom(store)
+                                                                setOpenStore(false)
+                                                            }}
+                                                        >
+                                                            <Check
+                                                                className={cn(
+                                                                    "mr-2 h-4 w-4",
+                                                                    issuedFrom === store ? "opacity-100" : "opacity-0"
+                                                                )}
+                                                            />
+                                                            {store}
+                                                        </CommandItem>
+                                                    ))}
+                                                </CommandGroup>
+                                            </CommandList>
+                                        </Command>
+                                    </PopoverContent>
+                                </Popover>
+                            )}
                         </div>
                         <div className="space-y-2">
                             <Label>Date</Label>
@@ -229,7 +349,7 @@ export function BulkGRNForm({ projectId, inventoryItems }: Props) {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead className="w-[30%]">Item Description</TableHead>
+                                <TableHead className="w-[45%]">Item Description</TableHead>
                                 <TableHead className="w-[15%]">Bill Qty</TableHead>
                                 <TableHead className="w-[15%]">Actual Qty</TableHead>
                                 <TableHead className="w-[15%]">Discrepancy</TableHead>
@@ -237,73 +357,121 @@ export function BulkGRNForm({ projectId, inventoryItems }: Props) {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {rows.map((row, index) => {
-                                const selectedItem = inventoryItems.find(i => i.id === row.inventoryId)
-                                return (
-                                    <TableRow key={row.id}>
-                                        <TableCell>
-                                            <Select
-                                                value={row.inventoryId}
-                                                onValueChange={(val) => updateRow(row.id, 'inventoryId', val)}
-                                            >
-                                                <SelectTrigger>
-                                                    <SelectValue placeholder="Search Item..." />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {inventoryItems.map(item => (
-                                                        <SelectItem key={item.id} value={item.id}>
-                                                            {item.item_code ? `[${item.item_code}] ` : ''}{item.item_name} ({item.unit})
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                        </TableCell>
-                                        <TableCell>
-                                            <Input
-                                                type="number"
-                                                min="0"
-                                                placeholder="0"
-                                                value={row.billQty || ''}
-                                                onChange={(e) => updateRow(row.id, 'billQty', Number(e.target.value))}
-                                            />
-                                        </TableCell>
-                                        <TableCell>
-                                            <Input
-                                                type="number"
-                                                min="0"
-                                                placeholder="0"
-                                                className="font-bold bg-green-50 border-green-200"
-                                                value={row.actualQty || ''}
-                                                onChange={(e) => updateRow(row.id, 'actualQty', Number(e.target.value))}
-                                            />
-                                        </TableCell>
-                                        <TableCell>
-                                            {row.discrepancy > 0 && (
-                                                <div className="flex items-center gap-1 text-red-600 font-medium text-sm animate-pulse">
-                                                    <AlertCircle className="h-4 w-4" />
-                                                    Short: {row.discrepancy}
+                            {rows.map((row, index) => (
+                                <TableRow key={row.id}>
+                                    <TableCell>
+                                        <div className="space-y-2">
+                                            {/* Toggle between Select and New Item */}
+                                            <div className="flex items-center justify-between mb-2">
+                                                <Label className="text-xs text-muted-foreground">
+                                                    {row.isNewItem ? "Creating New Item" : "Select from Inventory"}
+                                                </Label>
+
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className={cn(
+                                                        "h-6 text-xs px-2",
+                                                        row.isNewItem ? "text-slate-500" : "text-blue-600 bg-blue-50 hover:bg-blue-100 hover:text-blue-700"
+                                                    )}
+                                                    onClick={() => updateRow(row.id, 'isNewItem', !row.isNewItem)}
+                                                >
+                                                    {row.isNewItem ? "Cancel (Select Existing)" : (
+                                                        <>
+                                                            <PackagePlus className="w-3 h-3 mr-1" />
+                                                            Create New Item
+                                                        </>
+                                                    )}
+                                                </Button>
+                                            </div>
+
+                                            {row.isNewItem ? (
+                                                <div className="grid grid-cols-3 gap-2 p-2 bg-slate-50 rounded-md border border-dashed border-slate-200">
+                                                    <div className="col-span-2">
+                                                        <Input
+                                                            placeholder="Item Name (e.g. 20mm PVC)"
+                                                            className="h-8 bg-white"
+                                                            value={row.newItemName}
+                                                            onChange={(e) => updateRow(row.id, 'newItemName', e.target.value)}
+                                                        />
+                                                    </div>
+                                                    <Input
+                                                        placeholder="Code"
+                                                        className="h-8 bg-white"
+                                                        value={row.newItemCode}
+                                                        onChange={(e) => updateRow(row.id, 'newItemCode', e.target.value)}
+                                                    />
+                                                    <Input
+                                                        placeholder="Unit (e.g. Nos)"
+                                                        className="h-8 col-span-3 bg-white"
+                                                        value={row.newItemUnit}
+                                                        onChange={(e) => updateRow(row.id, 'newItemUnit', e.target.value)}
+                                                    />
                                                 </div>
+                                            ) : (
+                                                <Select
+                                                    value={row.inventoryId}
+                                                    onValueChange={(val) => updateRow(row.id, 'inventoryId', val)}
+                                                >
+                                                    <SelectTrigger>
+                                                        <SelectValue placeholder="Search Item..." />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {inventoryItems.map(item => (
+                                                            <SelectItem key={item.id} value={item.id}>
+                                                                {item.item_code ? `[${item.item_code}] ` : ''}{item.item_name} ({item.unit})
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
                                             )}
-                                            {row.discrepancy < 0 && (
-                                                <span className="text-blue-600 text-sm">Excess: {Math.abs(row.discrepancy)}</span>
-                                            )}
-                                            {row.discrepancy === 0 && row.actualQty > 0 && (
-                                                <span className="text-green-600 text-sm">Matched</span>
-                                            )}
-                                        </TableCell>
-                                        <TableCell>
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="text-slate-400 hover:text-red-500"
-                                                onClick={() => removeRow(row.id)}
-                                            >
-                                                <Trash2 className="h-4 w-4" />
-                                            </Button>
-                                        </TableCell>
-                                    </TableRow>
-                                )
-                            })}
+                                        </div>
+                                    </TableCell>
+                                    <TableCell className="align-top pt-8">
+                                        <Input
+                                            type="number"
+                                            min="0"
+                                            placeholder="0"
+                                            value={row.billQty || ''}
+                                            onChange={(e) => updateRow(row.id, 'billQty', Number(e.target.value))}
+                                        />
+                                    </TableCell>
+                                    <TableCell className="align-top pt-8">
+                                        <Input
+                                            type="number"
+                                            min="0"
+                                            placeholder="0"
+                                            className="font-bold bg-green-50 border-green-200"
+                                            value={row.actualQty || ''}
+                                            onChange={(e) => updateRow(row.id, 'actualQty', Number(e.target.value))}
+                                        />
+                                    </TableCell>
+                                    <TableCell className="align-top pt-9">
+                                        {row.discrepancy > 0 && (
+                                            <div className="flex items-center gap-1 text-red-600 font-medium text-sm animate-pulse">
+                                                <AlertCircle className="h-4 w-4" />
+                                                Short: {row.discrepancy}
+                                            </div>
+                                        )}
+                                        {row.discrepancy < 0 && (
+                                            <span className="text-blue-600 text-sm">Excess: {Math.abs(row.discrepancy)}</span>
+                                        )}
+                                        {row.discrepancy === 0 && row.actualQty > 0 && (
+                                            <span className="text-green-600 text-sm">Matched</span>
+                                        )}
+                                    </TableCell>
+                                    <TableCell className="align-top pt-8">
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            className="text-slate-400 hover:text-red-500"
+                                            onClick={() => removeRow(row.id)}
+                                        >
+                                            <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
                         </TableBody>
                     </Table>
                 </CardContent>

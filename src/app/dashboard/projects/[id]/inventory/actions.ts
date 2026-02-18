@@ -152,9 +152,12 @@ export async function uploadGRNEvidence(projectId: string, formData: FormData) {
 }
 
 type GRNItem = {
-  inventoryId: string
+  inventoryId?: string
   billQty: number
   actualQty: number
+  newItemName?: string
+  newItemCode?: string
+  newItemUnit?: string
 }
 
 export async function bulkReceiveStock(
@@ -175,41 +178,61 @@ export async function bulkReceiveStock(
 
     if (!items || items.length === 0) throw new Error("No items to receive")
 
-    // We process items sequentially to ensure atomic-like behavior (Supabase doesn't support multi-table transactions easily via JS client without RPC)
-    // ideally we would use an RPC function for this, but for MVP we loop.
-
     for (const item of items) {
-      // 1. Get Current Stock
+      let targetInventoryId = item.inventoryId
+
+      // 1. Handle New Item Creation
+      if (!targetInventoryId && item.newItemName) {
+        const { data: newItem, error: createError } = await supabase
+          .from('inventory')
+          .insert({
+            project_id: projectId,
+            item_name: item.newItemName,
+            item_code: item.newItemCode || `NEW-${Date.now()}`,
+            unit: item.newItemUnit || 'Units',
+            quantity_in_stock: 0,
+            reorder_level: 10
+          })
+          .select()
+          .single()
+
+        if (createError) throw new Error(`Failed to create item ${item.newItemName}: ${createError.message}`)
+        targetInventoryId = newItem.id
+      }
+
+      if (!targetInventoryId) continue; // Should not happen if validation is good
+
+      // 2. Get Current Stock (Fresh fetch)
       const { data: currentItem } = await supabase
         .from('inventory')
         .select('quantity_in_stock')
-        .eq('id', item.inventoryId)
+        .eq('id', targetInventoryId)
         .single()
 
-      if (!currentItem) continue; // Skip invalid items
+      if (!currentItem) continue;
 
-      // 2. Update Inventory Table
+      // 3. Update Inventory Table
       const newStock = Number(currentItem.quantity_in_stock) + item.actualQty
 
       await supabase
         .from('inventory')
         .update({ quantity_in_stock: newStock })
-        .eq('id', item.inventoryId)
+        .eq('id', targetInventoryId)
 
-      // 3. Create Transaction Record with FULL Metadata
+      // 4. Create Transaction Record
       await supabase.from('inventory_transactions').insert({
         project_id: projectId,
-        inventory_id: item.inventoryId,
+        inventory_id: targetInventoryId,
         type: 'RECEIVE',
         quantity: item.actualQty,
 
         // Digital GRN Specific Fields
-        reference_number: headerData.minNumber, // The main lookup ref
+        reference_number: headerData.minNumber,
         min_number: headerData.minNumber,
         vehicle_no: headerData.vehicleNo,
         issued_from: headerData.issuedFrom,
         bill_quantity: item.billQty,
-        evidence_url: headerData.evidenceUrl, // Link to the paper bill
+        evidence_url: headerData.evidenceUrl,
 
         reason: `Bulk GRN Receipt (${headerData.issuedFrom})`,
         performed_by: user.id
