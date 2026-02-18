@@ -16,7 +16,6 @@ import { cn } from "@/lib/utils"
 const sidebarItems = [
   { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
   { label: "Projects", href: "/dashboard/projects", icon: FolderKanban },
-  { label: "Inventory", href: "/dashboard/inventory", icon: Package },
   { label: "HR & Payroll", href: "/dashboard/hr", icon: Users },
   { label: "Doc Library", href: "/dashboard/documents", icon: FileText },
 ]
