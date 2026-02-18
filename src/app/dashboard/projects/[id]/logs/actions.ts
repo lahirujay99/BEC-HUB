@@ -78,7 +78,9 @@ export async function recordMaterialUsage(logId: string, projectId: string, form
 
   if (updateError) return { success: false, message: "Failed to update inventory" }
 
-  // C. Record History
+  // C. Record History (Legacy Table + New Transaction Table)
+
+  // 1. Legacy Table (Keep for now to avoid breaking existing daily log views if any)
   const { error: logError } = await supabase
     .from('daily_material_usage')
     .insert({
@@ -88,6 +90,28 @@ export async function recordMaterialUsage(logId: string, projectId: string, form
     })
 
   if (logError) return { success: false, message: "Stock deducted but usage log failed." }
+
+  // 2. NEW: Inventory Transaction History
+  // We record this as a 'CONSUME' transaction linked to the log
+  const { error: txError } = await supabase
+    .from('inventory_transactions')
+    .insert({
+      project_id: projectId,
+      inventory_id: inventoryId,
+      type: 'CONSUME',
+      quantity: qtyUsed,
+      reference_number: `Daily Log`,
+      reason: `Daily Log Usage (Log ID: ...${logId.slice(-4)})`,
+      performed_by: (await requireEditor()).id
+    })
+
+  if (txError) {
+    console.error("TRANSACTION LOG ERROR:", txError)
+    // We don't return false here because the stock WAS deducted, so it's a partial success.
+    // But we should probably revert the stock change if this fails in a real transaction.
+    // For now, we'll return a warning.
+    return { success: true, message: "Material deducted, but history log failed: " + txError.message }
+  }
 
   revalidatePath(`/dashboard/projects/${projectId}/logs`)
   return { success: true, message: "Material deducted successfully" }

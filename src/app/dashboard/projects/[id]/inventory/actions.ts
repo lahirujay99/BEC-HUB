@@ -4,67 +4,324 @@ import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { requireEditor } from '@/lib/auth-check'
 
-// We need two actions: 
-// 1. Add New Item Type (if it doesn't exist)
-// 2. Update Stock (add quantity)
-
-export async function addStock(formData: FormData, projectId: string) {
-  // 1. SECURITY: Verify user is authenticated AND is an Editor
-  try {
-    await requireEditor()
-  } catch (error: unknown) {
-    const err = error as Error
-    return { success: false, message: err.message }
-  }
-
+export async function manageStock(
+  projectId: string,
+  inventoryId: string,
+  type: 'RECEIVE' | 'CONSUME' | 'ADJUST' | 'RETURN',
+  formData: FormData
+) {
   const supabase = await createClient()
 
-  // 2. Extract Data
-  const itemName = formData.get('item_name') as string
-  const unit = formData.get('unit') as string // 'meters', 'units'
-  const quantityToAdd = Number(formData.get('quantity'))
-  const minLevel = Number(formData.get('reorder_level') || 10)
+  try {
+    // 1. SECURE AUTHORIZATION
+    const user = await requireEditor()
 
-  if (!itemName || !quantityToAdd) {
-    return { success: false, message: 'Missing Item Name or Quantity' }
-  }
+    // 2. DATA EXTRACTION
+    const quantity = Number(formData.get('quantity'))
+    const ref = formData.get('reference_number') as string
+    const reason = formData.get('reason') as string
 
-  // 3. Check if Item exists for this project
-  const { data: existing } = await supabase
-    .from('inventory')
-    .select('*')
-    .eq('project_id', projectId)
-    .eq('item_name', itemName) // Basic match by name
-    .single()
+    if (!quantity || quantity <= 0) throw new Error("Invalid quantity")
 
-  if (existing) {
-    // UPDATE existing stock
-    const newTotal = Number(existing.quantity_in_stock) + quantityToAdd
-    const { error } = await supabase
+    // 3. ATOMIC TRANSACTION (simulated via sequential calls)
+    // First: Fetch current stock snapshot
+    const { data: item } = await supabase
       .from('inventory')
-      .update({ quantity_in_stock: newTotal })
-      .eq('id', existing.id)
+      .select('quantity_in_stock')
+      .eq('id', inventoryId)
+      .single()
 
-    if (error) return { success: false, message: 'Failed to update stock.' }
+    if (!item) throw new Error("Item not found")
 
-  } else {
-    // INSERT new item
-    const { error } = await supabase
+    // Determine New Stock Count
+    let newQuantity = Number(item.quantity_in_stock)
+    if (type === 'RECEIVE' || type === 'RETURN') newQuantity += quantity
+    if (type === 'CONSUME' || type === 'ADJUST') newQuantity -= quantity
+
+    if (newQuantity < 0) throw new Error("Insufficient stock for this action.")
+
+    // 4. DATABASE UPDATES
+
+    // Update snapshot
+    const { error: snapError } = await supabase
+      .from('inventory')
+      .update({ quantity_in_stock: newQuantity })
+      .eq('id', inventoryId)
+
+    if (snapError) throw snapError
+
+    // Record Ledger/History
+    const { error: logError } = await supabase
+      .from('inventory_transactions')
+      .insert({
+        project_id: projectId,
+        inventory_id: inventoryId,
+        type,
+        quantity,
+        reference_number: ref,
+        reason,
+        performed_by: user.id
+      })
+
+    if (logError) throw logError
+
+    revalidatePath(`/dashboard/projects/${projectId}/inventory`)
+    return { success: true, message: `Successfully logged ${type}` }
+
+  } catch (error: any) {
+    return { success: false, message: error.message || "Failed to process stock movement." }
+  }
+}
+
+export async function createItem(formData: FormData, projectId: string) {
+  try {
+    await requireEditor()
+    const supabase = await createClient()
+
+    const itemName = formData.get('item_name') as string
+    const itemCode = formData.get('item_code') as string
+    const unit = formData.get('unit') as string
+    const quantity = Number(formData.get('quantity'))
+    const minLevel = Number(formData.get('reorder_level') || 10)
+
+    if (!itemName) return { success: false, message: "Item name required" }
+
+    // Initial Stock Logic: 
+    // We create the item with 0 stock, then immediately "RECEIVE" the initial quantity 
+
+    const { data: newItem, error } = await supabase
       .from('inventory')
       .insert({
         project_id: projectId,
         item_name: itemName,
+        item_code: itemCode, // Added Item Code
         unit: unit,
-        quantity_in_stock: quantityToAdd,
-        reorder_level: minLevel
+        quantity_in_stock: 0,
+        reorder_level: minLevel,
       })
+      .select()
+      .single()
 
-    if (error) return { success: false, message: 'Failed to create new item.' }
+    if (error) throw error
+
+    // If there is initial quantity, log it as a transaction
+    if (quantity > 0) {
+      const initialForm = new FormData()
+      initialForm.append('quantity', quantity.toString())
+      initialForm.append('reference_number', 'INITIAL_SETUP')
+      initialForm.append('reason', 'Initial Stock Upload')
+
+      await manageStock(projectId, newItem.id, 'RECEIVE', initialForm)
+    }
+
+    revalidatePath(`/dashboard/projects/${projectId}/inventory`)
+    return { success: true, message: "Item created successfully" }
+
+  } catch (error: any) {
+    return { success: false, message: error.message }
+  }
+}
+
+// ------------------------------------------------------------------
+// BULK GRN ACTIONS (Digital Material Issue Note)
+// ------------------------------------------------------------------
+
+export async function uploadGRNEvidence(projectId: string, formData: FormData) {
+  try {
+    await requireEditor()
+    const supabase = await createClient()
+
+    const file = formData.get('file') as File
+    if (!file) throw new Error("No file uploaded")
+
+    const fileExt = file.name.split('.').pop()
+    const fileName = `${projectId}/grn/${Date.now()}.${fileExt}`
+
+    const { error: uploadError } = await supabase.storage
+      .from('project-files')
+      .upload(fileName, file)
+
+    if (uploadError) throw new Error("Upload failed: " + uploadError.message)
+
+    const { data } = supabase.storage.from('project-files').getPublicUrl(fileName)
+
+    return { success: true, url: data.publicUrl }
+  } catch (error: any) {
+    return { success: false, message: error.message }
+  }
+}
+
+type GRNItem = {
+  inventoryId: string
+  billQty: number
+  actualQty: number
+}
+
+export async function bulkReceiveStock(
+  projectId: string,
+  headerData: {
+    minNumber: string
+    vehicleNo: string
+    issuedFrom: string
+    evidenceUrl: string
+    date: string
+  },
+  items: GRNItem[]
+) {
+  const supabase = await createClient()
+
+  try {
+    const user = await requireEditor()
+
+    if (!items || items.length === 0) throw new Error("No items to receive")
+
+    // We process items sequentially to ensure atomic-like behavior (Supabase doesn't support multi-table transactions easily via JS client without RPC)
+    // ideally we would use an RPC function for this, but for MVP we loop.
+
+    for (const item of items) {
+      // 1. Get Current Stock
+      const { data: currentItem } = await supabase
+        .from('inventory')
+        .select('quantity_in_stock')
+        .eq('id', item.inventoryId)
+        .single()
+
+      if (!currentItem) continue; // Skip invalid items
+
+      // 2. Update Inventory Table
+      const newStock = Number(currentItem.quantity_in_stock) + item.actualQty
+
+      await supabase
+        .from('inventory')
+        .update({ quantity_in_stock: newStock })
+        .eq('id', item.inventoryId)
+
+      // 3. Create Transaction Record with FULL Metadata
+      await supabase.from('inventory_transactions').insert({
+        project_id: projectId,
+        inventory_id: item.inventoryId,
+        type: 'RECEIVE',
+        quantity: item.actualQty,
+
+        // Digital GRN Specific Fields
+        reference_number: headerData.minNumber, // The main lookup ref
+        min_number: headerData.minNumber,
+        vehicle_no: headerData.vehicleNo,
+        issued_from: headerData.issuedFrom,
+        bill_quantity: item.billQty,
+        evidence_url: headerData.evidenceUrl, // Link to the paper bill
+
+        reason: `Bulk GRN Receipt (${headerData.issuedFrom})`,
+        performed_by: user.id
+      })
+    }
+
+    revalidatePath(`/dashboard/projects/${projectId}/inventory`)
+    return { success: true, message: `Successfully received ${items.length} items from ${headerData.vehicleNo}` }
+
+  } catch (error: any) {
+    return { success: false, message: error.message }
+  }
+}
+
+export async function getInventoryHistory(inventoryId: string) {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('inventory_transactions')
+    .select(`
+            *,
+            profiles:performed_by (full_name)
+        `)
+    .eq('inventory_id', inventoryId)
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    console.error("HISTORY FETCH ERROR:", error)
+    return [] // Or return error if we change the signature, but for now empty list with log is better than crash
   }
 
-  // 4. (Optional) In a real app, you would log this movement to a 'material_log' table here
-  // We will skip that for MVP simplicity, but this is where it goes.
+  return data
+}
 
-  revalidatePath(`/dashboard/projects/${projectId}/inventory`)
-  return { success: true, message: `Successfully received ${quantityToAdd} ${unit} of ${itemName}` }
+// ------------------------------------------------------------------
+// REPORTING & RECONCILIATION
+// ------------------------------------------------------------------
+
+export async function getReconciliationReport(
+  projectId: string,
+  startDate: string, // YYYY-MM-DD
+  endDate: string    // YYYY-MM-DD
+) {
+  const supabase = await createClient()
+
+  // 1. Fetch All Items
+  const { data: items } = await supabase
+    .from('inventory')
+    .select('*')
+    .eq('project_id', projectId)
+    .order('item_name')
+
+  if (!items) return []
+
+  // 2. Fetch All Transactions (To calc opening/closing)
+  // In a large system, we would use a Postgres Function (RPC) for this.
+  // For now, we fetch and aggregate in JS.
+  const { data: transactions } = await supabase
+    .from('inventory_transactions')
+    .select('*')
+    .eq('project_id', projectId)
+
+  if (!transactions) return []
+
+  // 3. Aggregate Data
+  const reportData = items.map(item => {
+    const itemTx = transactions.filter(t => t.inventory_id === item.id)
+
+    // Opening Balance: Transactions BEFORE start date
+    // Logic: Start with 0. Add/Subtract based on tx type.
+    let openingStock = 0
+    const preRangeTx = itemTx.filter(t => new Date(t.created_at) < new Date(startDate))
+
+    preRangeTx.forEach(t => {
+      const qty = Number(t.quantity)
+      if (t.type === 'RECEIVE' || t.type === 'RETURN') openingStock += qty
+      if (t.type === 'CONSUME' || t.type === 'ADJUST') openingStock -= qty
+    })
+
+    // Range Movements
+    let received = 0
+    let consumed = 0
+    let adjusted = 0
+
+    const rangeTx = itemTx.filter(t => {
+      const date = new Date(t.created_at)
+      // End date should include the full day, so we compare until next day or just strict comparison if time is handled
+      // Simpler: substring comparison YYYY-MM-DD or date object
+      const d = date.toISOString().split('T')[0]
+      return d >= startDate && d <= endDate
+    })
+
+    rangeTx.forEach(t => {
+      const qty = Number(t.quantity)
+      if (t.type === 'RECEIVE' || t.type === 'RETURN') received += qty
+      if (t.type === 'CONSUME') consumed += qty
+      if (t.type === 'ADJUST') adjusted += qty // Deductions
+    })
+
+    const closingStock = openingStock + received - consumed - adjusted
+
+    return {
+      id: item.id,
+      item_code: item.item_code,
+      item_name: item.item_name,
+      unit: item.unit,
+      openingStock,
+      received,
+      consumed,
+      adjusted,
+      closingStock
+    }
+  })
+
+  return reportData
 }
