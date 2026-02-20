@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from "react"
+import { useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -35,9 +35,11 @@ import {
     PopoverTrigger,
 } from "@/components/ui/popover"
 import { toast } from "sonner"
-import { Loader2, Plus, Trash2, Camera, Save, Check, ChevronsUpDown, PackagePlus, X, FileText } from "lucide-react"
+import { Loader2, Plus, Trash2, Camera, Save, Check, ChevronsUpDown, PackagePlus, X, FileText, Upload, Sparkles, CheckCircle2, AlertCircle } from "lucide-react"
 import { uploadGRNEvidence, bulkReceiveStock } from "@/app/dashboard/projects/[id]/inventory/actions"
 import type { MINHeaderData, GRNItem } from "@/app/dashboard/projects/[id]/inventory/actions"
+import { extractMinData } from "@/app/dashboard/actions/extract-min"
+import type { MinExtraction } from "@/lib/schemas/min-extraction"
 import { cn } from "@/lib/utils"
 
 interface InventoryItem {
@@ -100,6 +102,12 @@ export function BulkGRNForm({ projectId, inventoryItems }: Props) {
     // ─── Evidence State ───
     const [evidenceUrl, setEvidenceUrl] = useState('')
     const [uploading, setUploading] = useState(false)
+
+    // ─── AI Extraction State ───
+    const [isExtracting, setIsExtracting] = useState(false)
+    const [extractionStatus, setExtractionStatus] = useState<'idle' | 'success' | 'error'>('idle')
+    const [extractFileName, setExtractFileName] = useState<string | null>(null)
+    const extractInputRef = useRef<HTMLInputElement>(null)
 
     // ─── Row Helpers ───
     function createEmptyRow(): GRNRow {
@@ -233,8 +241,154 @@ export function BulkGRNForm({ projectId, inventoryItems }: Props) {
         return `Rs. ${amount.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
     }
 
+    // ─── AI Extraction Handler ───
+    const handleExtract = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0]
+        if (!file) return
+
+        setExtractFileName(file.name)
+        setIsExtracting(true)
+        setExtractionStatus('idle')
+
+        try {
+            const fd = new FormData()
+            fd.append('file', file)
+
+            const result = await extractMinData(fd)
+
+            if (result.success) {
+                const d = result.data as MinExtraction
+
+                // Auto-fill header fields
+                if (d.min_number) setMinNumber(d.min_number)
+                if (d.store_name) setStoreName(d.store_name)
+                if (d.requesting_site) setRequestingSite(d.requesting_site)
+                if (d.cost_code) setCostCode(d.cost_code)
+                if (d.issue_date) setIssueDate(d.issue_date)
+                if (d.mr_ref) setMrRef(d.mr_ref)
+                if (d.mr_date) setMrDate(d.mr_date)
+                if (d.cost_centre_no) setCostCentreNo(d.cost_centre_no)
+                if (d.vehicle_no) setVehicleNo(d.vehicle_no)
+                if (d.name_of_person) setNameOfPerson(d.name_of_person)
+                if (d.purpose) setPurpose(d.purpose)
+                if (d.generated_by) setGeneratedBy(d.generated_by)
+                if (d.approved_by) setApprovedBy(d.approved_by)
+
+                // Auto-fill line items
+                if (d.line_items && d.line_items.length > 0) {
+                    const newRows: GRNRow[] = d.line_items.map(item => {
+                        // Try to match to existing inventory by name or code
+                        const matched = inventoryItems.find(inv =>
+                            (item.item_code && inv.item_code && inv.item_code.toLowerCase() === item.item_code.toLowerCase()) ||
+                            inv.item_name.toLowerCase().includes(item.description.toLowerCase().substring(0, 15))
+                        )
+
+                        const qty = item.quantity || 0
+                        const rate = item.unit_rate || 0
+
+                        return {
+                            id: Math.random().toString(36).substr(2, 9),
+                            inventoryId: matched?.id || '',
+                            billQty: qty,
+                            actualQty: qty,
+                            discrepancy: 0,
+                            unitRate: rate,
+                            totalValue: item.total_value || (qty * rate),
+                            acCode: item.ac_code || '',
+                            isNewItem: !matched,
+                            newItemName: !matched ? item.description : '',
+                            newItemCode: !matched ? (item.item_code || '') : '',
+                            newItemUnit: !matched ? item.unit : '',
+                        }
+                    })
+                    setRows(newRows)
+                }
+
+                setExtractionStatus('success')
+                toast.success(`Extracted ${d.line_items?.length || 0} items from MIN!`)
+            } else {
+                setExtractionStatus('error')
+                toast.error(result.error || 'Extraction failed')
+            }
+        } catch {
+            setExtractionStatus('error')
+            toast.error('Failed to process file')
+        } finally {
+            setIsExtracting(false)
+        }
+    }
+
     return (
         <div className="space-y-6">
+
+            {/* ═══════════════════════════════════════════════════ */}
+            {/* SMART FILL — AI Extraction                        */}
+            {/* ═══════════════════════════════════════════════════ */}
+            <Card className="border-2 border-dashed border-indigo-200 bg-gradient-to-br from-indigo-50 to-purple-50">
+                <CardContent className="pt-6">
+                    <div className="flex items-center gap-2 mb-4">
+                        <div className="h-8 w-8 rounded-lg bg-indigo-100 flex items-center justify-center">
+                            <Sparkles className="h-4 w-4 text-indigo-600" />
+                        </div>
+                        <div>
+                            <h4 className="font-semibold text-slate-800">Smart Fill</h4>
+                            <p className="text-xs text-slate-500">Upload a photo of the MIN to auto-fill all fields</p>
+                        </div>
+                    </div>
+
+                    <input
+                        ref={extractInputRef}
+                        type="file"
+                        accept="image/*,.pdf"
+                        onChange={handleExtract}
+                        className="hidden"
+                    />
+
+                    <div
+                        onClick={() => extractInputRef.current?.click()}
+                        className="flex flex-col items-center justify-center py-8 px-4 rounded-lg border border-indigo-100 bg-white/60 cursor-pointer hover:bg-white/80 transition-all hover:shadow-md"
+                    >
+                        {isExtracting ? (
+                            <>
+                                <Loader2 className="h-10 w-10 text-indigo-500 animate-spin mb-3" />
+                                <p className="text-sm font-medium text-indigo-700">Analyzing Material Issue Note...</p>
+                                <p className="text-xs text-slate-500">Reading header fields, line items, rates...</p>
+                            </>
+                        ) : extractionStatus === 'success' ? (
+                            <>
+                                <CheckCircle2 className="h-10 w-10 text-emerald-500 mb-3" />
+                                <p className="text-sm font-medium text-emerald-700">Data Extracted Successfully!</p>
+                                <p className="text-xs text-slate-500">Review all fields below, then click &quot;Save MIN Receipt&quot;</p>
+                            </>
+                        ) : extractionStatus === 'error' ? (
+                            <>
+                                <AlertCircle className="h-10 w-10 text-amber-500 mb-3" />
+                                <p className="text-sm font-medium text-amber-700">Extraction Failed</p>
+                                <p className="text-xs text-slate-500">Click to retry or enter manually below</p>
+                            </>
+                        ) : (
+                            <>
+                                <Upload className="h-10 w-10 text-indigo-400 mb-3" />
+                                <p className="text-sm font-medium text-slate-700">Upload MIN Photo or PDF</p>
+                                <p className="text-xs text-slate-500">Take a photo of the paper bill for instant data extraction</p>
+                            </>
+                        )}
+                    </div>
+
+                    {extractFileName && (
+                        <div className="mt-2 flex items-center gap-2 text-xs text-slate-600">
+                            <FileText className="h-3.5 w-3.5" />
+                            <span className="truncate">{extractFileName}</span>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+
+            <div className="relative flex items-center">
+                <div className="flex-grow border-t border-slate-200"></div>
+                <span className="mx-4 flex-shrink text-xs text-slate-400 uppercase">Or enter manually</span>
+                <div className="flex-grow border-t border-slate-200"></div>
+            </div>
 
             {/* ═══════════════════════════════════════════════════ */}
             {/* HEADER SECTION — NWSDB MIN Format                 */}
