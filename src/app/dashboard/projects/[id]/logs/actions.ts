@@ -4,9 +4,13 @@ import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { requireEditor } from '@/lib/auth-check'
 
-// 1. Create Daily Log Logic
+const revalidate = (projectId: string) =>
+  revalidatePath(`/dashboard/projects/${projectId}/logs`)
+
+// ═══════════════════════════════════════════════
+// 1. CREATE Daily Log (with structured fields)
+// ═══════════════════════════════════════════════
 export async function createDailyLog(formData: FormData, projectId: string) {
-  // SECURITY: Verify user is authenticated AND is an Editor
   let user
   try {
     user = await requireEditor()
@@ -20,6 +24,9 @@ export async function createDailyLog(formData: FormData, projectId: string) {
   const date = formData.get('date') as string
   const weather = formData.get('weather') as string
   const work_description = formData.get('work_description') as string
+  const activity_type = formData.get('activity_type') as string | null
+  const section_chainage = formData.get('section_chainage') as string | null
+  const progress_pct = formData.get('progress_percentage') as string | null
 
   const { error } = await supabase
     .from('daily_logs')
@@ -28,6 +35,9 @@ export async function createDailyLog(formData: FormData, projectId: string) {
       date,
       weather_condition: weather,
       work_description,
+      activity_type: activity_type || null,
+      section_chainage: section_chainage || null,
+      progress_percentage: progress_pct ? Number(progress_pct) : null,
       created_by: user.id
     })
 
@@ -36,18 +46,82 @@ export async function createDailyLog(formData: FormData, projectId: string) {
     return { success: false, message: 'Failed to create log' }
   }
 
-  revalidatePath(`/dashboard/projects/${projectId}/logs`)
+  revalidate(projectId)
   return { success: true, message: 'Daily log entry created' }
 }
 
-// 2. Material Usage Logic (Deducts stock)
-export async function recordMaterialUsage(logId: string, projectId: string, formData: FormData) {
-  // SECURITY: Verify user is authenticated AND is an Editor
+// ═══════════════════════════════════════════════
+// 1b. UPDATE Daily Log
+// ═══════════════════════════════════════════════
+export async function updateDailyLog(logId: string, projectId: string, formData: FormData) {
   try {
     await requireEditor()
   } catch (error: unknown) {
-    const err = error as Error
-    return { success: false, message: err.message }
+    return { success: false, message: (error as Error).message }
+  }
+
+  const supabase = await createClient()
+
+  const weather = formData.get('weather') as string
+  const work_description = formData.get('work_description') as string
+  const activity_type = formData.get('activity_type') as string | null
+  const section_chainage = formData.get('section_chainage') as string | null
+  const progress_pct = formData.get('progress_percentage') as string | null
+
+  const { error } = await supabase
+    .from('daily_logs')
+    .update({
+      weather_condition: weather,
+      work_description,
+      activity_type: activity_type || null,
+      section_chainage: section_chainage || null,
+      progress_percentage: progress_pct ? Number(progress_pct) : null,
+    })
+    .eq('id', logId)
+
+  if (error) {
+    console.error("UPDATE ERROR:", error)
+    return { success: false, message: 'Failed to update log' }
+  }
+
+  revalidate(projectId)
+  return { success: true, message: 'Log updated successfully' }
+}
+
+// ═══════════════════════════════════════════════
+// 1c. DELETE Daily Log (cascade deletes children)
+// ═══════════════════════════════════════════════
+export async function deleteDailyLog(logId: string, projectId: string) {
+  try {
+    await requireEditor()
+  } catch (error: unknown) {
+    return { success: false, message: (error as Error).message }
+  }
+
+  const supabase = await createClient()
+
+  const { error } = await supabase
+    .from('daily_logs')
+    .delete()
+    .eq('id', logId)
+
+  if (error) {
+    console.error("DELETE ERROR:", error)
+    return { success: false, message: 'Failed to delete log' }
+  }
+
+  revalidate(projectId)
+  return { success: true, message: 'Log deleted successfully' }
+}
+
+// ═══════════════════════════════════════════════
+// 2. Material Usage (unchanged logic)
+// ═══════════════════════════════════════════════
+export async function recordMaterialUsage(logId: string, projectId: string, formData: FormData) {
+  try {
+    await requireEditor()
+  } catch (error: unknown) {
+    return { success: false, message: (error as Error).message }
   }
 
   const supabase = await createClient()
@@ -78,9 +152,7 @@ export async function recordMaterialUsage(logId: string, projectId: string, form
 
   if (updateError) return { success: false, message: "Failed to update inventory" }
 
-  // C. Record History (Legacy Table + New Transaction Table)
-
-  // 1. Legacy Table (Keep for now to avoid breaking existing daily log views if any)
+  // C. Record in legacy table
   const { error: logError } = await supabase
     .from('daily_material_usage')
     .insert({
@@ -91,8 +163,18 @@ export async function recordMaterialUsage(logId: string, projectId: string, form
 
   if (logError) return { success: false, message: "Stock deducted but usage log failed." }
 
-  // 2. NEW: Inventory Transaction History
-  // We record this as a 'CONSUME' transaction linked to the log
+  // D. Fetch log date for reference
+  const { data: logData } = await supabase
+    .from('daily_logs')
+    .select('date')
+    .eq('id', logId)
+    .single()
+
+  const logDateStr = logData?.date
+    ? new Date(logData.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    : 'Unknown Date'
+
+  // E. New transaction history record
   const { error: txError } = await supabase
     .from('inventory_transactions')
     .insert({
@@ -100,32 +182,29 @@ export async function recordMaterialUsage(logId: string, projectId: string, form
       inventory_id: inventoryId,
       type: 'CONSUME',
       quantity: qtyUsed,
-      reference_number: `Daily Log`,
+      reference_number: `Daily Log (${logDateStr})`,
       reason: `Daily Log Usage (Log ID: ...${logId.slice(-4)})`,
       performed_by: (await requireEditor()).id
     })
 
   if (txError) {
     console.error("TRANSACTION LOG ERROR:", txError)
-    // We don't return false here because the stock WAS deducted, so it's a partial success.
-    // But we should probably revert the stock change if this fails in a real transaction.
-    // For now, we'll return a warning.
     return { success: true, message: "Material deducted, but history log failed: " + txError.message }
   }
 
-  revalidatePath(`/dashboard/projects/${projectId}/logs`)
+  revalidate(projectId)
   return { success: true, message: "Material deducted successfully" }
 }
 
-// 3. Upload Weather Evidence Photo
+// ═══════════════════════════════════════════════
+// 3. Upload Weather Evidence Photo (unchanged)
+// ═══════════════════════════════════════════════
 export async function uploadWeatherEvidence(logId: string, projectId: string, formData: FormData) {
-  // SECURITY: Verify user is authenticated AND is an Editor
   let user
   try {
     user = await requireEditor()
   } catch (error: unknown) {
-    const err = error as Error
-    return { success: false, message: err.message }
+    return { success: false, message: (error as Error).message }
   }
 
   const supabase = await createClient()
@@ -135,9 +214,7 @@ export async function uploadWeatherEvidence(logId: string, projectId: string, fo
 
   if (!file) return { success: false, message: "No file selected" }
 
-  // 1. Upload to Supabase Storage (Reuse 'project-files' bucket)
   const fileExt = file.name.split('.').pop()
-  // Path: project_id / weather / log_id / random_name.jpg
   const filePath = `${projectId}/weather/${logId}/${Date.now()}.${fileExt}`
 
   const { error: uploadError } = await supabase.storage
@@ -146,12 +223,10 @@ export async function uploadWeatherEvidence(logId: string, projectId: string, fo
 
   if (uploadError) return { success: false, message: "Upload failed: " + uploadError.message }
 
-  // 2. Get URL
   const { data: urlData } = supabase.storage
     .from('project-files')
     .getPublicUrl(filePath)
 
-  // 3. Save to Database
   const { error: dbError } = await supabase
     .from('weather_evidence')
     .insert({
@@ -162,6 +237,176 @@ export async function uploadWeatherEvidence(logId: string, projectId: string, fo
 
   if (dbError) return { success: false, message: "Database insert failed" }
 
-  revalidatePath(`/dashboard/projects/${projectId}/logs`)
+  revalidate(projectId)
   return { success: true, message: "Weather evidence saved" }
+}
+
+// ═══════════════════════════════════════════════
+// 4. LABOUR Tracking
+// ═══════════════════════════════════════════════
+export async function addLabourEntry(logId: string, projectId: string, formData: FormData) {
+  try {
+    await requireEditor()
+  } catch (error: unknown) {
+    return { success: false, message: (error as Error).message }
+  }
+
+  const supabase = await createClient()
+
+  const category = formData.get('category') as string
+  const count = Number(formData.get('count'))
+
+  if (!category || !count || count <= 0) {
+    return { success: false, message: "Invalid category or count" }
+  }
+
+  const { error } = await supabase
+    .from('daily_labour')
+    .insert({ log_id: logId, category, count })
+
+  if (error) {
+    console.error("LABOUR ERROR:", error)
+    return { success: false, message: 'Failed to add labour entry' }
+  }
+
+  revalidate(projectId)
+  return { success: true, message: 'Labour entry added' }
+}
+
+export async function deleteLabourEntry(entryId: string, projectId: string) {
+  try {
+    await requireEditor()
+  } catch (error: unknown) {
+    return { success: false, message: (error as Error).message }
+  }
+
+  const supabase = await createClient()
+
+  const { error } = await supabase
+    .from('daily_labour')
+    .delete()
+    .eq('id', entryId)
+
+  if (error) return { success: false, message: 'Failed to delete entry' }
+
+  revalidate(projectId)
+  return { success: true, message: 'Labour entry removed' }
+}
+
+// ═══════════════════════════════════════════════
+// 5. EQUIPMENT Tracking
+// ═══════════════════════════════════════════════
+export async function addEquipmentEntry(logId: string, projectId: string, formData: FormData) {
+  try {
+    await requireEditor()
+  } catch (error: unknown) {
+    return { success: false, message: (error as Error).message }
+  }
+
+  const supabase = await createClient()
+
+  const equipment_name = formData.get('equipment_name') as string
+  const hours_worked = Number(formData.get('hours_worked'))
+  const remarks = formData.get('remarks') as string | null
+
+  if (!equipment_name) {
+    return { success: false, message: "Equipment name is required" }
+  }
+
+  const { error } = await supabase
+    .from('daily_equipment')
+    .insert({
+      log_id: logId,
+      equipment_name,
+      hours_worked: hours_worked || 0,
+      remarks: remarks || null,
+    })
+
+  if (error) {
+    console.error("EQUIPMENT ERROR:", error)
+    return { success: false, message: 'Failed to add equipment entry' }
+  }
+
+  revalidate(projectId)
+  return { success: true, message: 'Equipment entry added' }
+}
+
+export async function deleteEquipmentEntry(entryId: string, projectId: string) {
+  try {
+    await requireEditor()
+  } catch (error: unknown) {
+    return { success: false, message: (error as Error).message }
+  }
+
+  const supabase = await createClient()
+
+  const { error } = await supabase
+    .from('daily_equipment')
+    .delete()
+    .eq('id', entryId)
+
+  if (error) return { success: false, message: 'Failed to delete entry' }
+
+  revalidate(projectId)
+  return { success: true, message: 'Equipment entry removed' }
+}
+
+// ═══════════════════════════════════════════════
+// 6. VISITOR / INSPECTION Tracking
+// ═══════════════════════════════════════════════
+export async function addVisitorEntry(logId: string, projectId: string, formData: FormData) {
+  try {
+    await requireEditor()
+  } catch (error: unknown) {
+    return { success: false, message: (error as Error).message }
+  }
+
+  const supabase = await createClient()
+
+  const visitor_name = formData.get('visitor_name') as string
+  const designation = formData.get('designation') as string | null
+  const purpose = formData.get('purpose') as string | null
+  const remarks = formData.get('remarks') as string | null
+
+  if (!visitor_name) {
+    return { success: false, message: "Visitor name is required" }
+  }
+
+  const { error } = await supabase
+    .from('daily_visitors')
+    .insert({
+      log_id: logId,
+      visitor_name,
+      designation: designation || null,
+      purpose: purpose || null,
+      remarks: remarks || null,
+    })
+
+  if (error) {
+    console.error("VISITOR ERROR:", error)
+    return { success: false, message: 'Failed to add visitor entry' }
+  }
+
+  revalidate(projectId)
+  return { success: true, message: 'Visitor entry added' }
+}
+
+export async function deleteVisitorEntry(entryId: string, projectId: string) {
+  try {
+    await requireEditor()
+  } catch (error: unknown) {
+    return { success: false, message: (error as Error).message }
+  }
+
+  const supabase = await createClient()
+
+  const { error } = await supabase
+    .from('daily_visitors')
+    .delete()
+    .eq('id', entryId)
+
+  if (error) return { success: false, message: 'Failed to delete entry' }
+
+  revalidate(projectId)
+  return { success: true, message: 'Visitor entry removed' }
 }

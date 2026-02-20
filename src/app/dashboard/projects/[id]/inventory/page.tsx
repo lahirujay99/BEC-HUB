@@ -1,7 +1,8 @@
 import { createClient } from "@/utils/supabase/server"
-import { AddStockDialog } from "@/components/inventory/AddStockDialog"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { InventoryTable } from "@/components/inventory/InventoryTable"
+import { AddStockDialog } from "@/components/inventory/AddStockDialog"
+import { getCategories } from "@/app/dashboard/projects/[id]/inventory/category-actions"
+import { Package, AlertTriangle, FileText, IndianRupee } from "lucide-react"
 
 export default async function InventoryPage({
   params
@@ -11,33 +12,59 @@ export default async function InventoryPage({
   const { id } = await params
   const supabase = await createClient()
 
-  // Fetch Inventory sorted by name
   const { data: inventory } = await supabase
     .from('inventory')
     .select('*')
     .eq('project_id', id)
     .order('item_name')
 
+  const { count: minCount } = await supabase
+    .from('material_issue_notes')
+    .select('*', { count: 'exact', head: true })
+    .eq('project_id', id)
+
+  const categories = await getCategories(id)
+
+  const items = inventory || []
+  const lowStockCount = items.filter(i => i.quantity_in_stock <= i.reorder_level).length
+  const totalValue = items.reduce((sum: number, i: any) => sum + ((i.quantity_in_stock || 0) * (i.last_unit_rate || 0)), 0)
+
+  const formatLKR = (amount: number) => {
+    if (!amount) return 'Rs. 0.00'
+    return `Rs. ${amount.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  }
+
   return (
     <div className="space-y-6">
-
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">Project Inventory</h2>
-          <p className="text-slate-500">Live track of on-site materials.</p>
-        </div>
-        <AddStockDialog projectId={id} />
+      {/* Stat Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <StatCard label="Total Items" value={items.length.toString()} icon={<Package className="h-5 w-5 text-blue-600" />} bg="bg-blue-50" />
+        <StatCard label="Stock Value" value={formatLKR(totalValue)} icon={<IndianRupee className="h-5 w-5 text-green-600" />} bg="bg-green-50" />
+        <StatCard label="MINs Received" value={(minCount || 0).toString()} icon={<FileText className="h-5 w-5 text-indigo-600" />} bg="bg-indigo-50" />
+        <StatCard label="Low Stock" value={lowStockCount.toString()} icon={<AlertTriangle className="h-5 w-5 text-red-600" />} bg="bg-red-50" alert={lowStockCount > 0} />
       </div>
 
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader className="pb-3 border-b border-slate-100 bg-slate-50/50">
-          <CardTitle className="text-base font-semibold text-slate-800">Current Stock Levels</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0 sm:p-4">
-          {/* Client Component handles Search, Filters, and Actions */}
-          <InventoryTable data={inventory || []} projectId={id} />
-        </CardContent>
-      </Card>
+      {/* Add Item */}
+      <div className="flex items-center justify-between">
+        <div></div>
+        <AddStockDialog projectId={id} categories={categories} />
+      </div>
+
+      <InventoryTable data={items as any} projectId={id} categories={categories} />
+    </div>
+  )
+}
+
+function StatCard({ label, value, icon, bg, alert }: {
+  label: string; value: string; icon: React.ReactNode; bg: string; alert?: boolean
+}) {
+  return (
+    <div className={`rounded-xl border p-4 ${bg} ${alert ? 'border-red-200 ring-1 ring-red-100' : 'border-transparent'}`}>
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{label}</span>
+        {icon}
+      </div>
+      <p className="mt-2 text-xl font-bold text-slate-900 truncate">{value}</p>
     </div>
   )
 }

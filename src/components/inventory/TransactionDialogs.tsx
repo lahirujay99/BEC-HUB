@@ -233,9 +233,10 @@ export function AdjustStockDialog({ projectId, inventoryId, itemName, unit }: Ba
 interface HistoryProps {
     inventoryId: string
     itemName: string
+    projectId: string
 }
 
-export function InventoryHistoryDialog({ inventoryId, itemName }: HistoryProps) {
+export function InventoryHistoryDialog({ inventoryId, itemName, projectId }: HistoryProps) {
     const [open, setOpen] = useState(false)
     const [transactions, setTransactions] = useState<any[]>([])
     const [loading, setLoading] = useState(true)
@@ -257,7 +258,7 @@ export function InventoryHistoryDialog({ inventoryId, itemName }: HistoryProps) 
                     <HistoryIcon className="h-4 w-4" />
                 </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+            <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>Transaction History: {itemName}</DialogTitle>
                 </DialogHeader>
@@ -299,7 +300,11 @@ export function InventoryHistoryDialog({ inventoryId, itemName }: HistoryProps) 
                                             {tx.type === 'CONSUME' || tx.type === 'ADJUST' ? '-' : '+'}{tx.quantity}
                                         </TableCell>
                                         <TableCell className="text-sm">
-                                            <div className="font-medium text-slate-900">{tx.reference_number || '-'}</div>
+                                            <div className="font-medium text-slate-900">
+                                                {tx.reference_number === 'Daily Log'
+                                                    ? `Daily Log (${format(new Date(tx.created_at), 'MMM d, yyyy')})`
+                                                    : (tx.reference_number || '-')}
+                                            </div>
                                             <div className="text-slate-500 text-xs">{tx.reason}</div>
                                         </TableCell>
                                         <TableCell className="text-xs text-slate-500">

@@ -14,6 +14,7 @@ export default function ReportsPage({ params }: { params: Promise<{ id: string }
     const [projectId, setProjectId] = useState<string>("")
     const [loading, setLoading] = useState(false)
     const [data, setData] = useState<any[]>([])
+    const [showValues, setShowValues] = useState(false)
 
     // Default: Last 30 Days
     const [startDate, setStartDate] = useState(format(subDays(new Date(), 30), 'yyyy-MM-dd'))
@@ -33,6 +34,24 @@ export default function ReportsPage({ params }: { params: Promise<{ id: string }
         setLoading(false)
     }
 
+    const formatLKR = (amount: number) => {
+        if (!amount) return '-'
+        return `Rs. ${amount.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    }
+
+    // Grand Totals
+    const totals = data.reduce((acc, row) => ({
+        openingStock: acc.openingStock + (row.openingStock || 0),
+        received: acc.received + (row.received || 0),
+        consumed: acc.consumed + (row.consumed || 0),
+        adjusted: acc.adjusted + (row.adjusted || 0),
+        closingStock: acc.closingStock + (row.closingStock || 0),
+        openingValue: acc.openingValue + (row.openingValue || 0),
+        receivedValue: acc.receivedValue + (row.receivedValue || 0),
+        consumedValue: acc.consumedValue + (row.consumedValue || 0),
+        closingValue: acc.closingValue + (row.closingValue || 0),
+    }), { openingStock: 0, received: 0, consumed: 0, adjusted: 0, closingStock: 0, openingValue: 0, receivedValue: 0, consumedValue: 0, closingValue: 0 })
+
     return (
         <div className="space-y-6 pb-20 print:p-0 print:space-y-0">
 
@@ -50,7 +69,7 @@ export default function ReportsPage({ params }: { params: Promise<{ id: string }
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2 bg-white p-2 rounded-md border shadow-sm">
+                <div className="flex items-center gap-2 bg-white p-2 rounded-md border shadow-sm flex-wrap">
                     <Input
                         type="date"
                         value={startDate}
@@ -67,7 +86,10 @@ export default function ReportsPage({ params }: { params: Promise<{ id: string }
                     <Button onClick={() => fetchReport(projectId)} disabled={loading}>
                         {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Generate"}
                     </Button>
-                    <div className="w-px h-6 bg-slate-200 mx-2"></div>
+                    <div className="w-px h-6 bg-slate-200 mx-1"></div>
+                    <Button variant={showValues ? "secondary" : "outline"} size="sm" onClick={() => setShowValues(!showValues)}>
+                        {showValues ? "Hide Values" : "Show Values (Rs.)"}
+                    </Button>
                     <Button variant="outline" onClick={() => window.print()}>
                         <PrinterIcon className="mr-2 h-4 w-4" /> Print
                     </Button>
@@ -97,6 +119,14 @@ export default function ReportsPage({ params }: { params: Promise<{ id: string }
                             <TableHead className="text-right text-red-600 print:text-black">Consumed (-)</TableHead>
                             <TableHead className="text-right text-orange-600 print:text-black">Adjusted (-)</TableHead>
                             <TableHead className="text-right font-bold bg-slate-100 print:bg-slate-200 text-black">Closing</TableHead>
+                            {showValues && (
+                                <>
+                                    <TableHead className="text-right text-slate-500 border-l">Open Val.</TableHead>
+                                    <TableHead className="text-right text-green-600">Recv Val.</TableHead>
+                                    <TableHead className="text-right text-red-600">Cons Val.</TableHead>
+                                    <TableHead className="text-right font-bold bg-slate-100">Close Val.</TableHead>
+                                </>
+                            )}
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -105,7 +135,7 @@ export default function ReportsPage({ params }: { params: Promise<{ id: string }
                                 <TableCell className="font-mono text-xs">{row.item_code || '-'}</TableCell>
                                 <TableCell>
                                     <div className="font-medium">{row.item_name}</div>
-                                    <div className="text-xs text-slate-500">{row.unit}</div>
+                                    <div className="text-xs text-slate-500">{row.unit}{row.category ? ` • ${row.category}` : ''}</div>
                                 </TableCell>
                                 <TableCell className="text-right text-slate-500">{row.openingStock}</TableCell>
                                 <TableCell className="text-right">{row.received > 0 ? row.received : '-'}</TableCell>
@@ -114,8 +144,36 @@ export default function ReportsPage({ params }: { params: Promise<{ id: string }
                                 <TableCell className="text-right font-bold bg-slate-50 print:bg-slate-100">
                                     {row.closingStock}
                                 </TableCell>
+                                {showValues && (
+                                    <>
+                                        <TableCell className="text-right text-xs font-mono text-slate-400 border-l">{formatLKR(row.openingValue)}</TableCell>
+                                        <TableCell className="text-right text-xs font-mono">{formatLKR(row.receivedValue)}</TableCell>
+                                        <TableCell className="text-right text-xs font-mono">{formatLKR(row.consumedValue)}</TableCell>
+                                        <TableCell className="text-right text-xs font-mono font-bold bg-slate-50">{formatLKR(row.closingValue)}</TableCell>
+                                    </>
+                                )}
                             </TableRow>
                         ))}
+
+                        {/* Grand Total Row */}
+                        {data.length > 0 && (
+                            <TableRow className="bg-slate-100 border-t-2 border-slate-300 font-bold print:bg-slate-200">
+                                <TableCell colSpan={2} className="text-right uppercase text-sm tracking-wider">Grand Total</TableCell>
+                                <TableCell className="text-right">{totals.openingStock}</TableCell>
+                                <TableCell className="text-right">{totals.received}</TableCell>
+                                <TableCell className="text-right">{totals.consumed}</TableCell>
+                                <TableCell className="text-right">{totals.adjusted}</TableCell>
+                                <TableCell className="text-right bg-slate-200 text-lg">{totals.closingStock}</TableCell>
+                                {showValues && (
+                                    <>
+                                        <TableCell className="text-right text-xs font-mono border-l">{formatLKR(totals.openingValue)}</TableCell>
+                                        <TableCell className="text-right text-xs font-mono">{formatLKR(totals.receivedValue)}</TableCell>
+                                        <TableCell className="text-right text-xs font-mono">{formatLKR(totals.consumedValue)}</TableCell>
+                                        <TableCell className="text-right text-sm font-mono bg-slate-200">{formatLKR(totals.closingValue)}</TableCell>
+                                    </>
+                                )}
+                            </TableRow>
+                        )}
                     </TableBody>
                 </Table>
             </div>

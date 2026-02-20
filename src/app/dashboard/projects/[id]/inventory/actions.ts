@@ -83,6 +83,7 @@ export async function createItem(formData: FormData, projectId: string) {
     const unit = formData.get('unit') as string
     const quantity = Number(formData.get('quantity'))
     const minLevel = Number(formData.get('reorder_level') || 10)
+    const categoryId = formData.get('category_id') as string | null
 
     if (!itemName) return { success: false, message: "Item name required" }
 
@@ -94,10 +95,11 @@ export async function createItem(formData: FormData, projectId: string) {
       .insert({
         project_id: projectId,
         item_name: itemName,
-        item_code: itemCode, // Added Item Code
+        item_code: itemCode,
         unit: unit,
         quantity_in_stock: 0,
         reorder_level: minLevel,
+        category_id: categoryId || null,
       })
       .select()
       .single()
@@ -151,24 +153,38 @@ export async function uploadGRNEvidence(projectId: string, formData: FormData) {
   }
 }
 
-type GRNItem = {
+export type GRNItem = {
   inventoryId?: string
   billQty: number
   actualQty: number
+  unitRate?: number
+  totalValue?: number
+  acCode?: string
   newItemName?: string
   newItemCode?: string
   newItemUnit?: string
 }
 
+export type MINHeaderData = {
+  minNumber: string
+  storeName: string
+  requestingSite: string
+  costCode: string
+  issueDate: string
+  mrRef: string
+  mrDate: string
+  costCentreNo: string
+  vehicleNo: string
+  nameOfPerson: string
+  purpose: string
+  evidenceUrl: string
+  generatedBy: string
+  approvedBy: string
+}
+
 export async function bulkReceiveStock(
   projectId: string,
-  headerData: {
-    minNumber: string
-    vehicleNo: string
-    issuedFrom: string
-    evidenceUrl: string
-    date: string
-  },
+  headerData: MINHeaderData,
   items: GRNItem[]
 ) {
   const supabase = await createClient()
@@ -178,10 +194,46 @@ export async function bulkReceiveStock(
 
     if (!items || items.length === 0) throw new Error("No items to receive")
 
-    for (const item of items) {
+    // ═══════════════════════════════════════════════════
+    // STEP 1: Create Material Issue Note (MIN) Record
+    // ═══════════════════════════════════════════════════
+    const grandTotal = items.reduce((sum, item) => sum + (item.totalValue || 0), 0)
+
+    const { data: minRecord, error: minError } = await supabase
+      .from('material_issue_notes')
+      .insert({
+        project_id: projectId,
+        min_number: headerData.minNumber,
+        store_name: headerData.storeName || null,
+        requesting_site: headerData.requestingSite || null,
+        cost_code: headerData.costCode || null,
+        issue_date: headerData.issueDate,
+        mr_ref: headerData.mrRef || null,
+        mr_date: headerData.mrDate || null,
+        cost_centre_no: headerData.costCentreNo || null,
+        vehicle_no: headerData.vehicleNo || null,
+        name_of_person: headerData.nameOfPerson || null,
+        purpose: headerData.purpose || null,
+        grand_total: grandTotal,
+        evidence_url: headerData.evidenceUrl || null,
+        generated_by: headerData.generatedBy || null,
+        approved_by: headerData.approvedBy || null,
+        status: 'received',
+        created_by: user.id,
+      })
+      .select()
+      .single()
+
+    if (minError) throw new Error("Failed to create MIN record: " + minError.message)
+
+    // ═══════════════════════════════════════════════════
+    // STEP 2: Process Each Line Item
+    // ═══════════════════════════════════════════════════
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i]
       let targetInventoryId = item.inventoryId
 
-      // 1. Handle New Item Creation
+      // 2a. Handle New Item Creation
       if (!targetInventoryId && item.newItemName) {
         const { data: newItem, error: createError } = await supabase
           .from('inventory')
@@ -191,7 +243,8 @@ export async function bulkReceiveStock(
             item_code: item.newItemCode || `NEW-${Date.now()}`,
             unit: item.newItemUnit || 'Units',
             quantity_in_stock: 0,
-            reorder_level: 10
+            reorder_level: 10,
+            last_unit_rate: item.unitRate || null,
           })
           .select()
           .single()
@@ -200,47 +253,72 @@ export async function bulkReceiveStock(
         targetInventoryId = newItem.id
       }
 
-      if (!targetInventoryId) continue; // Should not happen if validation is good
+      if (!targetInventoryId) continue
 
-      // 2. Get Current Stock (Fresh fetch)
-      const { data: currentItem } = await supabase
+      // 2b. Create MIN Line Item record
+      const lineTotal = item.totalValue || ((item.actualQty || 0) * (item.unitRate || 0))
+
+      // Fetch inventory item name for the line item description
+      const { data: invItem } = await supabase
         .from('inventory')
-        .select('quantity_in_stock')
+        .select('item_name, item_code, unit, quantity_in_stock')
         .eq('id', targetInventoryId)
         .single()
 
-      if (!currentItem) continue;
+      if (!invItem) continue
 
-      // 3. Update Inventory Table
-      const newStock = Number(currentItem.quantity_in_stock) + item.actualQty
+      await supabase.from('min_line_items').insert({
+        min_id: minRecord.id,
+        inventory_id: targetInventoryId,
+        sl_no: i + 1,
+        item_code: item.newItemCode || invItem.item_code || null,
+        item_description: item.newItemName || invItem.item_name,
+        unit: item.newItemUnit || invItem.unit,
+        quantity_issued: item.billQty || item.actualQty,
+        quantity_received: item.actualQty,
+        unit_rate: item.unitRate || null,
+        total_value: lineTotal || null,
+        ac_code: item.acCode || null,
+        is_new_item: !item.inventoryId,
+      })
+
+      // 2c. Update Inventory stock + last_unit_rate
+      const newStock = Number(invItem.quantity_in_stock) + item.actualQty
 
       await supabase
         .from('inventory')
-        .update({ quantity_in_stock: newStock })
+        .update({
+          quantity_in_stock: newStock,
+          ...(item.unitRate ? { last_unit_rate: item.unitRate } : {}),
+        })
         .eq('id', targetInventoryId)
 
-      // 4. Create Transaction Record
+      // 2d. Create Transaction Record (linked to MIN)
       await supabase.from('inventory_transactions').insert({
         project_id: projectId,
         inventory_id: targetInventoryId,
         type: 'RECEIVE',
         quantity: item.actualQty,
-
-        // Digital GRN Specific Fields
         reference_number: headerData.minNumber,
         min_number: headerData.minNumber,
+        min_id: minRecord.id,
         vehicle_no: headerData.vehicleNo,
-        issued_from: headerData.issuedFrom,
+        issued_from: headerData.storeName || headerData.requestingSite,
         bill_quantity: item.billQty,
         evidence_url: headerData.evidenceUrl,
-
-        reason: `Bulk GRN Receipt (${headerData.issuedFrom})`,
-        performed_by: user.id
+        unit_rate: item.unitRate || null,
+        line_total: lineTotal || null,
+        reason: `MIN Receipt (${headerData.storeName || 'Store'})`,
+        performed_by: user.id,
       })
     }
 
     revalidatePath(`/dashboard/projects/${projectId}/inventory`)
-    return { success: true, message: `Successfully received ${items.length} items from ${headerData.vehicleNo}` }
+    return {
+      success: true,
+      message: `Successfully received ${items.length} items via MIN ${headerData.minNumber}`,
+      minId: minRecord.id,
+    }
 
   } catch (error: any) {
     return { success: false, message: error.message }
@@ -267,17 +345,160 @@ export async function getInventoryHistory(inventoryId: string) {
 }
 
 // ------------------------------------------------------------------
+// MIN (Material Issue Note) CRUD
+// ------------------------------------------------------------------
+
+export async function getMinList(projectId: string) {
+  const supabase = await createClient()
+
+  const { data, error } = await supabase
+    .from('material_issue_notes')
+    .select(`
+      *,
+      min_line_items(id)
+    `)
+    .eq('project_id', projectId)
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    console.error("MIN LIST ERROR:", error)
+    return []
+  }
+
+  return data
+}
+
+export async function getMinDetail(minId: string) {
+  const supabase = await createClient()
+
+  const { data: min, error: minError } = await supabase
+    .from('material_issue_notes')
+    .select('*')
+    .eq('id', minId)
+    .single()
+
+  if (minError || !min) {
+    console.error("MIN DETAIL ERROR:", minError)
+    return null
+  }
+
+  const { data: lineItems, error: lineError } = await supabase
+    .from('min_line_items')
+    .select(`
+      *,
+      inventory:inventory_id (item_name, item_code, unit, quantity_in_stock)
+    `)
+    .eq('min_id', minId)
+    .order('sl_no', { ascending: true })
+
+  if (lineError) {
+    console.error("MIN LINE ITEMS ERROR:", lineError)
+  }
+
+  return {
+    ...min,
+    line_items: lineItems || []
+  }
+}
+
+export async function updateMinStatus(
+  minId: string,
+  projectId: string,
+  status: 'received' | 'verified' | 'disputed',
+  notes?: string
+) {
+  try {
+    await requireEditor()
+    const supabase = await createClient()
+
+    const { error } = await supabase
+      .from('material_issue_notes')
+      .update({
+        status,
+        notes: notes || null,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', minId)
+
+    if (error) throw error
+
+    revalidatePath(`/dashboard/projects/${projectId}/inventory`)
+    return { success: true, message: `MIN status updated to ${status}` }
+  } catch (error: any) {
+    return { success: false, message: error.message }
+  }
+}
+
+export async function returnToStore(
+  projectId: string,
+  returnData: {
+    returnNoteNo: string
+    storeName: string
+    vehicleNo: string
+    reason: string
+  },
+  items: { inventoryId: string; quantity: number }[]
+) {
+  const supabase = await createClient()
+
+  try {
+    const user = await requireEditor()
+
+    if (!items || items.length === 0) throw new Error("No items to return")
+
+    for (const item of items) {
+      // 1. Check stock
+      const { data: currentItem } = await supabase
+        .from('inventory')
+        .select('quantity_in_stock')
+        .eq('id', item.inventoryId)
+        .single()
+
+      if (!currentItem) continue
+      const currentStock = Number(currentItem.quantity_in_stock)
+      if (currentStock < item.quantity) {
+        throw new Error(`Insufficient stock to return. Available: ${currentStock}`)
+      }
+
+      // 2. Deduct stock
+      await supabase
+        .from('inventory')
+        .update({ quantity_in_stock: currentStock - item.quantity })
+        .eq('id', item.inventoryId)
+
+      // 3. Record transaction
+      await supabase.from('inventory_transactions').insert({
+        project_id: projectId,
+        inventory_id: item.inventoryId,
+        type: 'RETURN',
+        quantity: item.quantity,
+        reference_number: returnData.returnNoteNo,
+        vehicle_no: returnData.vehicleNo,
+        issued_from: returnData.storeName,
+        reason: `Return to Store: ${returnData.reason}`,
+        performed_by: user.id,
+      })
+    }
+
+    revalidatePath(`/dashboard/projects/${projectId}/inventory`)
+    return { success: true, message: `Successfully returned ${items.length} items to ${returnData.storeName}` }
+  } catch (error: any) {
+    return { success: false, message: error.message }
+  }
+}
+
+// ------------------------------------------------------------------
 // REPORTING & RECONCILIATION
 // ------------------------------------------------------------------
 
 export async function getReconciliationReport(
   projectId: string,
-  startDate: string, // YYYY-MM-DD
-  endDate: string    // YYYY-MM-DD
+  startDate: string,
+  endDate: string
 ) {
   const supabase = await createClient()
 
-  // 1. Fetch All Items
+  // 1. Fetch All Items (including new value columns)
   const { data: items } = await supabase
     .from('inventory')
     .select('*')
@@ -286,9 +507,7 @@ export async function getReconciliationReport(
 
   if (!items) return []
 
-  // 2. Fetch All Transactions (To calc opening/closing)
-  // In a large system, we would use a Postgres Function (RPC) for this.
-  // For now, we fetch and aggregate in JS.
+  // 2. Fetch All Transactions
   const { data: transactions } = await supabase
     .from('inventory_transactions')
     .select('*')
@@ -296,12 +515,12 @@ export async function getReconciliationReport(
 
   if (!transactions) return []
 
-  // 3. Aggregate Data
+  // 3. Aggregate Data (with value tracking)
   const reportData = items.map(item => {
     const itemTx = transactions.filter(t => t.inventory_id === item.id)
+    const rate = Number(item.last_unit_rate) || 0
 
-    // Opening Balance: Transactions BEFORE start date
-    // Logic: Start with 0. Add/Subtract based on tx type.
+    // Opening Balance
     let openingStock = 0
     const preRangeTx = itemTx.filter(t => new Date(t.created_at) < new Date(startDate))
 
@@ -315,36 +534,146 @@ export async function getReconciliationReport(
     let received = 0
     let consumed = 0
     let adjusted = 0
+    let receivedValue = 0
+    let consumedValue = 0
 
     const rangeTx = itemTx.filter(t => {
-      const date = new Date(t.created_at)
-      // End date should include the full day, so we compare until next day or just strict comparison if time is handled
-      // Simpler: substring comparison YYYY-MM-DD or date object
-      const d = date.toISOString().split('T')[0]
+      const d = new Date(t.created_at).toISOString().split('T')[0]
       return d >= startDate && d <= endDate
     })
 
     rangeTx.forEach(t => {
       const qty = Number(t.quantity)
-      if (t.type === 'RECEIVE' || t.type === 'RETURN') received += qty
-      if (t.type === 'CONSUME') consumed += qty
-      if (t.type === 'ADJUST') adjusted += qty // Deductions
+      const txRate = Number(t.unit_rate) || rate
+      if (t.type === 'RECEIVE' || t.type === 'RETURN') {
+        received += qty
+        receivedValue += qty * txRate
+      }
+      if (t.type === 'CONSUME') {
+        consumed += qty
+        consumedValue += qty * txRate
+      }
+      if (t.type === 'ADJUST') adjusted += qty
     })
 
     const closingStock = openingStock + received - consumed - adjusted
+    const openingValue = openingStock * rate
+    const closingValue = closingStock * rate
 
     return {
       id: item.id,
       item_code: item.item_code,
       item_name: item.item_name,
       unit: item.unit,
+      category: item.category,
       openingStock,
       received,
       consumed,
       adjusted,
-      closingStock
+      closingStock,
+      rate,
+      openingValue,
+      receivedValue,
+      consumedValue,
+      closingValue,
     }
   })
 
   return reportData
+}
+
+// ------------------------------------------------------------------
+// DATA REPAIR UTILITIES
+// ------------------------------------------------------------------
+
+export async function repairLogDates(projectId: string) {
+  const supabase = await createClient()
+
+  // Find CONSUME transactions that might have wrong dates (generic 'Daily Log' or missing date fix)
+  // We look for 'Daily Log' in reference.
+  const { data: transactions } = await supabase
+    .from('inventory_transactions')
+    .select('*')
+    .eq('project_id', projectId)
+    .eq('type', 'CONSUME')
+    .ilike('reference_number', 'Daily Log%')
+
+  if (!transactions || transactions.length === 0) return { count: 0 }
+
+  let fixedCount = 0
+
+  for (const tx of transactions) {
+    let logDateToUse: Date | null = null
+
+    // Strategy 2: Parse Log ID from reason string (Primary Robust Strategy)
+    // Reason format: "Daily Log Usage (Log ID: ...abcd)"
+    if (tx.reason && tx.reason.includes('Log ID: ...')) {
+      try {
+        // Extract last 4 chars
+        const parts = tx.reason.split('Log ID: ...')
+        if (parts.length > 1) {
+          const last4 = parts[1].replace(')', '').trim()
+          if (last4.length === 4) {
+            const { data: logs } = await supabase
+              .from('daily_logs')
+              .select('date')
+              .like('id', `%${last4}`)
+              .eq('project_id', projectId)
+              .limit(1)
+
+            if (logs && logs.length > 0 && logs[0].date) {
+              logDateToUse = new Date(logs[0].date)
+            }
+          }
+        }
+      } catch (e) {
+        console.error("Error parsing log ID stub", e)
+      }
+    }
+
+    if (logDateToUse) {
+      const logDate = logDateToUse // TypeScript knows it's Date here
+
+      // Allow TZ offset correction? 
+      // If logDate is "2026-02-16" (UTC midnight), and we want to keep the time of the transaction:
+      const originalTxDate = new Date(tx.created_at)
+
+      // Create a new date object from Log Date but set hours from Tx Date
+      // We need to be careful with UTC.
+      // logDate (from DB date column) usually parses as UTC midnight.
+      // originalTxDate is UTC.
+
+      // We want the resulting ISO string to represent the Log Day.
+      // If we just copy hours:
+      const newDate = new Date(logDate)
+      newDate.setHours(originalTxDate.getHours(), originalTxDate.getMinutes(), originalTxDate.getSeconds())
+
+      // Format for Reference string
+      const dateStr = logDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+      const newRef = `Daily Log (${dateStr})`
+
+      // Check if we need to update
+      // We strictly check if the DAY matches.
+      const isSameDay = originalTxDate.getDate() === newDate.getDate() &&
+        originalTxDate.getMonth() === newDate.getMonth()
+
+      // If Ref text is old OR Date is wrong (different day)
+      if (tx.reference_number !== newRef || !isSameDay) {
+        await supabase
+          .from('inventory_transactions')
+          .update({
+            created_at: newDate.toISOString(),
+            reference_number: newRef
+          })
+          .eq('id', tx.id)
+        fixedCount++
+      }
+    }
+  }
+
+  if (fixedCount > 0) {
+    revalidatePath(`/dashboard/projects/${projectId}/inventory`)
+  }
+
+  return { count: fixedCount }
 }

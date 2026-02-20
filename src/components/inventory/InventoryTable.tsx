@@ -1,110 +1,132 @@
 'use client'
 
 import { useState } from "react"
+import Link from "next/link"
 import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
+    Table, TableBody, TableCell, TableHead, TableHeader, TableRow
 } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-    AlertTriangle,
-    Search,
-    Filter,
-    Package,
-    FileTextIcon
-} from "lucide-react"
+import { Badge } from "@/components/ui/badge"
 import {
     ReceiveStockDialog,
     ConsumeStockDialog,
-    AdjustStockDialog,
     InventoryHistoryDialog
-} from "./TransactionDialogs"
+} from "@/components/inventory/TransactionDialogs"
+import { ReturnToStoreDialog } from "@/components/inventory/ReturnToStoreDialog"
+import { CategoryManager } from "@/components/inventory/CategoryManager"
+import type { Category } from "@/app/dashboard/projects/[id]/inventory/category-actions"
+import {
+    Search, ClipboardList, BarChart3, FileText, Package, AlertTriangle,
+    ChevronDown, ChevronRight, Folder, FolderOpen, ChevronsDownUp, ChevronsUpDown
+} from "lucide-react"
+import { cn } from "@/lib/utils"
 
 interface InventoryItem {
     id: string
-    project_id: string
     item_name: string
+    item_code: string | null
     unit: string
     quantity_in_stock: number
     reorder_level: number
-    category?: string
+    category_id: string | null
+    last_unit_rate: number | null
 }
 
 interface Props {
     data: InventoryItem[]
     projectId: string
+    categories: Category[]
 }
 
-export function InventoryTable({ data, projectId }: Props) {
+export function InventoryTable({ data, projectId, categories }: Props) {
     const [search, setSearch] = useState("")
     const [filter, setFilter] = useState<'ALL' | 'LOW'>('ALL')
+    const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set())
 
+    // ─── Filtering ───
     const filteredData = data.filter(item => {
-        const matchesSearch = item.item_name.toLowerCase().includes(search.toLowerCase())
-
-        if (filter === 'LOW') {
-            return matchesSearch && (Number(item.quantity_in_stock) <= Number(item.reorder_level))
-        }
-
-        return matchesSearch
+        const matchesSearch = item.item_name.toLowerCase().includes(search.toLowerCase()) ||
+            (item.item_code || '').toLowerCase().includes(search.toLowerCase())
+        const matchesStockFilter = filter === 'ALL' || item.quantity_in_stock <= item.reorder_level
+        return matchesSearch && matchesStockFilter
     })
+
+    const lowStockCount = data.filter(i => i.quantity_in_stock <= i.reorder_level).length
+    const totalValue = data.reduce((sum, i) => sum + ((i.quantity_in_stock || 0) * (i.last_unit_rate || 0)), 0)
+
+    // ─── Grouping by category ───
+    // Build: parent category → child categories → items
+    const rootCategories = categories.filter(c => c.parent_id === null)
+    const getChildren = (parentId: string) => categories.filter(c => c.parent_id === parentId)
+    const getItemsForCategory = (catId: string) => filteredData.filter(i => i.category_id === catId)
+    const uncategorizedItems = filteredData.filter(i => !i.category_id)
+
+    const hasCategories = categories.length > 0
+
+    const toggleGroup = (id: string) => {
+        setCollapsedGroups(prev => {
+            const next = new Set(prev)
+            if (next.has(id)) next.delete(id)
+            else next.add(id)
+            return next
+        })
+    }
+
+    // All category IDs for expand/collapse all
+    const allGroupIds = categories.map(c => c.id)
+    const allCollapsed = allGroupIds.length > 0 && allGroupIds.every(id => collapsedGroups.has(id))
+
+    const collapseAll = () => setCollapsedGroups(new Set(allGroupIds))
+    const expandAll = () => setCollapsedGroups(new Set())
+
+    const formatLKR = (amount: number) => {
+        if (!amount) return '-'
+        return `Rs. ${amount.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    }
+
+    // Count items under a root category (including children)
+    const countItemsUnder = (rootId: string): number => {
+        const childCats = getChildren(rootId)
+        let count = getItemsForCategory(rootId).length
+        childCats.forEach(c => { count += getItemsForCategory(c.id).length })
+        return count
+    }
 
     return (
         <div className="space-y-4">
-            {/* Filters */}
-            <div className="flex items-center gap-2">
-                <div className="relative flex-1 max-w-sm">
-                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
-                    <Input
-                        placeholder="Search materials..."
-                        className="pl-9"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                    />
+            {/* Toolbar */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div className="flex items-center gap-2 flex-wrap">
+                    <div className="relative">
+                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
+                        <Input placeholder="Search items or codes..." className="pl-9 w-[250px]" value={search} onChange={(e) => setSearch(e.target.value)} />
+                    </div>
+                    <Button variant={filter === 'ALL' ? 'secondary' : 'outline'} size="sm" onClick={() => setFilter('ALL')}>
+                        All ({data.length})
+                    </Button>
+                    <Button variant={filter === 'LOW' ? 'destructive' : 'outline'} size="sm" onClick={() => setFilter('LOW')}>
+                        <AlertTriangle className="mr-1 h-3 w-3" /> Low Stock ({lowStockCount})
+                    </Button>
                 </div>
-                <div className="flex gap-2">
-                    <Button
-                        variant={filter === 'ALL' ? "secondary" : "ghost"}
-                        size="sm"
-                        onClick={() => setFilter('ALL')}
-                    >
-                        All Items
-                    </Button>
-                    <Button
-                        variant={filter === 'LOW' ? "destructive" : "ghost"}
-                        size="sm"
-                        className={filter === 'LOW' ? "bg-red-100 text-red-700 hover:bg-red-200" : "text-slate-500"}
-                        onClick={() => setFilter('LOW')}
-                    >
-                        Low Stock
-                    </Button>
 
-                    <div className="h-4 w-px bg-slate-200 mx-2"></div>
-
-                    <Button
-                        variant="default"
-                        size="sm"
-                        className="bg-slate-900 text-white hover:bg-slate-800"
-                        onClick={() => window.location.href = `inventory/receive`}
-                    >
-                        <Package className="mr-2 h-3.5 w-3.5" />
-                        New GRN
+                <div className="flex items-center gap-2 flex-wrap">
+                    {hasCategories && (
+                        <Button variant="ghost" size="sm" className="text-slate-500" onClick={allCollapsed ? expandAll : collapseAll}>
+                            {allCollapsed ? <ChevronsUpDown className="mr-1 h-4 w-4" /> : <ChevronsDownUp className="mr-1 h-4 w-4" />}
+                            {allCollapsed ? 'Expand All' : 'Collapse All'}
+                        </Button>
+                    )}
+                    <CategoryManager projectId={projectId} categories={categories} />
+                    <ReturnToStoreDialog projectId={projectId} inventory={data.map(i => ({ id: i.id, item_name: i.item_name, quantity_in_stock: i.quantity_in_stock, unit: i.unit }))} />
+                    <Button variant="outline" size="sm" asChild>
+                        <Link href={`/dashboard/projects/${projectId}/inventory/mins`}><FileText className="mr-2 h-4 w-4" /> MIN History</Link>
                     </Button>
-
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="ml-2"
-                        onClick={() => window.location.href = `inventory/reports`}
-                    >
-                        <FileTextIcon className="mr-2 h-3.5 w-3.5" />
-                        Reports
+                    <Button variant="outline" size="sm" asChild>
+                        <Link href={`/dashboard/projects/${projectId}/inventory/reports`}><BarChart3 className="mr-2 h-4 w-4" /> Reports</Link>
+                    </Button>
+                    <Button asChild size="sm">
+                        <Link href={`/dashboard/projects/${projectId}/inventory/receive`}><ClipboardList className="mr-2 h-4 w-4" /> New GRN</Link>
                     </Button>
                 </div>
             </div>
@@ -113,75 +135,192 @@ export function InventoryTable({ data, projectId }: Props) {
             <div className="rounded-md border bg-white shadow-sm">
                 <Table>
                     <TableHeader>
-                        <TableRow>
-                            <TableHead>Status</TableHead>
+                        <TableRow className="bg-slate-50">
+                            <TableHead className="w-[50px]">Status</TableHead>
+                            <TableHead className="w-[100px]">Item Code</TableHead>
                             <TableHead>Item Name</TableHead>
-                            <TableHead className="text-right">Quantity</TableHead>
-                            <TableHead className="text-right">Unit</TableHead>
+                            <TableHead className="text-right">Qty</TableHead>
+                            <TableHead>Unit</TableHead>
+                            <TableHead className="text-right">Unit Rate</TableHead>
+                            <TableHead className="text-right">Est. Value</TableHead>
                             <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {filteredData.length > 0 ? (
-                            filteredData.map((item) => {
-                                const isLow = Number(item.quantity_in_stock) <= Number(item.reorder_level)
-                                return (
-                                    <TableRow key={item.id}>
-                                        <TableCell>
-                                            {isLow ? (
-                                                <Badge variant="destructive" className="flex w-fit gap-1 items-center bg-red-100 text-red-700 hover:bg-red-100 border-red-200">
-                                                    <AlertTriangle className="h-3 w-3" /> Low
-                                                </Badge>
-                                            ) : (
-                                                <Badge variant="outline" className="text-green-600 border-green-200 bg-green-50">
-                                                    In Stock
-                                                </Badge>
+                        {hasCategories ? (
+                            <>
+                                {/* Grouped by Category */}
+                                {rootCategories.map(root => {
+                                    const childCats = getChildren(root.id)
+                                    const directItems = getItemsForCategory(root.id)
+                                    const totalUnder = countItemsUnder(root.id)
+                                    const isCollapsed = collapsedGroups.has(root.id)
+
+                                    if (totalUnder === 0 && search) return null
+
+                                    return (
+                                        <GroupBlock key={root.id}>
+                                            {/* Root Category Header */}
+                                            <TableRow
+                                                className="bg-amber-50/60 hover:bg-amber-50 cursor-pointer border-t-2 border-amber-200"
+                                                onClick={() => toggleGroup(root.id)}
+                                            >
+                                                <TableCell colSpan={8}>
+                                                    <div className="flex items-center gap-2">
+                                                        {isCollapsed ? <ChevronRight className="h-4 w-4 text-amber-600" /> : <ChevronDown className="h-4 w-4 text-amber-600" />}
+                                                        <Folder className="h-4 w-4 text-amber-500" />
+                                                        <span className="font-bold text-slate-800">{root.name}</span>
+                                                        <Badge variant="outline" className="text-xs bg-amber-100 text-amber-700 border-amber-200">
+                                                            {totalUnder} items
+                                                        </Badge>
+                                                    </div>
+                                                </TableCell>
+                                            </TableRow>
+
+                                            {!isCollapsed && (
+                                                <>
+                                                    {/* Direct items under root */}
+                                                    {directItems.map(item => (
+                                                        <ItemRow key={item.id} item={item} projectId={projectId} formatLKR={formatLKR} />
+                                                    ))}
+
+                                                    {/* Sub-categories */}
+                                                    {childCats.map(child => {
+                                                        const childItems = getItemsForCategory(child.id)
+                                                        if (childItems.length === 0 && search) return null
+                                                        const isChildCollapsed = collapsedGroups.has(child.id)
+
+                                                        return (
+                                                            <GroupBlock key={child.id}>
+                                                                <TableRow
+                                                                    className="bg-slate-50/80 hover:bg-slate-100 cursor-pointer"
+                                                                    onClick={() => toggleGroup(child.id)}
+                                                                >
+                                                                    <TableCell colSpan={8}>
+                                                                        <div className="flex items-center gap-2 pl-6">
+                                                                            {isChildCollapsed ? <ChevronRight className="h-3 w-3 text-slate-400" /> : <ChevronDown className="h-3 w-3 text-slate-400" />}
+                                                                            <FolderOpen className="h-3.5 w-3.5 text-slate-400" />
+                                                                            <span className="font-semibold text-sm text-slate-600">{child.name}</span>
+                                                                            <span className="text-xs text-slate-400">({childItems.length})</span>
+                                                                        </div>
+                                                                    </TableCell>
+                                                                </TableRow>
+                                                                {!isChildCollapsed && childItems.map(item => (
+                                                                    <ItemRow key={item.id} item={item} projectId={projectId} formatLKR={formatLKR} indent />
+                                                                ))}
+                                                            </GroupBlock>
+                                                        )
+                                                    })}
+                                                </>
                                             )}
-                                        </TableCell>
-                                        <TableCell className="font-medium text-slate-900">{item.item_name}</TableCell>
-                                        <TableCell className={`text-right font-bold text-lg ${isLow ? 'text-red-600' : 'text-slate-700'}`}>
-                                            {item.quantity_in_stock}
-                                        </TableCell>
-                                        <TableCell className="text-right text-slate-500 capitalize">{item.unit}</TableCell>
-                                        <TableCell className="text-right">
-                                            <div className="flex justify-end items-center gap-2">
-                                                <InventoryHistoryDialog
-                                                    inventoryId={item.id}
-                                                    itemName={item.item_name}
-                                                />
-                                                <div className="h-4 w-px bg-slate-200 mx-1"></div>
-                                                <ReceiveStockDialog
-                                                    projectId={projectId}
-                                                    inventoryId={item.id}
-                                                    itemName={item.item_name}
-                                                    unit={item.unit}
-                                                />
-                                                <ConsumeStockDialog
-                                                    projectId={projectId}
-                                                    inventoryId={item.id}
-                                                    itemName={item.item_name}
-                                                    unit={item.unit}
-                                                />
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                )
-                            })
+                                        </GroupBlock>
+                                    )
+                                })}
+
+                                {/* Uncategorized */}
+                                {uncategorizedItems.length > 0 && (
+                                    <GroupBlock>
+                                        <TableRow className="bg-slate-100/60 border-t-2 border-slate-200">
+                                            <TableCell colSpan={8}>
+                                                <div className="flex items-center gap-2">
+                                                    <Package className="h-4 w-4 text-slate-400" />
+                                                    <span className="font-semibold text-slate-500">Uncategorized</span>
+                                                    <span className="text-xs text-slate-400">({uncategorizedItems.length})</span>
+                                                </div>
+                                            </TableCell>
+                                        </TableRow>
+                                        {uncategorizedItems.map(item => (
+                                            <ItemRow key={item.id} item={item} projectId={projectId} formatLKR={formatLKR} />
+                                        ))}
+                                    </GroupBlock>
+                                )}
+                            </>
                         ) : (
-                            <TableRow>
-                                <TableCell colSpan={5} className="h-32 text-center text-slate-500">
-                                    <div className="flex flex-col items-center gap-3">
-                                        <div className="bg-slate-50 p-3 rounded-full">
-                                            <Package className="h-6 w-6 text-slate-400" />
+                            /* No categories — flat list */
+                            filteredData.length > 0 ? (
+                                filteredData.map(item => (
+                                    <ItemRow key={item.id} item={item} projectId={projectId} formatLKR={formatLKR} />
+                                ))
+                            ) : (
+                                <TableRow>
+                                    <TableCell colSpan={8} className="h-32 text-center text-slate-500">
+                                        <div className="flex flex-col items-center gap-3">
+                                            <Package className="h-8 w-8 text-slate-300" />
+                                            <p>No inventory items found.</p>
                                         </div>
-                                        <p>No inventory items found matching your filters.</p>
-                                    </div>
-                                </TableCell>
-                            </TableRow>
+                                    </TableCell>
+                                </TableRow>
+                            )
                         )}
                     </TableBody>
                 </Table>
             </div>
+
+            {/* Footer Summary */}
+            {totalValue > 0 && (
+                <div className="flex justify-end text-sm text-slate-500">
+                    Total Estimated Stock Value: <strong className="ml-1 text-slate-900">{formatLKR(totalValue)}</strong>
+                </div>
+            )}
         </div>
     )
+}
+
+// ─── Item Row Component ───
+function ItemRow({ item, projectId, formatLKR, indent }: {
+    item: InventoryItem
+    projectId: string
+    formatLKR: (n: number) => string
+    indent?: boolean
+}) {
+    const isLow = item.quantity_in_stock <= item.reorder_level
+    const estValue = (item.quantity_in_stock || 0) * (item.last_unit_rate || 0)
+
+    return (
+        <TableRow>
+            <TableCell>
+                <Badge variant={isLow ? "destructive" : "outline"} className={isLow ? '' : 'bg-green-50 text-green-700 border-green-200'}>
+                    {isLow ? 'Low' : 'OK'}
+                </Badge>
+            </TableCell>
+            <TableCell className="font-mono text-xs text-slate-500">{item.item_code || '-'}</TableCell>
+            <TableCell className={cn("font-medium text-slate-900", indent && "pl-10")}>
+                {item.item_name}
+            </TableCell>
+            <TableCell className="text-right font-mono font-semibold">
+                {Number(item.quantity_in_stock).toLocaleString()}
+            </TableCell>
+            <TableCell className="text-sm text-slate-500">{item.unit}</TableCell>
+            <TableCell className="text-right text-sm font-mono text-slate-500">
+                {item.last_unit_rate ? formatLKR(item.last_unit_rate) : '-'}
+            </TableCell>
+            <TableCell className="text-right text-sm font-mono font-semibold">
+                {estValue > 0 ? formatLKR(estValue) : '-'}
+            </TableCell>
+            <TableCell className="text-right">
+                <div className="flex justify-end items-center gap-1">
+                    <InventoryHistoryDialog inventoryId={item.id} itemName={item.item_name} projectId={projectId} />
+                    <ReceiveStockDialog projectId={projectId} inventoryId={item.id} itemName={item.item_name} unit={item.unit} />
+                    <ConsumeStockDialog projectId={projectId} inventoryId={item.id} itemName={item.item_name} unit={item.unit} />
+                </div>
+            </TableCell>
+        </TableRow>
+    )
+}
+
+// ─── Group wrapper (just a fragment) ───
+function GroupBlock({ children }: { children: React.ReactNode }) {
+    return <>{children}</>
+}
+
+// ─── Re-export type for page ───
+interface InventoryItem {
+    id: string
+    item_name: string
+    item_code: string | null
+    unit: string
+    quantity_in_stock: number
+    reorder_level: number
+    category_id: string | null
+    last_unit_rate: number | null
 }

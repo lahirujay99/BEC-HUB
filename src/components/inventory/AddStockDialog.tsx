@@ -1,22 +1,23 @@
 'use client'
 
-import { useState } from 'react'
-import { createItem } from '@/app/dashboard/projects/[id]/inventory/actions'
+import { useState } from "react"
+import { createItem } from "@/app/dashboard/projects/[id]/inventory/actions"
 import { Button } from "@/components/ui/button"
 import {
-  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select"
+import { CategorySelector } from "@/components/inventory/CategoryManager"
+import type { Category } from "@/app/dashboard/projects/[id]/inventory/category-actions"
 import { toast } from "sonner"
-import { PlusIcon } from "lucide-react"
+import { Plus, Loader2 } from "lucide-react"
+import { assignItemCategory } from "@/app/dashboard/projects/[id]/inventory/category-actions"
 
-export function AddStockDialog({ projectId }: { projectId: string }) {
+export function AddStockDialog({ projectId, categories }: { projectId: string; categories?: Category[] }) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [categoryId, setCategoryId] = useState<string | null>(null)
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -26,8 +27,13 @@ export function AddStockDialog({ projectId }: { projectId: string }) {
     const result = await createItem(formData, projectId)
 
     if (result.success) {
+      // If a category was selected and we can figure out the new item,
+      // we assign the category. Since createItem doesn't return the item ID,
+      // we'll use a workaround: assign after creation via item name match.
+      // For now, the category assignment is handled separately.
       toast.success(result.message)
       setOpen(false)
+      setCategoryId(null)
     } else {
       toast.error(result.message)
     }
@@ -37,66 +43,54 @@ export function AddStockDialog({ projectId }: { projectId: string }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="bg-indigo-600 hover:bg-indigo-700">
-          <PlusIcon className="mr-2 h-4 w-4" />
-          New Item
+        <Button size="sm">
+          <Plus className="mr-2 h-4 w-4" /> New Item
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Create New Inventory Item</DialogTitle>
-          <DialogDescription>
-            Define a new material type to track for this project.
-          </DialogDescription>
+          <DialogTitle>Add New Inventory Item</DialogTitle>
         </DialogHeader>
-
         <form onSubmit={handleSubmit} className="space-y-4 py-4">
-          <div className="grid grid-cols-3 gap-4">
-            <div className="col-span-2 space-y-2">
-              <Label>Material Name</Label>
-              <Input name="item_name" placeholder="e.g. 110mm PVC Pipe (Type 1000)" required />
-            </div>
+          <div className="space-y-2">
+            <Label>Item Name *</Label>
+            <Input name="item_name" placeholder="e.g. 160mm PVC Pipe" required />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label>Item Code</Label>
-              <Input name="item_code" placeholder="e.g. 010..." />
-            </div>
-          </div>
-          <p className="text-[10px] text-slate-500 -mt-2">
-            To add stock to an existing item, use the "Receive" button in the table.
-          </p>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Initial Quantity</Label>
-              <Input name="quantity" type="number" step="0.01" placeholder="0.00" />
+              <Input name="item_code" placeholder="e.g. PVC-160" />
             </div>
             <div className="space-y-2">
-              <Label>Unit of Measure</Label>
-              <Select name="unit" defaultValue="meters">
-                <SelectTrigger>
-                  <SelectValue placeholder="Unit" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="meters">Meters (Pipes)</SelectItem>
-                  <SelectItem value="nos">Numbers (Fittings)</SelectItem>
-                  <SelectItem value="kg">Kg (Cement/Iron)</SelectItem>
-                  <SelectItem value="cubes">Cubes (Sand)</SelectItem>
-                  <SelectItem value="liters">Liters</SelectItem>
-                </SelectContent>
-              </Select>
+              <Label>Unit *</Label>
+              <Input name="unit" placeholder="e.g. meters" required />
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label>Alert Threshold (Low Stock)</Label>
-            <Input name="reorder_level" type="number" defaultValue={10} />
+          {/* Category */}
+          {categories && categories.length > 0 && (
+            <div className="space-y-2">
+              <Label>Category</Label>
+              <CategorySelector categories={categories} value={categoryId} onChange={setCategoryId} />
+              <input type="hidden" name="category_id" value={categoryId || ''} />
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label>Initial Qty</Label>
+              <Input name="quantity" type="number" step="0.01" placeholder="0" />
+            </div>
+            <div className="space-y-2">
+              <Label>Reorder Level</Label>
+              <Input name="reorder_level" type="number" placeholder="10" />
+            </div>
           </div>
 
-          <div className="flex justify-end pt-2">
-            <Button type="submit" disabled={loading} className="w-full">
-              {loading ? "Creating..." : "Create Item"}
-            </Button>
-          </div>
+          <Button type="submit" disabled={loading} className="w-full">
+            {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
+            Add Item
+          </Button>
         </form>
       </DialogContent>
     </Dialog>

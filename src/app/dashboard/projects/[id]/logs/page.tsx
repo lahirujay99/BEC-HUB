@@ -1,5 +1,4 @@
 import { createClient } from "@/utils/supabase/server"
-import { NewLogDialog } from "@/components/logs/NewLogDialog"
 import { DailyLogsView } from "@/components/logs/DailyLogsView"
 
 export default async function DailyLogsPage({ params }: { params: Promise<{ id: string }> }) {
@@ -11,7 +10,7 @@ export default async function DailyLogsPage({ params }: { params: Promise<{ id: 
     .select('id, item_name, quantity_in_stock, unit')
     .eq('project_id', id)
 
-  // FETCH: Logs + Usage + Weather Evidence
+  // FETCH: Logs + Usage + Weather Evidence + Labour + Equipment + Visitors
   const { data: logs } = await supabase
     .from('daily_logs')
     .select(`
@@ -25,6 +24,24 @@ export default async function DailyLogsPage({ params }: { params: Promise<{ id: 
         id,
         image_url,
         notes
+      ),
+      daily_labour (
+        id,
+        category,
+        count
+      ),
+      daily_equipment (
+        id,
+        equipment_name,
+        hours_worked,
+        remarks
+      ),
+      daily_visitors (
+        id,
+        visitor_name,
+        designation,
+        purpose,
+        remarks
       )
     `)
     .eq('project_id', id)
@@ -36,7 +53,7 @@ export default async function DailyLogsPage({ params }: { params: Promise<{ id: 
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">Daily Logs</h2>
-          <p className="text-slate-500">Record site progress, materials, and weather impacts.</p>
+          <p className="text-slate-500">Record site progress, materials, weather impacts, workforce, equipment & visitors.</p>
         </div>
       </div>
 
