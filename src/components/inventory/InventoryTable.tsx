@@ -18,8 +18,10 @@ import { CategoryManager } from "@/components/inventory/CategoryManager"
 import type { Category } from "@/app/dashboard/projects/[id]/inventory/category-actions"
 import {
     Search, ClipboardList, BarChart3, FileText, Package, AlertTriangle,
-    ChevronDown, ChevronRight, Folder, FolderOpen, ChevronsDownUp, ChevronsUpDown
+    ChevronDown, ChevronRight, Folder, FolderOpen, ChevronsDownUp, ChevronsUpDown, Trash2
 } from "lucide-react"
+import { deleteItem } from "@/app/dashboard/projects/[id]/inventory/actions"
+import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 
 interface InventoryItem {
@@ -302,6 +304,7 @@ function ItemRow({ item, projectId, formatLKR, indent }: {
                     <InventoryHistoryDialog inventoryId={item.id} itemName={item.item_name} projectId={projectId} />
                     <ReceiveStockDialog projectId={projectId} inventoryId={item.id} itemName={item.item_name} unit={item.unit} />
                     <ConsumeStockDialog projectId={projectId} inventoryId={item.id} itemName={item.item_name} unit={item.unit} />
+                    <DeleteItemButton inventoryId={item.id} itemName={item.item_name} projectId={projectId} />
                 </div>
             </TableCell>
         </TableRow>
@@ -313,14 +316,25 @@ function GroupBlock({ children }: { children: React.ReactNode }) {
     return <>{children}</>
 }
 
-// ─── Re-export type for page ───
-interface InventoryItem {
-    id: string
-    item_name: string
-    item_code: string | null
-    unit: string
-    quantity_in_stock: number
-    reorder_level: number
-    category_id: string | null
-    last_unit_rate: number | null
+// ─── Delete Button ───
+function DeleteItemButton({ inventoryId, itemName, projectId }: { inventoryId: string; itemName: string; projectId: string }) {
+    const [deleting, setDeleting] = useState(false)
+
+    const handleDelete = async () => {
+        if (!confirm(`Delete "${itemName}" and all its history?`)) return
+        setDeleting(true)
+        const res = await deleteItem(inventoryId, projectId)
+        setDeleting(false)
+        if (res.success) {
+            toast.success(res.message)
+        } else {
+            toast.error(res.message)
+        }
+    }
+
+    return (
+        <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-red-600" onClick={handleDelete} disabled={deleting}>
+            <Trash2 className="h-3.5 w-3.5" />
+        </Button>
+    )
 }

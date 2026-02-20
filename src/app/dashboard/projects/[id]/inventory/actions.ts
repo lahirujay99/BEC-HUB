@@ -125,6 +125,45 @@ export async function createItem(formData: FormData, projectId: string) {
 }
 
 // ------------------------------------------------------------------
+// DELETE INVENTORY ITEM
+// ------------------------------------------------------------------
+
+export async function deleteItem(inventoryId: string, projectId: string) {
+  try {
+    await requireEditor()
+    const supabase = await createClient()
+
+    // Delete related records first (FK constraints)
+    await supabase
+      .from('daily_material_usage')
+      .delete()
+      .eq('inventory_id', inventoryId)
+
+    await supabase
+      .from('min_line_items')
+      .delete()
+      .eq('inventory_id', inventoryId)
+
+    await supabase
+      .from('inventory_transactions')
+      .delete()
+      .eq('inventory_id', inventoryId)
+
+    const { error } = await supabase
+      .from('inventory')
+      .delete()
+      .eq('id', inventoryId)
+
+    if (error) throw error
+
+    revalidatePath(`/dashboard/projects/${projectId}/inventory`)
+    return { success: true, message: "Item deleted" }
+  } catch (error: any) {
+    return { success: false, message: error.message }
+  }
+}
+
+// ------------------------------------------------------------------
 // BULK GRN ACTIONS (Digital Material Issue Note)
 // ------------------------------------------------------------------
 
@@ -227,14 +266,93 @@ export async function bulkReceiveStock(
     if (minError) throw new Error("Failed to create MIN record: " + minError.message)
 
     // ═══════════════════════════════════════════════════
-    // STEP 2: Process Each Line Item
+    // STEP 2: Fetch categories for auto-categorization
+    // ═══════════════════════════════════════════════════
+    const { data: allCategories } = await supabase
+      .from('inventory_categories')
+      .select('id, name, parent_id')
+      .eq('project_id', projectId)
+
+    // Build keyword → category mapping for auto-matching
+    function findBestCategory(itemName: string): string | null {
+      if (!allCategories || allCategories.length === 0) return null
+
+      const name = itemName.toUpperCase()
+      const roots = allCategories.filter(c => c.parent_id === null)
+      const getChildren = (parentId: string) => allCategories.filter(c => c.parent_id === parentId)
+
+      // Category keyword rules (check sub-categories first for deeper match)
+      const keywordMap: Record<string, string[]> = {
+        // Pipes
+        'PVC Pipes': ['PVC PIPE', 'UPVC PIPE', 'PVC PRESSURE'],
+        'PE Pipes': ['PE PIPE', 'HDPE PIPE', 'PE 100', 'SDR'],
+        'DI Pipes': ['DI PIPE', 'DUCTILE IRON', 'D.I. PIPE'],
+        'GI Pipes': ['GI PIPE', 'GALVANIZED', 'G.I. PIPE'],
+        'uPVC Pipes': ['UPVC', 'U-PVC'],
+        // Fittings
+        'PVC Fittings': ['PVC ELBOW', 'PVC TEE', 'PVC BEND', 'PVC SOCKET', 'PVC COUPLING', 'PVC REDUCER', 'PVC EQUAL', 'PVC END'],
+        'PE Fittings': ['PE ELBOW', 'PE TEE', 'PE BEND', 'PE COUPLER', 'PE COUPLING', 'PE REDUCER', 'PE FLANGE', 'ELECTROFUSION', 'BUTT FUSION'],
+        'DI Fittings': ['DI ELBOW', 'DI TEE', 'DI BEND', 'DI FLANGE', 'D.I. ELBOW'],
+        'GI Fittings': ['GI ELBOW', 'GI TEE', 'GI NIPPLE', 'GI UNION', 'G.I. ELBOW'],
+        // Valves
+        'Gate Valves': ['GATE VALVE', 'GATE V/V', 'SLUICE VALVE'],
+        'Air Valves': ['AIR VALVE', 'AIR RELEASE'],
+        'NRVs': ['NRV', 'NON RETURN', 'CHECK VALVE'],
+        'Butterfly Valves': ['BUTTERFLY VALVE', 'B/FLY'],
+        'Sluice Valves': ['SLUICE VALVE'],
+        // Others
+        'Cement': ['CEMENT', 'OPC'],
+        'Aggregates': ['METAL', 'AGGREGATE', 'GRAVEL', 'CHIPS'],
+        'Sand': ['SAND', 'RIVER SAND'],
+        'Steel': ['STEEL', 'REBAR', 'TOR STEEL', 'BINDING WIRE'],
+        'Water Meters': ['WATER METER', 'METER 15MM', 'METER 20MM'],
+        'Meter Boxes': ['METER BOX'],
+        'Bolts & Nuts': ['BOLT', 'NUT', 'WASHER', 'SCREW'],
+        'Clamps': ['CLAMP', 'REPAIR CLAMP', 'SADDLE CLAMP'],
+        'Gaskets': ['GASKET', 'RUBBER RING', 'O-RING'],
+      }
+
+      // Try to match sub-category first (gives the deepest, most specific match)
+      for (const [subCatName, keywords] of Object.entries(keywordMap)) {
+        if (keywords.some(kw => name.includes(kw))) {
+          const subCat = allCategories.find(c => c.name === subCatName && c.parent_id !== null)
+          if (subCat) return subCat.id
+        }
+      }
+
+      // Fallback: match root categories by broad keywords
+      const rootKeywords: Record<string, string[]> = {
+        'Pipes': ['PIPE'],
+        'Fittings': ['ELBOW', 'TEE', 'BEND', 'REDUCER', 'COUPLING', 'FLANGE', 'ADAPTOR', 'SOCKET', 'END CAP', 'SADDLE'],
+        'Valves': ['VALVE'],
+        'Civil Materials': ['CEMENT', 'SAND', 'METAL', 'AGGREGATE', 'BRICK', 'BLOCK', 'STEEL'],
+        'Chemicals': ['CHLORINE', 'PAC', 'ALUM', 'CHEMICAL'],
+        'Hardware': ['BOLT', 'NUT', 'CLAMP', 'GASKET', 'TOOL', 'TAPE'],
+        'Meters & Accessories': ['METER'],
+        'Electrical': ['CABLE', 'WIRE', 'SWITCH', 'MOTOR', 'PANEL'],
+      }
+
+      for (const [rootName, keywords] of Object.entries(rootKeywords)) {
+        if (keywords.some(kw => name.includes(kw))) {
+          const root = roots.find(r => r.name === rootName)
+          if (root) return root.id
+        }
+      }
+
+      return null
+    }
+
+    // ═══════════════════════════════════════════════════
+    // STEP 3: Process Each Line Item
     // ═══════════════════════════════════════════════════
     for (let i = 0; i < items.length; i++) {
       const item = items[i]
       let targetInventoryId = item.inventoryId
 
-      // 2a. Handle New Item Creation
+      // 3a. Handle New Item Creation (with auto-categorization)
       if (!targetInventoryId && item.newItemName) {
+        const categoryId = findBestCategory(item.newItemName)
+
         const { data: newItem, error: createError } = await supabase
           .from('inventory')
           .insert({
@@ -245,6 +363,7 @@ export async function bulkReceiveStock(
             quantity_in_stock: 0,
             reorder_level: 10,
             last_unit_rate: item.unitRate || null,
+            category_id: categoryId,
           })
           .select()
           .single()
