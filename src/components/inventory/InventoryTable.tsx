@@ -44,7 +44,8 @@ interface Props {
 export function InventoryTable({ data, projectId, categories }: Props) {
     const [search, setSearch] = useState("")
     const [filter, setFilter] = useState<'ALL' | 'LOW'>('ALL')
-    const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set())
+    // Initialize with all category IDs so it's collapsed by default
+    const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set(categories.map(c => c.id)))
 
     // ─── Filtering ───
     const filteredData = data.filter(item => {
