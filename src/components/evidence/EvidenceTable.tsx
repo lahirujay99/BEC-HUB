@@ -21,7 +21,7 @@ const categoryStyles: Record<string, string> = {
   default: "bg-slate-100 text-slate-700 hover:bg-slate-100"
 }
 
-export function EvidenceTable({ docs }: { docs: any[] }) {
+export function EvidenceTable({ docs }: { docs: { id: string; category: string; doc_date: string; file_url: string; name: string; reference_no?: string; description?: string }[] }) {
   // Internal search removed in favor of parent component filtering
   // const filteredDocs = docs (passed as prop)
 

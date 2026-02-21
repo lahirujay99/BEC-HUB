@@ -120,7 +120,7 @@ async function AdminDashboard() {
 
           {projects && projects.length > 0 ? (
             <div className="grid gap-5 md:grid-cols-2">
-              {projects.slice(0, 4).map((project, index) => (
+              {projects.slice(0, 4).map((project) => (
                 <ProjectCard
                   key={project.id}
                   id={project.id}
@@ -130,8 +130,8 @@ async function AdminDashboard() {
                   endDateTarget={project.end_date_target}
                   contractValue={project.contract_value}
                   location={project.location}
-                  progress={Math.floor(Math.random() * 100)} // Placeholder - connect to real progress
-                  workersCount={Math.floor(Math.random() * 40) + 10} // Placeholder
+                  progress={0} // TODO: connect to real progress
+                  workersCount={0} // TODO: connect to real workers count
                 />
               ))}
             </div>

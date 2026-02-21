@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
+
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import {
     Table,
@@ -134,7 +134,7 @@ export function BulkGRNForm({ projectId, inventoryItems }: Props) {
         setRows(rows.filter(r => r.id !== id))
     }
 
-    const updateRow = (id: string, field: keyof GRNRow, value: any) => {
+    const updateRow = (id: string, field: keyof GRNRow, value: string | number | boolean) => {
         setRows(rows.map(row => {
             if (row.id === id) {
                 const newRow = { ...row, [field]: value }

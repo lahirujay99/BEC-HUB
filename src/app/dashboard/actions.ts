@@ -11,9 +11,9 @@ export type ActionResponse = {
 
 export async function createProject(formData: FormData): Promise<ActionResponse> {
   // 1. SECURITY: Verify user is authenticated AND is an Editor
-  let user
+  let _user
   try {
-    user = await requireEditor()
+    _user = await requireEditor()
   } catch (error: unknown) {
     const err = error as Error
     return { success: false, message: err.message }

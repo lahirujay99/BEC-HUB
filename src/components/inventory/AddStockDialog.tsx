@@ -12,7 +12,7 @@ import { CategorySelector } from "@/components/inventory/CategoryManager"
 import type { Category } from "@/app/dashboard/projects/[id]/inventory/category-actions"
 import { toast } from "sonner"
 import { Plus, Loader2 } from "lucide-react"
-import { assignItemCategory } from "@/app/dashboard/projects/[id]/inventory/category-actions"
+
 
 export function AddStockDialog({ projectId, categories }: { projectId: string; categories?: Category[] }) {
   const [open, setOpen] = useState(false)

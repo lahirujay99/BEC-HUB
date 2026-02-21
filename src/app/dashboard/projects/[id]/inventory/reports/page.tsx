@@ -1,38 +1,54 @@
 'use client'
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { getReconciliationReport } from "@/app/dashboard/projects/[id]/inventory/actions"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { format, subDays } from "date-fns"
 import { PrinterIcon, Loader2, ArrowLeft } from "lucide-react"
 import Link from "next/link"
 
+interface ReportRow {
+    id: string
+    item_code?: string
+    item_name: string
+    unit: string
+    category?: string
+    openingStock: number
+    received: number
+    consumed: number
+    adjusted: number
+    closingStock: number
+    openingValue: number
+    receivedValue: number
+    consumedValue: number
+    closingValue: number
+}
+
 export default function ReportsPage({ params }: { params: Promise<{ id: string }> }) {
     const [projectId, setProjectId] = useState<string>("")
     const [loading, setLoading] = useState(false)
-    const [data, setData] = useState<any[]>([])
+    const [data, setData] = useState<ReportRow[]>([])
     const [showValues, setShowValues] = useState(false)
 
     // Default: Last 30 Days
     const [startDate, setStartDate] = useState(format(subDays(new Date(), 30), 'yyyy-MM-dd'))
     const [endDate, setEndDate] = useState(format(new Date(), 'yyyy-MM-dd'))
 
+    const fetchReport = useCallback(async (id: string) => {
+        setLoading(true)
+        const report = await getReconciliationReport(id, startDate, endDate)
+        setData(report)
+        setLoading(false)
+    }, [startDate, endDate])
+
     useEffect(() => {
         params.then(p => {
             setProjectId(p.id)
             fetchReport(p.id)
         })
-    }, [])
-
-    async function fetchReport(id: string) {
-        setLoading(true)
-        const report = await getReconciliationReport(id, startDate, endDate)
-        setData(report)
-        setLoading(false)
-    }
+    }, [params, fetchReport])
 
     const formatLKR = (amount: number) => {
         if (!amount) return '-'

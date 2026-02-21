@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation"
 import {
   LayoutDashboard,
   FolderKanban,
-  Package,
   Users,
   FileText,
   HardHat,

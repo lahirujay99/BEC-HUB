@@ -1,7 +1,7 @@
 'use client'
 
 import { isSameMonth } from 'date-fns'
-import { Sun, CloudRain, CloudLightning, Cloud, HardHat, Truck, Calendar } from 'lucide-react'
+import { Sun, CloudRain, CloudLightning, HardHat, Truck, Calendar } from 'lucide-react'
 import type { DailyLog } from '@/types/daily-logs'
 
 interface LogsStatsPanelProps {
@@ -30,9 +30,7 @@ export function LogsStatsPanel({ logs, currentMonth }: LogsStatsPanelProps) {
         return sum + (log.daily_equipment?.reduce((s, e) => s + (e.hours_worked || 0), 0) || 0)
     }, 0)
 
-    const materialCount = monthLogs.reduce((sum, log) => {
-        return sum + (log.daily_material_usage?.length || 0)
-    }, 0)
+
 
     const stats = [
         {

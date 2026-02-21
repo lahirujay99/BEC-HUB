@@ -2,15 +2,12 @@
 
 import { useState } from "react"
 import { ProjectTask } from "@/app/dashboard/projects/[id]/programme/actions"
-import { deleteTask, updateTaskProgress } from "@/app/dashboard/projects/[id]/programme/actions"
+import { deleteTask } from "@/app/dashboard/projects/[id]/programme/actions"
 import { format, parseISO } from "date-fns"
 import {
     Pencil,
     Trash2,
     Diamond,
-    ChevronUp,
-    ChevronDown,
-    MoreHorizontal,
 } from "lucide-react"
 
 export function TaskTable({
@@ -25,17 +22,12 @@ export function TaskTable({
     compact?: boolean
 }) {
     const [deletingId, setDeletingId] = useState<string | null>(null)
-    const [expandedId, setExpandedId] = useState<string | null>(null)
 
     const handleDelete = async (taskId: string) => {
         if (!confirm('Are you sure you want to delete this task?')) return
         setDeletingId(taskId)
         await deleteTask(taskId, projectId)
         setDeletingId(null)
-    }
-
-    const handleProgressChange = async (taskId: string, progress: number) => {
-        await updateTaskProgress(taskId, projectId, progress)
     }
 
     const formatDate = (dateStr: string) => {
@@ -101,8 +93,8 @@ export function TaskTable({
                                         <Diamond className="h-3.5 w-3.5 text-amber-500 fill-amber-500 shrink-0" />
                                     )}
                                     <span className={`font-medium truncate ${task.is_milestone
-                                            ? 'text-slate-800 font-semibold'
-                                            : 'text-slate-700'
+                                        ? 'text-slate-800 font-semibold'
+                                        : 'text-slate-700'
                                         }`}>
                                         {task.task_name}
                                     </span>
@@ -139,10 +131,10 @@ export function TaskTable({
                                             <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
                                                 <div
                                                     className={`h-full rounded-full transition-all ${task.progress >= 100
-                                                            ? 'bg-emerald-500'
-                                                            : task.progress >= 50
-                                                                ? 'bg-indigo-500'
-                                                                : 'bg-amber-500'
+                                                        ? 'bg-emerald-500'
+                                                        : task.progress >= 50
+                                                            ? 'bg-indigo-500'
+                                                            : 'bg-amber-500'
                                                         }`}
                                                     style={{ width: `${task.progress}%` }}
                                                 />

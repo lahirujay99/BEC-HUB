@@ -96,8 +96,9 @@ export async function createTask(projectId: string, taskData: TaskFormData) {
 
     revalidatePath(`/dashboard/projects/${projectId}/programme`)
     return { success: true, message: 'Task created successfully' }
-  } catch (error: any) {
-    return { success: false, message: error.message }
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Failed to create task."
+    return { success: false, message }
   }
 }
 
@@ -126,8 +127,9 @@ export async function updateTask(
 
     revalidatePath(`/dashboard/projects/${projectId}/programme`)
     return { success: true, message: 'Task updated successfully' }
-  } catch (error: any) {
-    return { success: false, message: error.message }
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Failed to update task."
+    return { success: false, message }
   }
 }
 
@@ -155,8 +157,9 @@ export async function deleteTask(taskId: string, projectId: string) {
 
     revalidatePath(`/dashboard/projects/${projectId}/programme`)
     return { success: true, message: 'Task deleted' }
-  } catch (error: any) {
-    return { success: false, message: error.message }
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Failed to delete task."
+    return { success: false, message }
   }
 }
 
@@ -185,7 +188,8 @@ export async function updateTaskProgress(
 
     revalidatePath(`/dashboard/projects/${projectId}/programme`)
     return { success: true }
-  } catch (error: any) {
-    return { success: false, message: error.message }
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Failed to update progress."
+    return { success: false, message }
   }
 }

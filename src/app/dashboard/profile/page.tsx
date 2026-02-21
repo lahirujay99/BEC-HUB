@@ -4,7 +4,7 @@ import { ProfileForm } from "@/components/dashboard/profile-form"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Mail, Phone, Shield } from "lucide-react"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+
 import { AvatarUpload } from "@/components/dashboard/avatar-upload"
 
 export default async function ProfilePage() {

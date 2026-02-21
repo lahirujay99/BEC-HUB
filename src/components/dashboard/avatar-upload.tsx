@@ -69,7 +69,7 @@ export function AvatarUpload({
             router.refresh()
             if (onUploadComplete) onUploadComplete(publicUrl)
 
-        } catch (error: any) {
+        } catch (error: unknown) {
             toast.error('Error uploading avatar')
             console.error(error)
         } finally {
@@ -111,7 +111,7 @@ export function AvatarUpload({
             toast.success('Avatar removed')
             router.refresh()
             if (onUploadComplete) onUploadComplete('')
-        } catch (error: any) {
+        } catch (error: unknown) {
             toast.error('Error removing avatar')
             console.error(error)
         } finally {

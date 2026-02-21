@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Search, FileText, Eye } from "lucide-react"
 import { format } from "date-fns"
 
-interface MINRecord {
+export interface MINRecord {
     id: string
     min_number: string
     store_name: string | null

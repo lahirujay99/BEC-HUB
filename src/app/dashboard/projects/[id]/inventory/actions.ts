@@ -68,8 +68,9 @@ export async function manageStock(
     revalidatePath(`/dashboard/projects/${projectId}/inventory`)
     return { success: true, message: `Successfully logged ${type}` }
 
-  } catch (error: any) {
-    return { success: false, message: error.message || "Failed to process stock movement." }
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Failed to process stock movement."
+    return { success: false, message }
   }
 }
 
@@ -119,8 +120,9 @@ export async function createItem(formData: FormData, projectId: string) {
     revalidatePath(`/dashboard/projects/${projectId}/inventory`)
     return { success: true, message: "Item created successfully" }
 
-  } catch (error: any) {
-    return { success: false, message: error.message }
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Failed to create item."
+    return { success: false, message }
   }
 }
 
@@ -158,8 +160,9 @@ export async function deleteItem(inventoryId: string, projectId: string) {
 
     revalidatePath(`/dashboard/projects/${projectId}/inventory`)
     return { success: true, message: "Item deleted" }
-  } catch (error: any) {
-    return { success: false, message: error.message }
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Failed to delete item."
+    return { success: false, message }
   }
 }
 
@@ -187,8 +190,9 @@ export async function uploadGRNEvidence(projectId: string, formData: FormData) {
     const { data } = supabase.storage.from('project-files').getPublicUrl(fileName)
 
     return { success: true, url: data.publicUrl }
-  } catch (error: any) {
-    return { success: false, message: error.message }
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Upload failed."
+    return { success: false, message }
   }
 }
 
@@ -279,7 +283,6 @@ export async function bulkReceiveStock(
 
       const name = itemName.toUpperCase()
       const roots = allCategories.filter(c => c.parent_id === null)
-      const getChildren = (parentId: string) => allCategories.filter(c => c.parent_id === parentId)
 
       // Category keyword rules (check sub-categories first for deeper match)
       const keywordMap: Record<string, string[]> = {
@@ -439,8 +442,9 @@ export async function bulkReceiveStock(
       minId: minRecord.id,
     }
 
-  } catch (error: any) {
-    return { success: false, message: error.message }
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Failed to receive stock."
+    return { success: false, message }
   }
 }
 
@@ -543,8 +547,9 @@ export async function updateMinStatus(
 
     revalidatePath(`/dashboard/projects/${projectId}/inventory`)
     return { success: true, message: `MIN status updated to ${status}` }
-  } catch (error: any) {
-    return { success: false, message: error.message }
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Failed to update MIN status."
+    return { success: false, message }
   }
 }
 
@@ -601,8 +606,9 @@ export async function returnToStore(
 
     revalidatePath(`/dashboard/projects/${projectId}/inventory`)
     return { success: true, message: `Successfully returned ${items.length} items to ${returnData.storeName}` }
-  } catch (error: any) {
-    return { success: false, message: error.message }
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Failed to return stock."
+    return { success: false, message }
   }
 }
 

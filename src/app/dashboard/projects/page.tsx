@@ -4,7 +4,7 @@ import { ProjectCard } from "@/components/dashboard/ProjectCard"
 import { NewProjectDialog } from "@/components/projects/NewProjectDialog"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { Search, Filter, Plus } from "lucide-react"
+import { Search, Filter } from "lucide-react"
 
 export const dynamic = 'force-dynamic'
 
@@ -66,8 +66,8 @@ export default async function ProjectsPage() {
                             endDateTarget={project.end_date_target}
                             contractValue={project.contract_value}
                             location={project.location}
-                            progress={Math.floor(Math.random() * 80) + 10} // Placeholder for progress
-                            workersCount={Math.floor(Math.random() * 20) + 5} // Placeholder for workers
+                            progress={0} // TODO: connect to real progress
+                            workersCount={0} // TODO: connect to real workers count
                         />
                     ))}
                 </div>

@@ -1,4 +1,4 @@
-import { MinDetailView } from "@/components/inventory/MinDetailView"
+import { MinDetailView, type MINDetail } from "@/components/inventory/MinDetailView"
 import { getMinDetail } from "@/app/dashboard/projects/[id]/inventory/actions"
 import { notFound } from "next/navigation"
 
@@ -14,5 +14,5 @@ export default async function MinDetailPage({
         notFound()
     }
 
-    return <MinDetailView min={min as any} projectId={id} />
+    return <MinDetailView min={min as unknown as MINDetail} projectId={id} />
 }

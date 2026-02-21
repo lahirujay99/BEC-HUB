@@ -27,9 +27,8 @@ interface SelectorProps {
 
 export function CategorySelector({ categories, value, onChange, placeholder }: SelectorProps) {
     // Build flat list with indentation for hierarchy
-    const buildFlatOptions = (cats: Category[], depth: number = 0): { id: string; name: string; depth: number }[] => {
+    const buildFlatOptions = (cats: Category[]): { id: string; name: string; depth: number }[] => {
         const result: { id: string; name: string; depth: number }[] = []
-        const roots = cats.filter(c => c.parent_id === null)
         const addChildren = (parentId: string | null, d: number) => {
             cats.filter(c => c.parent_id === parentId).forEach(c => {
                 result.push({ id: c.id, name: c.name, depth: d })

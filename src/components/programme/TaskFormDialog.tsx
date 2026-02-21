@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect } from "react"
 import { ProjectTask, createTask, updateTask, TaskFormData } from "@/app/dashboard/projects/[id]/programme/actions"
 import {
     Dialog,
@@ -19,7 +19,7 @@ export function TaskFormDialog({
     onOpenChange,
     projectId,
     editingTask,
-    existingTasks,
+    existingTasks: _existingTasks,
 }: {
     open: boolean
     onOpenChange: (open: boolean) => void
@@ -140,8 +140,9 @@ export function TaskFormDialog({
             } else {
                 setError(result.message || 'Something went wrong')
             }
-        } catch (err: any) {
-            setError(err.message)
+        } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : 'Something went wrong'
+            setError(message)
         } finally {
             setLoading(false)
         }

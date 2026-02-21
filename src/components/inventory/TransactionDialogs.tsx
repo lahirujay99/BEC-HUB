@@ -18,8 +18,6 @@ import {
     ArrowDownIcon,
     ArrowUpIcon,
     HistoryIcon,
-    PlusIcon,
-    MinusIcon,
     AlertCircleIcon,
     Loader2
 } from "lucide-react"
@@ -236,18 +234,30 @@ interface HistoryProps {
     projectId: string
 }
 
-export function InventoryHistoryDialog({ inventoryId, itemName, projectId }: HistoryProps) {
+interface Transaction {
+    id: string
+    created_at: string
+    type: string
+    quantity: number
+    reference_number?: string
+    reason?: string
+    profiles?: { full_name: string }
+}
+
+export function InventoryHistoryDialog({ inventoryId, itemName, projectId: _projectId }: HistoryProps) {
     const [open, setOpen] = useState(false)
-    const [transactions, setTransactions] = useState<any[]>([])
-    const [loading, setLoading] = useState(true)
+    const [transactions, setTransactions] = useState<Transaction[]>([])
+    const [loading, setLoading] = useState(false)
 
     useEffect(() => {
         if (open) {
-            setLoading(true)
-            getInventoryHistory(inventoryId).then(data => {
+            const loadHistory = async () => {
+                setLoading(true)
+                const data = await getInventoryHistory(inventoryId)
                 setTransactions(data || [])
                 setLoading(false)
-            })
+            }
+            loadHistory()
         }
     }, [open, inventoryId])
 

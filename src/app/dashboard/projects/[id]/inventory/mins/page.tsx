@@ -1,5 +1,5 @@
-import { createClient } from "@/utils/supabase/server"
-import { MinHistoryTable } from "@/components/inventory/MinHistoryTable"
+
+import { MinHistoryTable, type MINRecord } from "@/components/inventory/MinHistoryTable"
 import { ArrowLeft } from "lucide-react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -35,7 +35,7 @@ export default async function MinHistoryPage({
                 </Button>
             </div>
 
-            <MinHistoryTable data={data as any} projectId={id} />
+            <MinHistoryTable data={data as unknown as MINRecord[]} projectId={id} />
         </div>
     )
 }

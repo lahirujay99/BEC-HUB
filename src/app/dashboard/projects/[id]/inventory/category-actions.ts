@@ -72,8 +72,9 @@ export async function createCategory(
 
         revalidatePath(`/dashboard/projects/${projectId}/inventory`)
         return { success: true, category: data }
-    } catch (error: any) {
-        return { success: false, message: error.message }
+    } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : "Failed to create category."
+        return { success: false, message }
     }
 }
 
@@ -98,8 +99,9 @@ export async function deleteCategory(categoryId: string, projectId: string) {
 
         revalidatePath(`/dashboard/projects/${projectId}/inventory`)
         return { success: true }
-    } catch (error: any) {
-        return { success: false, message: error.message }
+    } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : "Failed to delete category."
+        return { success: false, message }
     }
 }
 
@@ -122,8 +124,9 @@ export async function assignItemCategory(
 
         revalidatePath(`/dashboard/projects/${projectId}/inventory`)
         return { success: true }
-    } catch (error: any) {
-        return { success: false, message: error.message }
+    } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : "Failed to assign category."
+        return { success: false, message }
     }
 }
 
@@ -174,7 +177,8 @@ export async function seedDefaultCategories(projectId: string) {
 
         revalidatePath(`/dashboard/projects/${projectId}/inventory`)
         return { success: true, message: "Default categories created" }
-    } catch (error: any) {
-        return { success: false, message: error.message }
+    } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : "Failed to seed categories."
+        return { success: false, message }
     }
 }

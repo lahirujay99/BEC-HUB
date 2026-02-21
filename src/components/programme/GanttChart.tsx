@@ -28,8 +28,8 @@ const BAR_Y_OFFSET = (ROW_HEIGHT - BAR_HEIGHT) / 2
 
 export function GanttChart({
     tasks,
-    projectStartDate,
-    projectEndDate,
+    projectStartDate: _projectStartDate,
+    projectEndDate: _projectEndDate,
 }: {
     tasks: ProjectTask[]
     projectStartDate: string | null
@@ -38,7 +38,7 @@ export function GanttChart({
     const [zoom, setZoom] = useState<ZoomLevel>('month')
 
     // Calculate timeline boundaries
-    const { timelineStart, timelineEnd, months, totalDays, totalWidth } = useMemo(() => {
+    const { timelineStart, timelineEnd, months, totalWidth } = useMemo(() => {
         if (tasks.length === 0) {
             const now = new Date()
             const start = startOfMonth(now)
@@ -101,7 +101,7 @@ export function GanttChart({
     const halfYears = useMemo(() => {
         const groups: { label: string; startX: number; width: number }[] = []
         let currentLabel = ''
-        let currentStart = 0
+
 
         months.forEach((monthDate, i) => {
             const monthNum = monthDate.getMonth()
@@ -135,7 +135,7 @@ export function GanttChart({
         return groups
     }, [months, timelineStart, timelineEnd, zoom, totalWidth])
 
-    const chartHeight = HEADER_HEIGHT + tasks.length * ROW_HEIGHT + 20
+
 
     return (
         <div className="relative">
@@ -146,8 +146,8 @@ export function GanttChart({
                         key={level}
                         onClick={() => setZoom(level)}
                         className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all ${zoom === level
-                                ? 'bg-indigo-100 text-indigo-700 shadow-sm'
-                                : 'text-slate-500 hover:text-slate-700'
+                            ? 'bg-indigo-100 text-indigo-700 shadow-sm'
+                            : 'text-slate-500 hover:text-slate-700'
                             }`}
                     >
                         {ZOOM_CONFIG[level].label}

@@ -24,7 +24,7 @@ import { deleteItem } from "@/app/dashboard/projects/[id]/inventory/actions"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 
-interface InventoryItem {
+export interface InventoryItem {
     id: string
     item_name: string
     item_code: string | null

@@ -55,7 +55,7 @@ const getFileExtension = (url: string) => {
     return url.split('.').pop()?.toLowerCase() || ""
 }
 
-export function EvidenceView({ docs }: { docs: any[] }) {
+export function EvidenceView({ docs }: { docs: { id: string; category: string; doc_date: string; file_url: string; name: string; reference_no?: string; description?: string }[] }) {
     const [activeTab, setActiveTab] = useState("all")
     const [search, setSearch] = useState("")
     const [dateRange, setDateRange] = useState("all")
@@ -81,7 +81,7 @@ export function EvidenceView({ docs }: { docs: any[] }) {
 
     // Filtered and Sorted Documents
     const filteredDocs = useMemo(() => {
-        let result = docs.filter(doc => {
+        const result = docs.filter(doc => {
             // 1. Tab/Category Filter
             const currentTab = TABS.find(t => t.value === activeTab)
             if (activeTab !== "all" && currentTab) {
@@ -273,7 +273,7 @@ export function EvidenceView({ docs }: { docs: any[] }) {
                     <FileText className="h-4 w-4" />
                     <span>
                         Showing <span className="font-semibold text-slate-700">{filteredDocs.length}</span> of {docs.length} documents
-                        {search && <> matching "<span className="font-medium">{search}</span>"</>}
+                        {search && <> matching &quot;<span className="font-medium">{search}</span>&quot;</>}
                     </span>
                 </div>
             </div>

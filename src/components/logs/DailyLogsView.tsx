@@ -107,15 +107,15 @@ export function DailyLogsView({ logs, projectId, inventory }: DailyLogsViewProps
   // Delete sub-entry handlers
   const handleDeleteLabour = async (entryId: string) => {
     const result = await deleteLabourEntry(entryId, projectId)
-    result.success ? toast.success(result.message) : toast.error(result.message)
+    if (result.success) { toast.success(result.message) } else { toast.error(result.message) }
   }
   const handleDeleteEquipment = async (entryId: string) => {
     const result = await deleteEquipmentEntry(entryId, projectId)
-    result.success ? toast.success(result.message) : toast.error(result.message)
+    if (result.success) { toast.success(result.message) } else { toast.error(result.message) }
   }
   const handleDeleteVisitor = async (entryId: string) => {
     const result = await deleteVisitorEntry(entryId, projectId)
-    result.success ? toast.success(result.message) : toast.error(result.message)
+    if (result.success) { toast.success(result.message) } else { toast.error(result.message) }
   }
 
   // Weather icons
@@ -469,7 +469,7 @@ export function DailyLogsView({ logs, projectId, inventory }: DailyLogsViewProps
               {selectedDate && (
                 <>
                   <p className="text-slate-500 max-w-xs mb-8">
-                    You haven't recorded any progress for <br />
+                    You haven&apos;t recorded any progress for <br />
                     <span className="font-semibold text-slate-900">{format(selectedDate, 'MMMM do, yyyy')}</span>.
                   </p>
                   {isAfter(startOfDay(selectedDate), startOfDay(new Date())) ? (

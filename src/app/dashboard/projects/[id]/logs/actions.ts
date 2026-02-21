@@ -200,9 +200,9 @@ export async function recordMaterialUsage(logId: string, projectId: string, form
 // 3. Upload Weather Evidence Photo (unchanged)
 // ═══════════════════════════════════════════════
 export async function uploadWeatherEvidence(logId: string, projectId: string, formData: FormData) {
-  let user
+  let _user
   try {
-    user = await requireEditor()
+    _user = await requireEditor()
   } catch (error: unknown) {
     return { success: false, message: (error as Error).message }
   }

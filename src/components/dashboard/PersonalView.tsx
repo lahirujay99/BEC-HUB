@@ -1,5 +1,5 @@
 import { createClient } from "@/utils/supabase/server"
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
+
 import { Badge } from "@/components/ui/badge"
 import { Banknote, User, TrendingUp, Calendar } from "lucide-react"
 
@@ -35,7 +35,7 @@ export async function PersonalView({ userId }: { userId: string }) {
             <h2 className="text-2xl font-extrabold text-slate-900">
               Welcome back, {profile?.full_name?.split(' ')[0] || "Employee"}!
             </h2>
-            <p className="text-slate-500 mt-1">Here's your personal dashboard overview</p>
+            <p className="text-slate-500 mt-1">Here&apos;s your personal dashboard overview</p>
             <Badge variant="outline" className="mt-2 capitalize text-indigo-600 border-indigo-200 bg-indigo-50">
               {profile?.role} Account
             </Badge>

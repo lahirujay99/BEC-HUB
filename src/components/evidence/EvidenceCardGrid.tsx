@@ -1,7 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Download, FileText, Image as ImageIcon } from "lucide-react"
+import { Download, FileText } from "lucide-react"
 import { format } from "date-fns"
 
 // Reusing styles from EvidenceTable for consistency
@@ -14,7 +14,7 @@ const categoryStyles: Record<string, string> = {
     default: "bg-slate-100 text-slate-700 hover:bg-slate-100"
 }
 
-export function EvidenceCardGrid({ docs }: { docs: any[] }) {
+export function EvidenceCardGrid({ docs }: { docs: { id: string; category: string; doc_date: string; file_url: string; name: string; reference_no?: string; description?: string }[] }) {
     if (docs.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center p-12 text-slate-500 border rounded-md border-dashed bg-slate-50/50">

@@ -1,7 +1,7 @@
 import { createClient } from "@/utils/supabase/server"
 import { notFound } from "next/navigation"
 import { ProjectNav } from "@/components/projects/ProjectNav"
-import { Badge } from "@/components/ui/badge"
+
 import Link from "next/link"
 import {
   ChevronRight,

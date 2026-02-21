@@ -2,18 +2,16 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table"
-import {
-    Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select"
+
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "sonner"
-import { Printer, CheckCircle, AlertTriangle, Loader2, ArrowLeft, Truck, MapPin, User, FileText, Calendar } from "lucide-react"
+import { Printer, CheckCircle, AlertTriangle, Loader2, ArrowLeft, Truck, MapPin, User, FileText } from "lucide-react"
 import { format } from "date-fns"
 import { updateMinStatus } from "@/app/dashboard/projects/[id]/inventory/actions"
 import Link from "next/link"
@@ -32,7 +30,7 @@ interface LineItem {
     is_new_item: boolean
 }
 
-interface MINDetail {
+export interface MINDetail {
     id: string
     project_id: string
     min_number: string

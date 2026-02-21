@@ -1,5 +1,5 @@
 import { createClient } from "@/utils/supabase/server"
-import { InventoryTable } from "@/components/inventory/InventoryTable"
+import { InventoryTable, type InventoryItem } from "@/components/inventory/InventoryTable"
 import { AddStockDialog } from "@/components/inventory/AddStockDialog"
 import { getCategories } from "@/app/dashboard/projects/[id]/inventory/category-actions"
 import { Package, AlertTriangle, FileText, IndianRupee } from "lucide-react"
@@ -27,7 +27,7 @@ export default async function InventoryPage({
 
   const items = inventory || []
   const lowStockCount = items.filter(i => i.quantity_in_stock <= i.reorder_level).length
-  const totalValue = items.reduce((sum: number, i: any) => sum + ((i.quantity_in_stock || 0) * (i.last_unit_rate || 0)), 0)
+  const totalValue = items.reduce((sum: number, i: { quantity_in_stock?: number; last_unit_rate?: number }) => sum + ((i.quantity_in_stock || 0) * (i.last_unit_rate || 0)), 0)
 
   const formatLKR = (amount: number) => {
     if (!amount) return 'Rs. 0.00'
@@ -50,7 +50,7 @@ export default async function InventoryPage({
         <AddStockDialog projectId={id} categories={categories} />
       </div>
 
-      <InventoryTable data={items as any} projectId={id} categories={categories} />
+      <InventoryTable data={items as unknown as InventoryItem[]} projectId={id} categories={categories} />
     </div>
   )
 }
