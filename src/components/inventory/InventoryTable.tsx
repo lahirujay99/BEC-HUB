@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import {
-    Table, TableBody, TableCell, TableHead, TableHeader, TableRow
+    TableBody, TableCell, TableHead, TableHeader, TableRow
 } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"

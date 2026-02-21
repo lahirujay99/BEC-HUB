@@ -1,0 +1,40 @@
+C:\Users\lahir\Desktop\BEC-HUB\BEC-HUB\bec-hub\src\app\dashboard\actions.ts
+  - [1] @typescript-eslint/no-unused-vars at line 17: '_user' is assigned a value but never used.
+C:\Users\lahir\Desktop\BEC-HUB\BEC-HUB\bec-hub\src\app\dashboard\projects\[id]\logs\actions.ts
+  - [1] @typescript-eslint/no-unused-vars at line 205: '_user' is assigned a value but never used.
+C:\Users\lahir\Desktop\BEC-HUB\BEC-HUB\bec-hub\src\app\dashboard\projects\[id]\page.tsx
+  - [1] @typescript-eslint/no-unused-vars at line 14: 'Receipt' is defined but never used.
+  - [1] @typescript-eslint/no-unused-vars at line 15: 'ListTodo' is defined but never used.
+  - [1] @typescript-eslint/no-unused-vars at line 73: 'paidBills' is assigned a value but never used.
+C:\Users\lahir\Desktop\BEC-HUB\BEC-HUB\bec-hub\src\components\dashboard\profile-form.tsx
+  - [1] @typescript-eslint/no-unused-vars at line 23: '_userRole' is defined but never used.
+C:\Users\lahir\Desktop\BEC-HUB\BEC-HUB\bec-hub\src\components\evidence\EvidenceCardGrid.tsx
+  - [1] @next/next/no-img-element at line 45: Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element
+C:\Users\lahir\Desktop\BEC-HUB\BEC-HUB\bec-hub\src\components\evidence\EvidenceCompactTable.tsx
+  - [1] @next/next/no-img-element at line 208: Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element
+  - [1] @next/next/no-img-element at line 360: Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element
+C:\Users\lahir\Desktop\BEC-HUB\BEC-HUB\bec-hub\src\components\inventory\InventoryTable.tsx
+  - [1] @typescript-eslint/no-unused-vars at line 6: 'Table' is defined but never used.
+C:\Users\lahir\Desktop\BEC-HUB\BEC-HUB\bec-hub\src\components\inventory\TransactionDialogs.tsx
+  - [1] @typescript-eslint/no-unused-vars at line 247: '_projectId' is defined but never used.
+C:\Users\lahir\Desktop\BEC-HUB\BEC-HUB\bec-hub\src\components\layout\Header.tsx
+  - [1] @typescript-eslint/no-unused-vars at line 78: '_index' is defined but never used.
+C:\Users\lahir\Desktop\BEC-HUB\BEC-HUB\bec-hub\src\components\programme\GanttChart.tsx
+  - [1] @typescript-eslint/no-unused-vars at line 31: '_projectStartDate' is defined but never used.
+  - [1] @typescript-eslint/no-unused-vars at line 32: '_projectEndDate' is defined but never used.
+C:\Users\lahir\Desktop\BEC-HUB\BEC-HUB\bec-hub\src\components\programme\TaskFormDialog.tsx
+  - [1] @typescript-eslint/no-unused-vars at line 22: '_existingTasks' is defined but never used.
+C:\Users\lahir\Desktop\BEC-HUB\BEC-HUB\bec-hub\src\components\projects\settings\DangerZone.tsx
+  - [1] @typescript-eslint/no-unused-vars at line 14: 'AlertDialogAction' is defined but never used.
+  - [2] @typescript-eslint/no-explicit-any at line 25: Unexpected any. Specify a different type.
+  - [1] @typescript-eslint/no-unused-vars at line 54: 'error' is defined but never used.
+C:\Users\lahir\Desktop\BEC-HUB\BEC-HUB\bec-hub\src\components\projects\settings\ProjectSettingsForm.tsx
+  - [2] @typescript-eslint/no-explicit-any at line 14: Unexpected any. Specify a different type.
+  - [1] @typescript-eslint/no-unused-vars at line 49: 'error' is defined but never used.
+C:\Users\lahir\Desktop\BEC-HUB\BEC-HUB\bec-hub\src\components\projects\settings\StatusControls.tsx
+  - [1] @typescript-eslint/no-unused-vars at line 7: 'Button' is defined but never used.
+  - [1] @typescript-eslint/no-unused-vars at line 8: 'ArrowRight' is defined but never used.
+  - [2] @typescript-eslint/no-explicit-any at line 23: Unexpected any. Specify a different type.
+  - [1] @typescript-eslint/no-unused-vars at line 51: 'error' is defined but never used.
+C:\Users\lahir\Desktop\BEC-HUB\BEC-HUB\bec-hub\src\utils\supabase\middleware.ts
+  - [1] @typescript-eslint/no-unused-vars at line 18: '_options' is defined but never used.

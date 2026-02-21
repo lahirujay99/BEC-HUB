@@ -20,7 +20,6 @@ const initialState: ProfileState = {
 export function ProfileForm({
     userEmail,
     initialFullName,
-    userRole: _userRole
 }: {
     userEmail: string
     initialFullName: string

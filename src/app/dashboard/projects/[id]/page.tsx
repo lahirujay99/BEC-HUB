@@ -10,9 +10,7 @@ import {
   ClipboardList,
   FileText,
   Package,
-  TrendingUp,
-  Receipt,
-  ListTodo
+  TrendingUp
 } from "lucide-react"
 import { differenceInDays, parseISO } from "date-fns"
 
@@ -70,7 +68,6 @@ export default async function ProjectOverviewPage({
 
   // Calculate bill stats
   const totalBills = bills?.length || 0
-  const paidBills = bills?.filter(b => b.status === 'paid').length || 0
   const totalBillAmount = bills?.reduce((sum, b) => sum + Number(b.total_amount || 0), 0) || 0
   const certifiedAmount = bills?.reduce((sum, b) => sum + Number(b.certified_amount || 0), 0) || 0
 

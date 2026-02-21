@@ -150,7 +150,6 @@ export function ProgrammeView({
                 onOpenChange={setShowAddDialog}
                 projectId={projectId}
                 editingTask={editingTask}
-                existingTasks={tasks}
             />
         </div>
     )

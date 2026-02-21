@@ -11,7 +11,16 @@ import { Settings2, Loader2, Save } from "lucide-react"
 import { toast } from "sonner"
 
 interface ProjectSettingsFormProps {
-    project: any
+    project: {
+        id: string
+        name: string
+        contract_no: string
+        location: string
+        parent_scheme_name: string | null
+        client_division: string | null
+        contract_value: number | string
+        contingency_rate: number | string
+    }
 }
 
 export function ProjectSettingsForm({ project }: ProjectSettingsFormProps) {
@@ -46,7 +55,8 @@ export function ProjectSettingsForm({ project }: ProjectSettingsFormProps) {
             } else {
                 toast.error(result.message || 'Failed to update project')
             }
-        } catch (error) {
+        } catch (error: unknown) {
+            console.error(error)
             toast.error('An unexpected error occurred')
         } finally {
             setIsLoading(false)

@@ -205,6 +205,7 @@ export function EvidenceCompactTable({ docs }: { docs: DocType[] }) {
                                     <TableCell className="pl-4 py-2">
                                         {isImg ? (
                                             <div className="w-10 h-10 rounded-lg overflow-hidden bg-slate-100 flex items-center justify-center border border-slate-200 group-hover:border-slate-300 transition-colors">
+                                                {/* eslint-disable-next-line @next/next/no-img-element */}
                                                 <img
                                                     src={doc.file_url}
                                                     alt=""
@@ -357,6 +358,7 @@ export function EvidenceCompactTable({ docs }: { docs: DocType[] }) {
                     <div className="flex-1 overflow-auto py-4 min-h-[300px]">
                         {previewDoc && isImage(previewDoc.file_url) ? (
                             <div className="flex items-center justify-center h-full bg-slate-50 rounded-lg p-4">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                     src={previewDoc.file_url}
                                     alt={previewDoc.name}

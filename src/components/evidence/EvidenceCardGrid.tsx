@@ -42,6 +42,7 @@ export function EvidenceCardGrid({ docs }: { docs: { id: string; category: strin
                             {isImg ? (
                                 // In a real app we'd use Next.js Image with a proxy/loader, but here we use the raw URL if accessible
                                 // or a placeholder. Assuming file_url is accessible.
+                                /* eslint-disable-next-line @next/next/no-img-element */
                                 <img
                                     src={doc.file_url}
                                     alt={doc.name}

@@ -75,7 +75,7 @@ export function Header({ user, profile, onSignOut }: HeaderProps) {
                         <span>Home</span>
                     </Link>
 
-                    {breadcrumbs.slice(1).map((crumb, _index) => (
+                    {breadcrumbs.slice(1).map((crumb) => (
                         <div key={crumb.href} className="flex items-center gap-1.5">
                             <ChevronRight className="h-4 w-4 text-slate-400" />
                             {crumb.isLast ? (

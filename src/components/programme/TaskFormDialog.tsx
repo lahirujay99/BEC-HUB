@@ -19,13 +19,11 @@ export function TaskFormDialog({
     onOpenChange,
     projectId,
     editingTask,
-    existingTasks: _existingTasks,
 }: {
     open: boolean
     onOpenChange: (open: boolean) => void
     projectId: string
     editingTask: ProjectTask | null
-    existingTasks: ProjectTask[]
 }) {
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)

@@ -4,8 +4,8 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { updateProjectStatusAction } from "@/app/dashboard/actions"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Building2, AlertTriangle, CheckCircle2, Loader2, ArrowRight } from "lucide-react"
+
+import { Building2, AlertTriangle, CheckCircle2, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import {
     AlertDialog,
@@ -20,7 +20,10 @@ import {
 } from "@/components/ui/alert-dialog"
 
 interface StatusControlsProps {
-    project: any
+    project: {
+        id: string
+        status: string
+    }
 }
 
 export function StatusControls({ project }: StatusControlsProps) {
@@ -48,7 +51,8 @@ export function StatusControls({ project }: StatusControlsProps) {
             } else {
                 toast.error(result.message || 'Failed to update status')
             }
-        } catch (error) {
+        } catch (error: unknown) {
+            console.error(error)
             toast.error('An unexpected error occurred')
         } finally {
             setIsLoading(false)

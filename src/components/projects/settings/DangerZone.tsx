@@ -11,7 +11,6 @@ import { Bomb, AlertOctagon, Archive, Trash2, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import {
     AlertDialog,
-    AlertDialogAction,
     AlertDialogCancel,
     AlertDialogContent,
     AlertDialogDescription,
@@ -22,7 +21,11 @@ import {
 } from "@/components/ui/alert-dialog"
 
 interface DangerZoneProps {
-    project: any
+    project: {
+        id: string
+        name: string
+        contract_no: string
+    }
 }
 
 export function DangerZone({ project }: DangerZoneProps) {
@@ -51,7 +54,8 @@ export function DangerZone({ project }: DangerZoneProps) {
                 toast.error(result.message || 'Failed to delete project')
                 setIsDeleting(false)
             }
-        } catch (error) {
+        } catch (error: unknown) {
+            console.error(error)
             toast.error('An unexpected error occurred')
             setIsDeleting(false)
         }

@@ -28,8 +28,6 @@ const BAR_Y_OFFSET = (ROW_HEIGHT - BAR_HEIGHT) / 2
 
 export function GanttChart({
     tasks,
-    projectStartDate: _projectStartDate,
-    projectEndDate: _projectEndDate,
 }: {
     tasks: ProjectTask[]
     projectStartDate: string | null

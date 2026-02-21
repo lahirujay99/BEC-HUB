@@ -244,7 +244,7 @@ interface Transaction {
     profiles?: { full_name: string }
 }
 
-export function InventoryHistoryDialog({ inventoryId, itemName, projectId: _projectId }: HistoryProps) {
+export function InventoryHistoryDialog({ inventoryId, itemName }: HistoryProps) {
     const [open, setOpen] = useState(false)
     const [transactions, setTransactions] = useState<Transaction[]>([])
     const [loading, setLoading] = useState(false)
