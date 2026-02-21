@@ -134,128 +134,130 @@ export function InventoryTable({ data, projectId, categories }: Props) {
             </div>
 
             {/* Table */}
-            <div className="rounded-md border bg-white shadow-sm">
-                <Table>
-                    <TableHeader>
-                        <TableRow className="bg-slate-50">
-                            <TableHead className="w-[50px]">Status</TableHead>
-                            <TableHead className="w-[100px]">Item Code</TableHead>
-                            <TableHead>Item Name</TableHead>
-                            <TableHead className="text-right">Qty</TableHead>
-                            <TableHead>Unit</TableHead>
-                            <TableHead className="text-right">Unit Rate</TableHead>
-                            <TableHead className="text-right">Est. Value</TableHead>
-                            <TableHead className="text-right">Actions</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {hasCategories ? (
-                            <>
-                                {/* Grouped by Category */}
-                                {rootCategories.map(root => {
-                                    const childCats = getChildren(root.id)
-                                    const directItems = getItemsForCategory(root.id)
-                                    const totalUnder = countItemsUnder(root.id)
-                                    const isCollapsed = collapsedGroups.has(root.id)
+            <div className="rounded-md border bg-white shadow-sm overflow-hidden flex flex-col">
+                <div className="max-h-[65vh] overflow-auto relative styled-scrollbar bg-white">
+                    <table className="w-full caption-bottom text-sm">
+                        <TableHeader className="sticky top-0 z-20 bg-slate-50 shadow-sm border-b">
+                            <TableRow className="bg-slate-50 hover:bg-slate-50">
+                                <TableHead className="w-[50px] bg-slate-50">Status</TableHead>
+                                <TableHead className="w-[100px] bg-slate-50">Item Code</TableHead>
+                                <TableHead className="bg-slate-50">Item Name</TableHead>
+                                <TableHead className="text-right bg-slate-50">Qty</TableHead>
+                                <TableHead className="bg-slate-50">Unit</TableHead>
+                                <TableHead className="text-right bg-slate-50">Unit Rate</TableHead>
+                                <TableHead className="text-right bg-slate-50">Est. Value</TableHead>
+                                <TableHead className="text-right bg-slate-50">Actions</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {hasCategories ? (
+                                <>
+                                    {/* Grouped by Category */}
+                                    {rootCategories.map(root => {
+                                        const childCats = getChildren(root.id)
+                                        const directItems = getItemsForCategory(root.id)
+                                        const totalUnder = countItemsUnder(root.id)
+                                        const isCollapsed = collapsedGroups.has(root.id)
 
-                                    if (totalUnder === 0 && search) return null
+                                        if (totalUnder === 0 && search) return null
 
-                                    return (
-                                        <GroupBlock key={root.id}>
-                                            {/* Root Category Header */}
-                                            <TableRow
-                                                className="bg-amber-50/60 hover:bg-amber-50 cursor-pointer border-t-2 border-amber-200"
-                                                onClick={() => toggleGroup(root.id)}
-                                            >
+                                        return (
+                                            <GroupBlock key={root.id}>
+                                                {/* Root Category Header */}
+                                                <TableRow
+                                                    className="bg-amber-50/60 hover:bg-amber-50 cursor-pointer border-t-2 border-amber-200"
+                                                    onClick={() => toggleGroup(root.id)}
+                                                >
+                                                    <TableCell colSpan={8}>
+                                                        <div className="flex items-center gap-2">
+                                                            {isCollapsed ? <ChevronRight className="h-4 w-4 text-amber-600" /> : <ChevronDown className="h-4 w-4 text-amber-600" />}
+                                                            <Folder className="h-4 w-4 text-amber-500" />
+                                                            <span className="font-bold text-slate-800">{root.name}</span>
+                                                            <Badge variant="outline" className="text-xs bg-amber-100 text-amber-700 border-amber-200">
+                                                                {totalUnder} items
+                                                            </Badge>
+                                                        </div>
+                                                    </TableCell>
+                                                </TableRow>
+
+                                                {!isCollapsed && (
+                                                    <>
+                                                        {/* Direct items under root */}
+                                                        {directItems.map(item => (
+                                                            <ItemRow key={item.id} item={item} projectId={projectId} formatLKR={formatLKR} />
+                                                        ))}
+
+                                                        {/* Sub-categories */}
+                                                        {childCats.map(child => {
+                                                            const childItems = getItemsForCategory(child.id)
+                                                            if (childItems.length === 0 && search) return null
+                                                            const isChildCollapsed = collapsedGroups.has(child.id)
+
+                                                            return (
+                                                                <GroupBlock key={child.id}>
+                                                                    <TableRow
+                                                                        className="bg-slate-50/80 hover:bg-slate-100 cursor-pointer"
+                                                                        onClick={() => toggleGroup(child.id)}
+                                                                    >
+                                                                        <TableCell colSpan={8}>
+                                                                            <div className="flex items-center gap-2 pl-6">
+                                                                                {isChildCollapsed ? <ChevronRight className="h-3 w-3 text-slate-400" /> : <ChevronDown className="h-3 w-3 text-slate-400" />}
+                                                                                <FolderOpen className="h-3.5 w-3.5 text-slate-400" />
+                                                                                <span className="font-semibold text-sm text-slate-600">{child.name}</span>
+                                                                                <span className="text-xs text-slate-400">({childItems.length})</span>
+                                                                            </div>
+                                                                        </TableCell>
+                                                                    </TableRow>
+                                                                    {!isChildCollapsed && childItems.map(item => (
+                                                                        <ItemRow key={item.id} item={item} projectId={projectId} formatLKR={formatLKR} indent />
+                                                                    ))}
+                                                                </GroupBlock>
+                                                            )
+                                                        })}
+                                                    </>
+                                                )}
+                                            </GroupBlock>
+                                        )
+                                    })}
+
+                                    {/* Uncategorized */}
+                                    {uncategorizedItems.length > 0 && (
+                                        <GroupBlock>
+                                            <TableRow className="bg-slate-100/60 border-t-2 border-slate-200">
                                                 <TableCell colSpan={8}>
                                                     <div className="flex items-center gap-2">
-                                                        {isCollapsed ? <ChevronRight className="h-4 w-4 text-amber-600" /> : <ChevronDown className="h-4 w-4 text-amber-600" />}
-                                                        <Folder className="h-4 w-4 text-amber-500" />
-                                                        <span className="font-bold text-slate-800">{root.name}</span>
-                                                        <Badge variant="outline" className="text-xs bg-amber-100 text-amber-700 border-amber-200">
-                                                            {totalUnder} items
-                                                        </Badge>
+                                                        <Package className="h-4 w-4 text-slate-400" />
+                                                        <span className="font-semibold text-slate-500">Uncategorized</span>
+                                                        <span className="text-xs text-slate-400">({uncategorizedItems.length})</span>
                                                     </div>
                                                 </TableCell>
                                             </TableRow>
-
-                                            {!isCollapsed && (
-                                                <>
-                                                    {/* Direct items under root */}
-                                                    {directItems.map(item => (
-                                                        <ItemRow key={item.id} item={item} projectId={projectId} formatLKR={formatLKR} />
-                                                    ))}
-
-                                                    {/* Sub-categories */}
-                                                    {childCats.map(child => {
-                                                        const childItems = getItemsForCategory(child.id)
-                                                        if (childItems.length === 0 && search) return null
-                                                        const isChildCollapsed = collapsedGroups.has(child.id)
-
-                                                        return (
-                                                            <GroupBlock key={child.id}>
-                                                                <TableRow
-                                                                    className="bg-slate-50/80 hover:bg-slate-100 cursor-pointer"
-                                                                    onClick={() => toggleGroup(child.id)}
-                                                                >
-                                                                    <TableCell colSpan={8}>
-                                                                        <div className="flex items-center gap-2 pl-6">
-                                                                            {isChildCollapsed ? <ChevronRight className="h-3 w-3 text-slate-400" /> : <ChevronDown className="h-3 w-3 text-slate-400" />}
-                                                                            <FolderOpen className="h-3.5 w-3.5 text-slate-400" />
-                                                                            <span className="font-semibold text-sm text-slate-600">{child.name}</span>
-                                                                            <span className="text-xs text-slate-400">({childItems.length})</span>
-                                                                        </div>
-                                                                    </TableCell>
-                                                                </TableRow>
-                                                                {!isChildCollapsed && childItems.map(item => (
-                                                                    <ItemRow key={item.id} item={item} projectId={projectId} formatLKR={formatLKR} indent />
-                                                                ))}
-                                                            </GroupBlock>
-                                                        )
-                                                    })}
-                                                </>
-                                            )}
+                                            {uncategorizedItems.map(item => (
+                                                <ItemRow key={item.id} item={item} projectId={projectId} formatLKR={formatLKR} />
+                                            ))}
                                         </GroupBlock>
-                                    )
-                                })}
-
-                                {/* Uncategorized */}
-                                {uncategorizedItems.length > 0 && (
-                                    <GroupBlock>
-                                        <TableRow className="bg-slate-100/60 border-t-2 border-slate-200">
-                                            <TableCell colSpan={8}>
-                                                <div className="flex items-center gap-2">
-                                                    <Package className="h-4 w-4 text-slate-400" />
-                                                    <span className="font-semibold text-slate-500">Uncategorized</span>
-                                                    <span className="text-xs text-slate-400">({uncategorizedItems.length})</span>
-                                                </div>
-                                            </TableCell>
-                                        </TableRow>
-                                        {uncategorizedItems.map(item => (
-                                            <ItemRow key={item.id} item={item} projectId={projectId} formatLKR={formatLKR} />
-                                        ))}
-                                    </GroupBlock>
-                                )}
-                            </>
-                        ) : (
-                            /* No categories — flat list */
-                            filteredData.length > 0 ? (
-                                filteredData.map(item => (
-                                    <ItemRow key={item.id} item={item} projectId={projectId} formatLKR={formatLKR} />
-                                ))
+                                    )}
+                                </>
                             ) : (
-                                <TableRow>
-                                    <TableCell colSpan={8} className="h-32 text-center text-slate-500">
-                                        <div className="flex flex-col items-center gap-3">
-                                            <Package className="h-8 w-8 text-slate-300" />
-                                            <p>No inventory items found.</p>
-                                        </div>
-                                    </TableCell>
-                                </TableRow>
-                            )
-                        )}
-                    </TableBody>
-                </Table>
+                                /* No categories — flat list */
+                                filteredData.length > 0 ? (
+                                    filteredData.map(item => (
+                                        <ItemRow key={item.id} item={item} projectId={projectId} formatLKR={formatLKR} />
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={8} className="h-32 text-center text-slate-500">
+                                            <div className="flex flex-col items-center gap-3">
+                                                <Package className="h-8 w-8 text-slate-300" />
+                                                <p>No inventory items found.</p>
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                )
+                            )}
+                        </TableBody>
+                    </table>
+                </div>
             </div>
 
             {/* Footer Summary */}
