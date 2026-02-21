@@ -11,6 +11,7 @@ import {
   Package,
   ScrollText,
   GanttChart,
+  Settings,
 } from "lucide-react"
 
 export function ProjectNav({ projectId }: { projectId: string }) {
@@ -28,6 +29,7 @@ export function ProjectNav({ projectId }: { projectId: string }) {
     { name: "Project Inventory", href: `${baseUrl}/inventory`, icon: Package },
     { name: "Contract Data", href: `${baseUrl}/contract`, icon: ScrollText },
     { name: "Programme", href: `${baseUrl}/programme`, icon: GanttChart },
+    { name: "Settings", href: `${baseUrl}/settings`, icon: Settings },
   ]
 
   const checkOverflow = useCallback(() => {

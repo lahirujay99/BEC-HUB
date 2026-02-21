@@ -85,3 +85,81 @@ export async function createProject(formData: FormData): Promise<ActionResponse>
   revalidatePath('/dashboard')
   return { success: true, message: 'Project Contract initialized successfully.' }
 }
+
+export async function updateProjectAction(formData: FormData): Promise<ActionResponse> {
+  const supabase = await createClient()
+
+  const id = formData.get('id') as string
+  if (!id) return { success: false, message: 'Project ID is required' }
+
+  const name = formData.get('name') as string
+  const location = formData.get('location') as string
+  const parent_scheme_name = formData.get('parent_scheme_name') as string || null
+  const client_division = formData.get('client_division') as string || null
+  const contract_value = Number(formData.get('contract_value'))
+  const contingency_rate = Number(formData.get('contingency_rate') || 10)
+
+  const { error } = await supabase
+    .from('projects')
+    .update({
+      name,
+      location,
+      parent_scheme_name,
+      client_division,
+      contract_value,
+      contingency_rate
+    })
+    .eq('id', id)
+
+  if (error) {
+    console.error("Update DB Error:", error)
+    return { success: false, message: 'Failed to update project.' }
+  }
+
+  revalidatePath('/dashboard')
+  revalidatePath(`/dashboard/projects/${id}/settings`)
+  return { success: true, message: 'Project updated successfully.' }
+}
+
+export async function updateProjectStatusAction(formData: FormData): Promise<ActionResponse> {
+  const supabase = await createClient()
+
+  const id = formData.get('id') as string
+  const status = formData.get('status') as string
+
+  if (!id || !status) return { success: false, message: 'Project ID and Status are required' }
+
+  const { error } = await supabase
+    .from('projects')
+    .update({ status })
+    .eq('id', id)
+
+  if (error) {
+    console.error("Status Update Error:", error)
+    return { success: false, message: 'Failed to update project status.' }
+  }
+
+  revalidatePath('/dashboard')
+  revalidatePath(`/dashboard/projects/${id}/settings`)
+  return { success: true, message: 'Project status updated successfully.' }
+}
+
+export async function deleteProjectAction(formData: FormData): Promise<ActionResponse> {
+  const supabase = await createClient()
+
+  const id = formData.get('id') as string
+  if (!id) return { success: false, message: 'Project ID is required' }
+
+  const { error } = await supabase
+    .from('projects')
+    .delete()
+    .eq('id', id)
+
+  if (error) {
+    console.error("Delete Project Error:", error)
+    return { success: false, message: 'Failed to delete project.' }
+  }
+
+  revalidatePath('/dashboard')
+  return { success: true, message: 'Project deleted successfully.' }
+}
