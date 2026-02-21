@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { updateProjectStatusAction } from "@/app/dashboard/actions"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -23,6 +24,7 @@ interface StatusControlsProps {
 }
 
 export function StatusControls({ project }: StatusControlsProps) {
+    const router = useRouter()
     const [isLoading, setIsLoading] = useState(false)
     const [activeStatus, setActiveStatus] = useState(project.status || 'active')
 
@@ -42,6 +44,7 @@ export function StatusControls({ project }: StatusControlsProps) {
             if (result.success) {
                 setActiveStatus(newStatus)
                 toast.success(`Project marked as ${newStatus.replace('_', ' ')}`)
+                router.refresh()
             } else {
                 toast.error(result.message || 'Failed to update status')
             }
@@ -71,8 +74,8 @@ export function StatusControls({ project }: StatusControlsProps) {
                     {/* Active State */}
                     <div
                         className={`relative rounded-xl border-2 p-4 transition-all ${currentStatus === 'active'
-                                ? 'border-indigo-500 bg-indigo-50/50 shadow-sm'
-                                : 'border-slate-100 bg-white hover:border-indigo-200 cursor-pointer'
+                            ? 'border-indigo-500 bg-indigo-50/50 shadow-sm'
+                            : 'border-slate-100 bg-white hover:border-indigo-200 cursor-pointer'
                             }`}
                         onClick={() => currentStatus !== 'active' && handleStatusChange('active')}
                     >
@@ -95,17 +98,17 @@ export function StatusControls({ project }: StatusControlsProps) {
                     <AlertDialog>
                         <AlertDialogTrigger asChild>
                             <div
-                                className={`relative rounded-xl border-2 p-4 transition-all ${currentStatus === 'on_hold'
-                                        ? 'border-amber-500 bg-amber-50/50 shadow-sm'
-                                        : 'border-slate-100 bg-white hover:border-amber-200 cursor-pointer'
+                                className={`relative rounded-xl border-2 p-4 transition-all ${currentStatus === 'suspended'
+                                    ? 'border-amber-500 bg-amber-50/50 shadow-sm'
+                                    : 'border-slate-100 bg-white hover:border-amber-200 cursor-pointer'
                                     }`}
                             >
-                                {currentStatus === 'on_hold' && (
+                                {currentStatus === 'suspended' && (
                                     <div className="absolute top-3 right-3 text-amber-600">
                                         <CheckCircle2 className="h-5 w-5" />
                                     </div>
                                 )}
-                                <h4 className={`font-semibold ${currentStatus === 'on_hold' ? 'text-amber-900' : 'text-slate-700'}`}>On Hold</h4>
+                                <h4 className={`font-semibold ${currentStatus === 'suspended' ? 'text-amber-900' : 'text-slate-700'}`}>On Hold</h4>
                                 <p className="text-xs text-slate-500 mt-1 pr-6">Temporarily suspend project activities and notifications.</p>
                             </div>
                         </AlertDialogTrigger>
@@ -122,7 +125,7 @@ export function StatusControls({ project }: StatusControlsProps) {
                             <AlertDialogFooter>
                                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                                 <AlertDialogAction
-                                    onClick={() => handleStatusChange('on_hold')}
+                                    onClick={() => handleStatusChange('suspended')}
                                     className="bg-amber-500 hover:bg-amber-600"
                                 >
                                     Confirm On Hold
@@ -136,8 +139,8 @@ export function StatusControls({ project }: StatusControlsProps) {
                         <AlertDialogTrigger asChild>
                             <div
                                 className={`relative rounded-xl border-2 p-4 transition-all ${currentStatus === 'completed'
-                                        ? 'border-emerald-500 bg-emerald-50/50 shadow-sm'
-                                        : 'border-slate-100 bg-white hover:border-emerald-200 cursor-pointer'
+                                    ? 'border-emerald-500 bg-emerald-50/50 shadow-sm'
+                                    : 'border-slate-100 bg-white hover:border-emerald-200 cursor-pointer'
                                     }`}
                             >
                                 {currentStatus === 'completed' && (

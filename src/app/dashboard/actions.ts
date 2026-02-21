@@ -88,7 +88,13 @@ export async function createProject(formData: FormData): Promise<ActionResponse>
 }
 
 export async function updateProjectAction(formData: FormData): Promise<ActionResponse> {
-  const supabase = await createClient()
+  // 1. Verify user is authorized to update (must be an Editor)
+  try {
+    await requireEditor()
+  } catch (error: unknown) {
+    const err = error as Error
+    return { success: false, message: err.message }
+  }
 
   const id = formData.get('id') as string
   if (!id) return { success: false, message: 'Project ID is required' }
@@ -100,7 +106,12 @@ export async function updateProjectAction(formData: FormData): Promise<ActionRes
   const contract_value = Number(formData.get('contract_value'))
   const contingency_rate = Number(formData.get('contingency_rate') || 10)
 
-  const { error } = await supabase
+  const supabaseAdmin = createSupabaseClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  )
+
+  const { error } = await supabaseAdmin
     .from('projects')
     .update({
       name,
@@ -117,20 +128,34 @@ export async function updateProjectAction(formData: FormData): Promise<ActionRes
     return { success: false, message: 'Failed to update project.' }
   }
 
-  revalidatePath('/dashboard', 'layout')
   revalidatePath(`/dashboard/projects/${id}/settings`)
+  revalidatePath(`/dashboard/projects/${id}`)
+  revalidatePath('/dashboard/projects', 'page')
+  revalidatePath('/dashboard', 'layout')
   return { success: true, message: 'Project updated successfully.' }
 }
 
 export async function updateProjectStatusAction(formData: FormData): Promise<ActionResponse> {
-  const supabase = await createClient()
+  // 1. Verify user is authorized to update (must be an Editor)
+  try {
+    await requireEditor()
+  } catch (error: unknown) {
+    const err = error as Error
+    return { success: false, message: err.message }
+  }
 
   const id = formData.get('id') as string
   const status = formData.get('status') as string
 
   if (!id || !status) return { success: false, message: 'Project ID and Status are required' }
 
-  const { error } = await supabase
+  // 2. Use Admin Client to bypass silent RLS failures on UPDATE
+  const supabaseAdmin = createSupabaseClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  )
+
+  const { error } = await supabaseAdmin
     .from('projects')
     .update({ status })
     .eq('id', id)
@@ -140,8 +165,10 @@ export async function updateProjectStatusAction(formData: FormData): Promise<Act
     return { success: false, message: 'Failed to update project status.' }
   }
 
-  revalidatePath('/dashboard', 'layout')
   revalidatePath(`/dashboard/projects/${id}/settings`)
+  revalidatePath(`/dashboard/projects/${id}`)
+  revalidatePath('/dashboard/projects', 'page')
+  revalidatePath('/dashboard', 'layout')
   return { success: true, message: 'Project status updated successfully.' }
 }
 

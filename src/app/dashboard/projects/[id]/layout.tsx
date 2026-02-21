@@ -42,7 +42,7 @@ const getStatusConfig = (status: string) => {
         pulse: false
       }
     case 'pending':
-    case 'on_hold':
+    case 'suspended':
       return {
         bg: 'bg-amber-500',
         text: 'text-amber-50',
