@@ -157,8 +157,7 @@ export async function deleteProjectAction(formData: FormData): Promise<ActionRes
   const id = formData.get('id') as string
   if (!id) return { success: false, message: 'Project ID is required' }
 
-  // 2. Create an admin client to bypass RLS for deletion
-  //    (RLS often silently blocks deletes if no specific policy is set)
+  // 2. Perform Soft Delete (Updating the deleted_at timestamp)
   const supabaseAdmin = createSupabaseClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!
@@ -166,7 +165,7 @@ export async function deleteProjectAction(formData: FormData): Promise<ActionRes
 
   const { error } = await supabaseAdmin
     .from('projects')
-    .delete()
+    .update({ deleted_at: new Date().toISOString() })
     .eq('id', id)
 
   if (error) {

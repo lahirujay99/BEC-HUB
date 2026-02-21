@@ -71,11 +71,11 @@ export default async function ProjectLayout({
   const supabase = await createClient()
   const { id } = await params
 
-  // Fetch Extended Project Details
   const { data: project } = await supabase
     .from('projects')
     .select('name, contract_no, status, location, contract_value, award_date, duration_days')
     .eq('id', id)
+    .is('deleted_at', null)
     .single()
 
   if (!project) {

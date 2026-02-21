@@ -15,6 +15,7 @@ export default async function ProjectsPage() {
     const { data: projects, error } = await supabase
         .from('projects')
         .select('*')
+        .is('deleted_at', null)
         .order('created_at', { ascending: false })
 
     if (error) {

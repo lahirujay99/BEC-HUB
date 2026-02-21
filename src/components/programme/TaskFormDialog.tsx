@@ -110,7 +110,7 @@ export function TaskFormDialog({
             setError('Start date is required')
             return
         }
-        if (!endDate) {
+        if (!isMilestone && !endDate) {
             setError('End date is required')
             return
         }
