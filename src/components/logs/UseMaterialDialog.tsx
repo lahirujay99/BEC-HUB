@@ -20,11 +20,11 @@ type InventoryItem = {
   unit: string
 }
 
-export function UseMaterialDialog({ 
-  projectId, 
-  logId, 
-  inventory 
-}: { 
+export function UseMaterialDialog({
+  projectId,
+  logId,
+  inventory
+}: {
   projectId: string
   logId: string
   inventory: InventoryItem[]
@@ -56,33 +56,33 @@ export function UseMaterialDialog({
           Add Materials Used
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[400px]">
+      <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
           <DialogTitle>Record Material Usage</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 py-4">
-          
+
           <div className="space-y-2">
             <Label>Select Material</Label>
             <Select name="inventory_id" required>
-               <SelectTrigger>
-                 <SelectValue placeholder="Choose item..." />
-               </SelectTrigger>
-               <SelectContent>
-                 {inventory.map((item) => (
-                   <SelectItem key={item.id} value={item.id} disabled={item.quantity_in_stock <= 0}>
-                     {item.item_name} (Stock: {item.quantity_in_stock} {item.unit})
-                   </SelectItem>
-                 ))}
-               </SelectContent>
+              <SelectTrigger className="w-full [&>span]:truncate [&>span]:max-w-[450px]">
+                <SelectValue placeholder="Choose item..." />
+              </SelectTrigger>
+              <SelectContent>
+                {inventory.map((item) => (
+                  <SelectItem key={item.id} value={item.id} disabled={item.quantity_in_stock <= 0}>
+                    {item.item_name} (Stock: {item.quantity_in_stock} {item.unit})
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </div>
 
           <div className="space-y-2">
-             <Label>Quantity Used</Label>
-             <Input name="quantity_used" type="number" step="0.01" placeholder="0.00" required />
-             <p className="text-[10px] text-slate-500">This amount will be deducted from current stock.</p>
+            <Label>Quantity Used</Label>
+            <Input name="quantity_used" type="number" step="0.01" placeholder="0.00" required />
+            <p className="text-[10px] text-slate-500">This amount will be deducted from current stock.</p>
           </div>
 
           <Button type="submit" disabled={loading} className="w-full bg-slate-800">

@@ -76,7 +76,7 @@ export function NewLogDialog({
           Log Daily Progress
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[520px]">
+      <DialogContent className="sm:max-w-[700px]">
         <DialogHeader>
           <div className="flex items-center justify-between">
             <DialogTitle>Daily Site Report</DialogTitle>

@@ -46,7 +46,7 @@ export function EquipmentDialog({
                     Add Equipment
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[400px]">
+            <DialogContent className="sm:max-w-[500px]">
                 <DialogHeader>
                     <DialogTitle>Record Equipment Usage</DialogTitle>
                 </DialogHeader>

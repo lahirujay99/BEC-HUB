@@ -235,7 +235,7 @@ export function DailyLogsView({ logs, projectId, inventory }: DailyLogsViewProps
 
       {/* DETAILS DIALOG (MODAL) */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="sm:max-w-[650px] max-h-[85vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[800px] max-h-[85vh] overflow-y-auto">
           <DialogHeader className="mb-4">
             <DialogTitle className="flex items-center gap-2 text-xl">
               <CalendarDays className="h-6 w-6 text-indigo-500" />

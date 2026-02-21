@@ -43,7 +43,7 @@ export function EditLogDialog({ projectId, log }: { projectId: string, log: Dail
                     Edit Log
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[520px]">
+            <DialogContent className="sm:max-w-[700px]">
                 <DialogHeader>
                     <DialogTitle>Edit Daily Log</DialogTitle>
                 </DialogHeader>
