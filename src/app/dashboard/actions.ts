@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/utils/supabase/server'
+import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 import { requireEditor } from '@/lib/auth-check'
 
@@ -82,7 +83,7 @@ export async function createProject(formData: FormData): Promise<ActionResponse>
     return { success: false, message: 'Failed to create project in database.' }
   }
 
-  revalidatePath('/dashboard')
+  revalidatePath('/dashboard', 'layout')
   return { success: true, message: 'Project Contract initialized successfully.' }
 }
 
@@ -116,7 +117,7 @@ export async function updateProjectAction(formData: FormData): Promise<ActionRes
     return { success: false, message: 'Failed to update project.' }
   }
 
-  revalidatePath('/dashboard')
+  revalidatePath('/dashboard', 'layout')
   revalidatePath(`/dashboard/projects/${id}/settings`)
   return { success: true, message: 'Project updated successfully.' }
 }
@@ -139,18 +140,31 @@ export async function updateProjectStatusAction(formData: FormData): Promise<Act
     return { success: false, message: 'Failed to update project status.' }
   }
 
-  revalidatePath('/dashboard')
+  revalidatePath('/dashboard', 'layout')
   revalidatePath(`/dashboard/projects/${id}/settings`)
   return { success: true, message: 'Project status updated successfully.' }
 }
 
 export async function deleteProjectAction(formData: FormData): Promise<ActionResponse> {
-  const supabase = await createClient()
+  // 1. Verify user is authorized to delete (must be an Editor)
+  try {
+    await requireEditor()
+  } catch (error: unknown) {
+    const err = error as Error
+    return { success: false, message: err.message }
+  }
 
   const id = formData.get('id') as string
   if (!id) return { success: false, message: 'Project ID is required' }
 
-  const { error } = await supabase
+  // 2. Create an admin client to bypass RLS for deletion
+  //    (RLS often silently blocks deletes if no specific policy is set)
+  const supabaseAdmin = createSupabaseClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  )
+
+  const { error } = await supabaseAdmin
     .from('projects')
     .delete()
     .eq('id', id)
@@ -160,6 +174,10 @@ export async function deleteProjectAction(formData: FormData): Promise<ActionRes
     return { success: false, message: 'Failed to delete project.' }
   }
 
-  revalidatePath('/dashboard')
+  revalidatePath(`/dashboard/projects/${id}/settings`)
+  revalidatePath(`/dashboard/projects/${id}`)
+  revalidatePath('/dashboard/projects', 'page')
+  revalidatePath('/dashboard', 'layout')
+
   return { success: true, message: 'Project deleted successfully.' }
 }

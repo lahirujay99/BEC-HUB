@@ -46,6 +46,7 @@ export function DangerZone({ project }: DangerZoneProps) {
                     description: 'Redirecting to overview...'
                 })
                 router.push('/dashboard')
+                router.refresh()
             } else {
                 toast.error(result.message || 'Failed to delete project')
                 setIsDeleting(false)

@@ -1,6 +1,8 @@
 import { createClient } from "@/utils/supabase/server"
 import { PersonalView } from "@/components/dashboard/PersonalView"
 
+export const dynamic = 'force-dynamic'
+
 // IMPORTS FOR ADMIN VIEW
 import { NewProjectDialog } from "@/components/projects/NewProjectDialog"
 import { StatCard } from "@/components/dashboard/StatCard"
