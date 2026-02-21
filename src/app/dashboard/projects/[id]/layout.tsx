@@ -90,86 +90,89 @@ export default async function ProjectLayout({
     ? addDays(parseISO(project.award_date), project.duration_days)
     : null
 
+  // Generate initials for the project avatar
+  const initials = project.name
+    .split(' ')
+    .filter((w: string) => w.length > 2)
+    .slice(0, 2)
+    .map((w: string) => w[0])
+    .join('')
+    .toUpperCase() || 'P'
+
   return (
     <div className="flex h-full flex-col">
       {/* PROJECT HEADER */}
-      <div className="bg-white border-b">
-        {/* Content */}
-        <div className="pt-6 px-6 pb-0">
+      <div className="bg-gradient-to-b from-slate-50/80 to-white border-b border-slate-200/80 shadow-sm">
+        <div className="pt-5 px-4 md:px-6 lg:px-8 pb-0">
           {/* Breadcrumb */}
           <div className="mb-4 flex items-center text-sm">
             <Link
               href="/dashboard"
-              className="text-slate-500 hover:text-indigo-600 transition-colors flex items-center gap-1"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200 text-xs font-medium"
             >
-              <Building2 className="h-3.5 w-3.5" />
+              <Building2 className="h-3 w-3" />
               Operations
             </Link>
-            <ChevronRight className="mx-2 h-4 w-4 text-slate-300" />
-            <span className="font-medium text-slate-700 truncate max-w-sm">
-              {project.name.length > 50 ? project.name.substring(0, 50) + '...' : project.name}
+            <ChevronRight className="mx-2 h-3.5 w-3.5 text-slate-300" />
+            <span className="font-medium text-slate-700 truncate max-w-sm text-xs">
+              {project.name.length > 50 ? project.name.substring(0, 50) + '…' : project.name}
             </span>
           </div>
 
           {/* Main Header Row */}
-          <div className="mb-5 flex items-start gap-5">
-            {/* Project Icon */}
-            <div className={`
-              hidden sm:flex shrink-0 h-16 w-16 rounded-2xl items-center justify-center
-              bg-gradient-to-br from-indigo-500 to-indigo-600 
-              shadow-lg shadow-indigo-500/25
-              ring-4 ring-white
-            `}>
-              <Building2 className="h-8 w-8 text-white" />
+          <div className="mb-5 flex items-start gap-4">
+            {/* Project Icon — Monogram Avatar */}
+            <div className="hidden sm:flex shrink-0 h-14 w-14 rounded-2xl items-center justify-center bg-gradient-to-br from-indigo-500 via-indigo-600 to-purple-600 shadow-lg shadow-indigo-500/20 ring-2 ring-white">
+              <span className="text-lg font-bold text-white tracking-tight">{initials}</span>
             </div>
 
             {/* Title & Contract */}
             <div className="flex-1 min-w-0">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <h1 className="text-2xl font-bold text-slate-900 leading-tight mb-1.5">
+                  <h1 className="text-xl md:text-2xl font-bold text-slate-900 leading-tight mb-1">
                     {project.name}
                   </h1>
-                  <p className="font-mono text-sm text-slate-500 tracking-tight">
+                  <p className="font-mono text-xs text-slate-400 tracking-tight">
                     {project.contract_no}
                   </p>
                 </div>
 
-                {/* Enhanced Status Badge */}
+                {/* Status Badge */}
                 <div className={`
-                  shrink-0 flex items-center gap-2 px-4 py-2 rounded-full
+                  shrink-0 flex items-center gap-2 px-3.5 py-1.5 rounded-full
                   ${statusConfig.bg} ${statusConfig.text}
-                  shadow-lg ring-4 ${statusConfig.ring}
-                  font-semibold text-sm uppercase tracking-wide
+                  shadow-md ring-2 ${statusConfig.ring}
+                  font-semibold text-xs uppercase tracking-wide
                 `}>
                   {statusConfig.pulse && (
-                    <span className="relative flex h-2.5 w-2.5">
+                    <span className="relative flex h-2 w-2">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-white" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
                     </span>
                   )}
-                  <StatusIcon className="h-4 w-4" />
+                  <StatusIcon className="h-3.5 w-3.5" />
                   {project.status}
                 </div>
               </div>
 
               {/* Key Metrics Strip */}
-              <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+              <div className="mt-3 flex flex-wrap items-center gap-y-2 text-sm">
                 {project.location && (
-                  <div className="flex items-center gap-1.5 text-slate-600">
+                  <div className="flex items-center gap-1.5 text-slate-600 pr-4 mr-4 border-r border-slate-200 last:border-r-0 last:mr-0 last:pr-0">
                     <div className="p-1 rounded-md bg-slate-100">
-                      <MapPin className="h-3.5 w-3.5 text-slate-500" />
+                      <MapPin className="h-3 w-3 text-slate-500" />
                     </div>
-                    <span>{project.location}</span>
+                    <span className="text-xs font-medium">{project.location}</span>
                   </div>
                 )}
 
                 {targetDate && (
-                  <div className="flex items-center gap-1.5 text-slate-600">
+                  <div className="flex items-center gap-1.5 text-slate-600 pr-4 mr-4 border-r border-slate-200 last:border-r-0 last:mr-0 last:pr-0">
                     <div className="p-1 rounded-md bg-amber-50">
-                      <Calendar className="h-3.5 w-3.5 text-amber-600" />
+                      <Calendar className="h-3 w-3 text-amber-600" />
                     </div>
-                    <span>
+                    <span className="text-xs">
                       Target: <span className="font-semibold text-slate-700">
                         {format(targetDate, 'MMM dd, yyyy')}
                       </span>
@@ -180,9 +183,9 @@ export default async function ProjectLayout({
                 {project.contract_value && (
                   <div className="flex items-center gap-1.5 text-slate-600">
                     <div className="p-1 rounded-md bg-emerald-50">
-                      <Banknote className="h-3.5 w-3.5 text-emerald-600" />
+                      <Banknote className="h-3 w-3 text-emerald-600" />
                     </div>
-                    <span>
+                    <span className="text-xs">
                       Value: <span className="font-semibold text-emerald-700">
                         {formatLKR(Number(project.contract_value))}
                       </span>
@@ -199,7 +202,7 @@ export default async function ProjectLayout({
       </div>
 
       {/* Content Area */}
-      <div className="flex-1 bg-slate-50 p-6">
+      <div className="flex-1 bg-slate-50 p-4 md:p-6 lg:p-8">
         {children}
       </div>
     </div>

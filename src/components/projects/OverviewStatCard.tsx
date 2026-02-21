@@ -1,5 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card"
-import { LucideIcon } from "lucide-react"
+import { LucideIcon, TrendingUp, TrendingDown } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 interface OverviewStatCardProps {
@@ -16,45 +16,52 @@ interface OverviewStatCardProps {
 
 const colorMap = {
     indigo: {
-        bg: "bg-indigo-50",
+        bg: "bg-indigo-50/50",
+        border: "border-l-indigo-500",
         icon: "text-indigo-600",
-        iconBg: "bg-indigo-100",
+        iconBg: "bg-indigo-100 ring-indigo-200/50",
         value: "text-indigo-700"
     },
     emerald: {
-        bg: "bg-emerald-50",
+        bg: "bg-emerald-50/50",
+        border: "border-l-emerald-500",
         icon: "text-emerald-600",
-        iconBg: "bg-emerald-100",
+        iconBg: "bg-emerald-100 ring-emerald-200/50",
         value: "text-emerald-700"
     },
     amber: {
-        bg: "bg-amber-50",
+        bg: "bg-amber-50/50",
+        border: "border-l-amber-500",
         icon: "text-amber-600",
-        iconBg: "bg-amber-100",
+        iconBg: "bg-amber-100 ring-amber-200/50",
         value: "text-amber-700"
     },
     rose: {
-        bg: "bg-rose-50",
+        bg: "bg-rose-50/50",
+        border: "border-l-rose-500",
         icon: "text-rose-600",
-        iconBg: "bg-rose-100",
+        iconBg: "bg-rose-100 ring-rose-200/50",
         value: "text-rose-700"
     },
     cyan: {
-        bg: "bg-cyan-50",
+        bg: "bg-cyan-50/50",
+        border: "border-l-cyan-500",
         icon: "text-cyan-600",
-        iconBg: "bg-cyan-100",
+        iconBg: "bg-cyan-100 ring-cyan-200/50",
         value: "text-cyan-700"
     },
     purple: {
-        bg: "bg-purple-50",
+        bg: "bg-purple-50/50",
+        border: "border-l-purple-500",
         icon: "text-purple-600",
-        iconBg: "bg-purple-100",
+        iconBg: "bg-purple-100 ring-purple-200/50",
         value: "text-purple-700"
     },
     slate: {
-        bg: "bg-slate-50",
+        bg: "bg-slate-50/50",
+        border: "border-l-slate-500",
         icon: "text-slate-600",
-        iconBg: "bg-slate-100",
+        iconBg: "bg-slate-100 ring-slate-200/50",
         value: "text-slate-700"
     }
 }
@@ -70,7 +77,13 @@ export function OverviewStatCard({
     const colors = colorMap[color]
 
     return (
-        <Card className={cn("relative overflow-hidden transition-all duration-300 hover:shadow-md", colors.bg)}>
+        <Card className={cn(
+            "relative overflow-hidden transition-all duration-300",
+            "hover:shadow-lg hover:-translate-y-0.5",
+            "border-l-4",
+            colors.bg,
+            colors.border
+        )}>
             <CardContent className="p-5">
                 <div className="flex items-start justify-between">
                     <div className="flex-1">
@@ -84,15 +97,20 @@ export function OverviewStatCard({
                             <p className="text-xs text-slate-500 mt-1">{subtitle}</p>
                         )}
                         {trend && (
-                            <p className={cn(
-                                "text-xs mt-2 font-medium",
+                            <div className={cn(
+                                "flex items-center gap-1 mt-2 text-xs font-medium",
                                 trend.isPositive ? "text-emerald-600" : "text-slate-500"
                             )}>
+                                {trend.isPositive ? (
+                                    <TrendingUp className="h-3 w-3" />
+                                ) : (
+                                    <TrendingDown className="h-3 w-3" />
+                                )}
                                 {trend.value}
-                            </p>
+                            </div>
                         )}
                     </div>
-                    <div className={cn("rounded-xl p-3", colors.iconBg)}>
+                    <div className={cn("rounded-xl p-3.5 ring-1", colors.iconBg)}>
                         <Icon className={cn("h-5 w-5", colors.icon)} />
                     </div>
                 </div>

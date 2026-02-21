@@ -10,7 +10,9 @@ import {
   ClipboardList,
   FileText,
   Package,
-  TrendingUp
+  TrendingUp,
+  Receipt,
+  ListTodo
 } from "lucide-react"
 import { differenceInDays, parseISO } from "date-fns"
 
@@ -27,12 +29,16 @@ export default async function ProjectOverviewPage({
     { data: project },
     { data: inventory },
     { data: logs },
-    { data: docs }
+    { data: docs },
+    { data: tasks },
+    { data: bills }
   ] = await Promise.all([
     supabase.from('projects').select('*').eq('id', id).single(),
     supabase.from('inventory').select('*').eq('project_id', id),
     supabase.from('daily_logs').select('*').eq('project_id', id).order('date', { ascending: false }),
-    supabase.from('project_docs').select('*').eq('project_id', id).order('created_at', { ascending: false })
+    supabase.from('project_docs').select('*').eq('project_id', id).order('created_at', { ascending: false }),
+    supabase.from('project_tasks').select('*').eq('project_id', id),
+    supabase.from('bill_requests').select('*').eq('project_id', id)
   ])
 
   // Calculate timeline stats
@@ -55,6 +61,19 @@ export default async function ProjectOverviewPage({
     return logDate >= weekAgo
   }).length || 0
 
+  // Calculate task stats
+  const totalTasks = tasks?.length || 0
+  const completedTasks = tasks?.filter(t => t.progress === 100).length || 0
+  const avgTaskProgress = totalTasks > 0
+    ? Math.round(tasks!.reduce((sum, t) => sum + (t.progress || 0), 0) / totalTasks)
+    : 0
+
+  // Calculate bill stats
+  const totalBills = bills?.length || 0
+  const paidBills = bills?.filter(b => b.status === 'paid').length || 0
+  const totalBillAmount = bills?.reduce((sum, b) => sum + Number(b.total_amount || 0), 0) || 0
+  const certifiedAmount = bills?.reduce((sum, b) => sum + Number(b.certified_amount || 0), 0) || 0
+
   // Build activity timeline
   const activities = [
     ...(logs?.slice(0, 3).map(log => ({
@@ -72,6 +91,13 @@ export default async function ProjectOverviewPage({
       date: doc.created_at,
     })) || [])
   ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 5)
+
+  // Format currency helper
+  const formatShortLKR = (amount: number) => {
+    if (amount >= 1000000) return `Rs.${(amount / 1000000).toFixed(1)}M`
+    if (amount >= 1000) return `Rs.${(amount / 1000).toFixed(0)}K`
+    return `Rs.${amount.toLocaleString()}`
+  }
 
   return (
     <div className="space-y-6">
@@ -118,44 +144,76 @@ export default async function ProjectOverviewPage({
         <div className="lg:col-span-2 space-y-6">
 
           {/* Progress Section */}
-          <Card>
-            <CardHeader className="pb-2">
+          <Card className="overflow-hidden">
+            <CardHeader className="pb-2 bg-gradient-to-r from-slate-50 to-indigo-50/30">
               <CardTitle className="text-lg font-semibold text-slate-700 flex items-center gap-2">
                 <TrendingUp className="h-5 w-5 text-indigo-500" />
                 Project Progress
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="flex flex-wrap items-center justify-around gap-6 py-4">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6 py-4">
                 {/* Timeline Progress */}
                 <div className="flex flex-col items-center">
                   <ProjectProgressRing
                     value={daysElapsed}
                     max={totalDays}
-                    size={130}
-                    strokeWidth={12}
+                    size={110}
+                    strokeWidth={10}
                     label={`${Math.round((daysElapsed / totalDays) * 100)}%`}
                     sublabel="Timeline"
                     color="indigo"
                   />
-                  <p className="text-sm text-slate-600 mt-3 font-medium">
+                  <p className="text-xs text-slate-500 mt-2 font-medium text-center">
                     Day {daysElapsed} of {totalDays}
                   </p>
                 </div>
 
-                {/* Documents Progress */}
+                {/* Task Progress */}
+                <div className="flex flex-col items-center">
+                  <ProjectProgressRing
+                    value={avgTaskProgress}
+                    max={100}
+                    size={110}
+                    strokeWidth={10}
+                    label={`${avgTaskProgress}%`}
+                    sublabel="Tasks"
+                    color="emerald"
+                  />
+                  <p className="text-xs text-slate-500 mt-2 font-medium text-center">
+                    {completedTasks} of {totalTasks} done
+                  </p>
+                </div>
+
+                {/* Documents */}
                 <div className="flex flex-col items-center">
                   <ProjectProgressRing
                     value={docs?.length || 0}
                     max={Math.max(docs?.length || 1, 10)}
-                    size={130}
-                    strokeWidth={12}
+                    size={110}
+                    strokeWidth={10}
                     label={`${docs?.length || 0}`}
                     sublabel="Documents"
                     color="purple"
                   />
-                  <p className="text-sm text-slate-600 mt-3 font-medium">
+                  <p className="text-xs text-slate-500 mt-2 font-medium text-center">
                     Files uploaded
+                  </p>
+                </div>
+
+                {/* Bill Progress */}
+                <div className="flex flex-col items-center">
+                  <ProjectProgressRing
+                    value={certifiedAmount}
+                    max={Math.max(totalBillAmount, 1)}
+                    size={110}
+                    strokeWidth={10}
+                    label={totalBills > 0 ? `${totalBills}` : '0'}
+                    sublabel="Bills"
+                    color="cyan"
+                  />
+                  <p className="text-xs text-slate-500 mt-2 font-medium text-center">
+                    {totalBills > 0 ? formatShortLKR(certifiedAmount) : 'No bills yet'}
                   </p>
                 </div>
               </div>

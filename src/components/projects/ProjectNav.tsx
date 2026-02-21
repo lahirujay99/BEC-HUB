@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useRef, useState, useEffect, useCallback } from "react"
 import { cn } from "@/lib/utils"
 import {
   LayoutDashboard,
@@ -10,13 +11,14 @@ import {
   Package,
   ScrollText,
   GanttChart,
-  Settings
 } from "lucide-react"
 
 export function ProjectNav({ projectId }: { projectId: string }) {
   const pathname = usePathname()
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [showLeftFade, setShowLeftFade] = useState(false)
+  const [showRightFade, setShowRightFade] = useState(false)
 
-  // Base path for this project
   const baseUrl = `/dashboard/projects/${projectId}`
 
   const tabs = [
@@ -26,37 +28,70 @@ export function ProjectNav({ projectId }: { projectId: string }) {
     { name: "Project Inventory", href: `${baseUrl}/inventory`, icon: Package },
     { name: "Contract Data", href: `${baseUrl}/contract`, icon: ScrollText },
     { name: "Programme", href: `${baseUrl}/programme`, icon: GanttChart },
-    { name: "Settings", href: `${baseUrl}/settings`, icon: Settings },
   ]
 
+  const checkOverflow = useCallback(() => {
+    const el = scrollRef.current
+    if (!el) return
+    setShowLeftFade(el.scrollLeft > 4)
+    setShowRightFade(el.scrollLeft + el.clientWidth < el.scrollWidth - 4)
+  }, [])
+
+  useEffect(() => {
+    checkOverflow()
+    const el = scrollRef.current
+    if (!el) return
+    el.addEventListener('scroll', checkOverflow)
+    window.addEventListener('resize', checkOverflow)
+    return () => {
+      el.removeEventListener('scroll', checkOverflow)
+      window.removeEventListener('resize', checkOverflow)
+    }
+  }, [checkOverflow])
+
   return (
-    <div className="flex items-center gap-1 -mb-px overflow-x-auto scrollbar-hide">
-      {tabs.map((tab) => {
-        const isActive = tab.href === baseUrl
-          ? pathname === baseUrl
-          : pathname?.startsWith(tab.href)
+    <div className="relative">
+      {/* Left fade indicator */}
+      {showLeftFade && (
+        <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-white to-transparent z-10 pointer-events-none" />
+      )}
 
-        const Icon = tab.icon
+      <div
+        ref={scrollRef}
+        className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide py-1"
+      >
+        {tabs.map((tab) => {
+          const isActive = tab.href === baseUrl
+            ? pathname === baseUrl
+            : pathname?.startsWith(tab.href)
 
-        return (
-          <Link
-            key={tab.name}
-            href={tab.href}
-            className={cn(
-              "flex items-center gap-2 px-4 py-3 text-sm font-medium transition-all duration-200 border-b-2 whitespace-nowrap",
-              isActive
-                ? "border-indigo-600 text-indigo-600 bg-indigo-50/50"
-                : "border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50 hover:border-slate-200"
-            )}
-          >
-            <Icon className={cn(
-              "h-4 w-4 transition-colors",
-              isActive ? "text-indigo-500" : "text-slate-400"
-            )} />
-            {tab.name}
-          </Link>
-        )
-      })}
+          const Icon = tab.icon
+
+          return (
+            <Link
+              key={tab.name}
+              href={tab.href}
+              className={cn(
+                "flex items-center gap-2 px-4 py-2 text-sm font-medium transition-all duration-200 rounded-full whitespace-nowrap",
+                isActive
+                  ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/25"
+                  : "text-slate-500 hover:text-slate-800 hover:bg-slate-100"
+              )}
+            >
+              <Icon className={cn(
+                "h-4 w-4 transition-colors",
+                isActive ? "text-white" : "text-slate-400"
+              )} />
+              {tab.name}
+            </Link>
+          )
+        })}
+      </div>
+
+      {/* Right fade indicator */}
+      {showRightFade && (
+        <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent z-10 pointer-events-none" />
+      )}
     </div>
   )
 }

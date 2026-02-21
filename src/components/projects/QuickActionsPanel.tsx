@@ -7,7 +7,8 @@ import {
     PlusCircle,
     Upload,
     Package,
-    ClipboardList
+    ClipboardList,
+    ListTodo
 } from "lucide-react"
 
 interface QuickActionsPanelProps {
@@ -20,34 +21,41 @@ const actions = [
         description: "Record today's progress",
         icon: ClipboardList,
         href: (id: string) => `/dashboard/projects/${id}/logs`,
-        color: "bg-indigo-50 text-indigo-600 hover:bg-indigo-100"
+        color: "bg-indigo-50 text-indigo-600 hover:bg-indigo-100 hover:shadow-sm"
     },
     {
         name: "Upload Evidence",
         description: "Add photos & documents",
         icon: Upload,
         href: (id: string) => `/dashboard/projects/${id}/evidence`,
-        color: "bg-emerald-50 text-emerald-600 hover:bg-emerald-100"
+        color: "bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:shadow-sm"
     },
     {
         name: "Add Inventory",
         description: "Receive materials",
         icon: Package,
         href: (id: string) => `/dashboard/projects/${id}/inventory`,
-        color: "bg-amber-50 text-amber-600 hover:bg-amber-100"
+        color: "bg-amber-50 text-amber-600 hover:bg-amber-100 hover:shadow-sm"
+    },
+    {
+        name: "Add Task",
+        description: "Plan programme tasks",
+        icon: ListTodo,
+        href: (id: string) => `/dashboard/projects/${id}/programme`,
+        color: "bg-purple-50 text-purple-600 hover:bg-purple-100 hover:shadow-sm"
     }
 ]
 
 export function QuickActionsPanel({ projectId }: QuickActionsPanelProps) {
     return (
-        <Card className="border-dashed border-2 border-slate-200 bg-slate-50/50">
-            <CardHeader className="pb-3">
+        <Card className="overflow-hidden">
+            <CardHeader className="pb-3 bg-gradient-to-r from-slate-50 to-indigo-50/30">
                 <CardTitle className="text-sm font-semibold text-slate-700 flex items-center gap-2">
                     <PlusCircle className="h-4 w-4 text-indigo-500" />
                     Quick Actions
                 </CardTitle>
             </CardHeader>
-            <CardContent className="pt-0">
+            <CardContent className="pt-3">
                 <div className="grid grid-cols-2 gap-3">
                     {actions.map((action) => (
                         <Link key={action.name} href={action.href(projectId)}>
@@ -57,7 +65,7 @@ export function QuickActionsPanel({ projectId }: QuickActionsPanelProps) {
                             >
                                 <action.icon className="h-5 w-5 mb-1" />
                                 <span className="font-semibold text-sm">{action.name}</span>
-                                <span className="text-xs opacity-70 font-normal">{action.description}</span>
+                                <span className="text-xs opacity-75 font-normal">{action.description}</span>
                             </Button>
                         </Link>
                     ))}

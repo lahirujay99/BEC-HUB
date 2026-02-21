@@ -48,8 +48,8 @@ const typeConfig = {
 export function RecentActivityCard({ activities }: RecentActivityCardProps) {
     if (!activities || activities.length === 0) {
         return (
-            <Card>
-                <CardHeader className="pb-3">
+            <Card className="overflow-hidden">
+                <CardHeader className="pb-3 bg-gradient-to-r from-slate-50 to-slate-100/50">
                     <CardTitle className="text-sm font-semibold text-slate-700 flex items-center gap-2">
                         <Clock className="h-4 w-4 text-slate-400" />
                         Recent Activity
@@ -69,14 +69,14 @@ export function RecentActivityCard({ activities }: RecentActivityCardProps) {
     }
 
     return (
-        <Card>
-            <CardHeader className="pb-3">
+        <Card className="overflow-hidden">
+            <CardHeader className="pb-3 bg-gradient-to-r from-slate-50 to-indigo-50/30">
                 <CardTitle className="text-sm font-semibold text-slate-700 flex items-center gap-2">
                     <Clock className="h-4 w-4 text-indigo-500" />
                     Recent Activity
                 </CardTitle>
             </CardHeader>
-            <CardContent className="pt-0">
+            <CardContent className="pt-4">
                 <div className="space-y-4">
                     {activities.slice(0, 5).map((activity, index) => {
                         const config = typeConfig[activity.type]
@@ -86,11 +86,11 @@ export function RecentActivityCard({ activities }: RecentActivityCardProps) {
                             <div key={activity.id} className="flex gap-3">
                                 {/* Timeline line */}
                                 <div className="flex flex-col items-center">
-                                    <div className={`rounded-full p-2 ${config.color}`}>
+                                    <div className={`rounded-full p-2 ${config.color} ring-2 ring-white shadow-sm`}>
                                         <Icon className="h-3.5 w-3.5" />
                                     </div>
                                     {index < activities.length - 1 && (
-                                        <div className="w-0.5 flex-1 bg-slate-200 mt-2" />
+                                        <div className="w-px flex-1 bg-slate-200 mt-2 border-l border-dashed border-slate-300" />
                                     )}
                                 </div>
 
