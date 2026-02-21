@@ -39,9 +39,10 @@ interface Props {
     data: InventoryItem[]
     projectId: string
     categories: Category[]
+    isReadOnly?: boolean
 }
 
-export function InventoryTable({ data, projectId, categories }: Props) {
+export function InventoryTable({ data, projectId, categories, isReadOnly = false }: Props) {
     const [search, setSearch] = useState("")
     const [filter, setFilter] = useState<'ALL' | 'LOW'>('ALL')
     // Initialize with all category IDs so it's collapsed by default
@@ -120,17 +121,23 @@ export function InventoryTable({ data, projectId, categories }: Props) {
                             {allCollapsed ? 'Expand All' : 'Collapse All'}
                         </Button>
                     )}
-                    <CategoryManager projectId={projectId} categories={categories} />
-                    <ReturnToStoreDialog projectId={projectId} inventory={data.map(i => ({ id: i.id, item_name: i.item_name, quantity_in_stock: i.quantity_in_stock, unit: i.unit }))} />
+                    {!isReadOnly && (
+                        <>
+                            <CategoryManager projectId={projectId} categories={categories} />
+                            <ReturnToStoreDialog projectId={projectId} inventory={data.map(i => ({ id: i.id, item_name: i.item_name, quantity_in_stock: i.quantity_in_stock, unit: i.unit }))} />
+                        </>
+                    )}
                     <Button variant="outline" size="sm" asChild>
                         <Link href={`/dashboard/projects/${projectId}/inventory/mins`}><FileText className="mr-2 h-4 w-4" /> MIN History</Link>
                     </Button>
                     <Button variant="outline" size="sm" asChild>
                         <Link href={`/dashboard/projects/${projectId}/inventory/reports`}><BarChart3 className="mr-2 h-4 w-4" /> Reports</Link>
                     </Button>
-                    <Button asChild size="sm">
-                        <Link href={`/dashboard/projects/${projectId}/inventory/receive`}><ClipboardList className="mr-2 h-4 w-4" /> New GRN</Link>
-                    </Button>
+                    {!isReadOnly && (
+                        <Button asChild size="sm">
+                            <Link href={`/dashboard/projects/${projectId}/inventory/receive`}><ClipboardList className="mr-2 h-4 w-4" /> New GRN</Link>
+                        </Button>
+                    )}
                 </div>
             </div>
 
@@ -185,7 +192,7 @@ export function InventoryTable({ data, projectId, categories }: Props) {
                                                     <>
                                                         {/* Direct items under root */}
                                                         {directItems.map(item => (
-                                                            <ItemRow key={item.id} item={item} projectId={projectId} formatLKR={formatLKR} />
+                                                            <ItemRow key={item.id} item={item} projectId={projectId} formatLKR={formatLKR} isReadOnly={isReadOnly} />
                                                         ))}
 
                                                         {/* Sub-categories */}
@@ -210,7 +217,7 @@ export function InventoryTable({ data, projectId, categories }: Props) {
                                                                         </TableCell>
                                                                     </TableRow>
                                                                     {!isChildCollapsed && childItems.map(item => (
-                                                                        <ItemRow key={item.id} item={item} projectId={projectId} formatLKR={formatLKR} indent />
+                                                                        <ItemRow key={item.id} item={item} projectId={projectId} formatLKR={formatLKR} indent isReadOnly={isReadOnly} />
                                                                     ))}
                                                                 </GroupBlock>
                                                             )
@@ -234,7 +241,7 @@ export function InventoryTable({ data, projectId, categories }: Props) {
                                                 </TableCell>
                                             </TableRow>
                                             {uncategorizedItems.map(item => (
-                                                <ItemRow key={item.id} item={item} projectId={projectId} formatLKR={formatLKR} />
+                                                <ItemRow key={item.id} item={item} projectId={projectId} formatLKR={formatLKR} isReadOnly={isReadOnly} />
                                             ))}
                                         </GroupBlock>
                                     )}
@@ -243,7 +250,7 @@ export function InventoryTable({ data, projectId, categories }: Props) {
                                 /* No categories — flat list */
                                 filteredData.length > 0 ? (
                                     filteredData.map(item => (
-                                        <ItemRow key={item.id} item={item} projectId={projectId} formatLKR={formatLKR} />
+                                        <ItemRow key={item.id} item={item} projectId={projectId} formatLKR={formatLKR} isReadOnly={isReadOnly} />
                                     ))
                                 ) : (
                                     <TableRow>
@@ -272,11 +279,12 @@ export function InventoryTable({ data, projectId, categories }: Props) {
 }
 
 // ─── Item Row Component ───
-function ItemRow({ item, projectId, formatLKR, indent }: {
+function ItemRow({ item, projectId, formatLKR, indent, isReadOnly = false }: {
     item: InventoryItem
     projectId: string
     formatLKR: (n: number) => string
     indent?: boolean
+    isReadOnly?: boolean
 }) {
     const isLow = item.quantity_in_stock <= item.reorder_level
     const estValue = (item.quantity_in_stock || 0) * (item.last_unit_rate || 0)
@@ -305,9 +313,13 @@ function ItemRow({ item, projectId, formatLKR, indent }: {
             <TableCell className="text-right">
                 <div className="flex justify-end items-center gap-1">
                     <InventoryHistoryDialog inventoryId={item.id} itemName={item.item_name} projectId={projectId} />
-                    <ReceiveStockDialog projectId={projectId} inventoryId={item.id} itemName={item.item_name} unit={item.unit} />
-                    <ConsumeStockDialog projectId={projectId} inventoryId={item.id} itemName={item.item_name} unit={item.unit} />
-                    <DeleteItemButton inventoryId={item.id} itemName={item.item_name} projectId={projectId} />
+                    {!isReadOnly && (
+                        <>
+                            <ReceiveStockDialog projectId={projectId} inventoryId={item.id} itemName={item.item_name} unit={item.unit} />
+                            <ConsumeStockDialog projectId={projectId} inventoryId={item.id} itemName={item.item_name} unit={item.unit} />
+                            <DeleteItemButton inventoryId={item.id} itemName={item.item_name} projectId={projectId} />
+                        </>
+                    )}
                 </div>
             </TableCell>
         </TableRow>

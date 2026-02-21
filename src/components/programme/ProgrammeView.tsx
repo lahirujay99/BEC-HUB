@@ -15,11 +15,13 @@ export function ProgrammeView({
     projectId,
     projectStartDate,
     projectEndDate,
+    isReadOnly = false,
 }: {
     tasks: ProjectTask[]
     projectId: string
     projectStartDate: string | null
     projectEndDate: string | null
+    isReadOnly?: boolean
 }) {
     const [showAddDialog, setShowAddDialog] = useState(false)
     const [editingTask, setEditingTask] = useState<ProjectTask | null>(null)
@@ -35,8 +37,8 @@ export function ProgrammeView({
                         <button
                             onClick={() => setViewMode('table')}
                             className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all ${viewMode === 'table'
-                                    ? 'bg-indigo-100 text-indigo-700 shadow-sm'
-                                    : 'text-slate-500 hover:text-slate-700'
+                                ? 'bg-indigo-100 text-indigo-700 shadow-sm'
+                                : 'text-slate-500 hover:text-slate-700'
                                 }`}
                         >
                             <List className="h-3.5 w-3.5" />
@@ -45,8 +47,8 @@ export function ProgrammeView({
                         <button
                             onClick={() => setViewMode('split')}
                             className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all ${viewMode === 'split'
-                                    ? 'bg-indigo-100 text-indigo-700 shadow-sm'
-                                    : 'text-slate-500 hover:text-slate-700'
+                                ? 'bg-indigo-100 text-indigo-700 shadow-sm'
+                                : 'text-slate-500 hover:text-slate-700'
                                 }`}
                         >
                             <BarChart3 className="h-3.5 w-3.5" />
@@ -55,8 +57,8 @@ export function ProgrammeView({
                         <button
                             onClick={() => setViewMode('gantt')}
                             className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all ${viewMode === 'gantt'
-                                    ? 'bg-indigo-100 text-indigo-700 shadow-sm'
-                                    : 'text-slate-500 hover:text-slate-700'
+                                ? 'bg-indigo-100 text-indigo-700 shadow-sm'
+                                : 'text-slate-500 hover:text-slate-700'
                                 }`}
                         >
                             <BarChart3 className="h-3.5 w-3.5" />
@@ -65,14 +67,16 @@ export function ProgrammeView({
                     </div>
                 </div>
 
-                <Button
-                    onClick={() => { setEditingTask(null); setShowAddDialog(true) }}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm"
-                    size="sm"
-                >
-                    <Plus className="h-4 w-4 mr-1.5" />
-                    Add Task
-                </Button>
+                {!isReadOnly && (
+                    <Button
+                        onClick={() => { setEditingTask(null); setShowAddDialog(true) }}
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm"
+                        size="sm"
+                    >
+                        <Plus className="h-4 w-4 mr-1.5" />
+                        Add Task
+                    </Button>
+                )}
             </div>
 
             {/* Empty State */}
@@ -85,13 +89,15 @@ export function ProgrammeView({
                     <p className="text-slate-500 mb-6 max-w-md mx-auto">
                         Start building your project programme by adding construction activities, milestones, and key dates.
                     </p>
-                    <Button
-                        onClick={() => { setEditingTask(null); setShowAddDialog(true) }}
-                        className="bg-indigo-600 hover:bg-indigo-700 text-white"
-                    >
-                        <Plus className="h-4 w-4 mr-1.5" />
-                        Add First Task
-                    </Button>
+                    {!isReadOnly && (
+                        <Button
+                            onClick={() => { setEditingTask(null); setShowAddDialog(true) }}
+                            className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                        >
+                            <Plus className="h-4 w-4 mr-1.5" />
+                            Add First Task
+                        </Button>
+                    )}
                 </div>
             ) : (
                 /* Main Content */
@@ -101,6 +107,7 @@ export function ProgrammeView({
                             tasks={tasks}
                             projectId={projectId}
                             onEdit={(task) => { setEditingTask(task); setShowAddDialog(true) }}
+                            isReadOnly={isReadOnly}
                         />
                     )}
 
@@ -121,6 +128,7 @@ export function ProgrammeView({
                                     projectId={projectId}
                                     onEdit={(task) => { setEditingTask(task); setShowAddDialog(true) }}
                                     compact
+                                    isReadOnly={isReadOnly}
                                 />
                             </div>
                             {/* Right: Gantt Chart */}

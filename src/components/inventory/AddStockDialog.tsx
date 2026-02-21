@@ -14,10 +14,12 @@ import { toast } from "sonner"
 import { Plus, Loader2 } from "lucide-react"
 
 
-export function AddStockDialog({ projectId, categories }: { projectId: string; categories?: Category[] }) {
+export function AddStockDialog({ projectId, categories, isReadOnly = false }: { projectId: string; categories?: Category[]; isReadOnly?: boolean }) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [categoryId, setCategoryId] = useState<string | null>(null)
+
+  if (isReadOnly) return null
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()

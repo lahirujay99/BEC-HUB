@@ -10,6 +10,14 @@ export default async function DailyLogsPage({ params }: { params: Promise<{ id: 
     .select('id, item_name, quantity_in_stock, unit')
     .eq('project_id', id)
 
+  const { data: project } = await supabase
+    .from('projects')
+    .select('status')
+    .eq('id', id)
+    .single()
+
+  const isReadOnly = project?.status === 'completed' || project?.status === 'suspended'
+
   // FETCH: Logs + Usage + Weather Evidence + Labour + Equipment + Visitors
   const { data: logs } = await supabase
     .from('daily_logs')
@@ -61,6 +69,7 @@ export default async function DailyLogsPage({ params }: { params: Promise<{ id: 
         logs={logs || []}
         projectId={id}
         inventory={inventory || []}
+        isReadOnly={isReadOnly}
       />
     </div>
   )

@@ -48,9 +48,10 @@ interface DailyLogsViewProps {
   logs: DailyLog[]
   projectId: string
   inventory: InventoryItem[]
+  isReadOnly?: boolean
 }
 
-export function DailyLogsView({ logs, projectId, inventory }: DailyLogsViewProps) {
+export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false }: DailyLogsViewProps) {
   const [currentMonth, setCurrentMonth] = useState(new Date())
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
@@ -90,7 +91,7 @@ export function DailyLogsView({ logs, projectId, inventory }: DailyLogsViewProps
 
   // Delete log handler (#1)
   const handleDeleteLog = async () => {
-    if (!selectedLog) return
+    if (isReadOnly || !selectedLog) return
     if (!confirm("Are you sure you want to delete this log? All associated data (materials, labour, equipment, visitors, photos) will be permanently removed.")) return
 
     setDeleting(true)
@@ -106,14 +107,17 @@ export function DailyLogsView({ logs, projectId, inventory }: DailyLogsViewProps
 
   // Delete sub-entry handlers
   const handleDeleteLabour = async (entryId: string) => {
+    if (isReadOnly) return
     const result = await deleteLabourEntry(entryId, projectId)
     if (result.success) { toast.success(result.message) } else { toast.error(result.message) }
   }
   const handleDeleteEquipment = async (entryId: string) => {
+    if (isReadOnly) return
     const result = await deleteEquipmentEntry(entryId, projectId)
     if (result.success) { toast.success(result.message) } else { toast.error(result.message) }
   }
   const handleDeleteVisitor = async (entryId: string) => {
+    if (isReadOnly) return
     const result = await deleteVisitorEntry(entryId, projectId)
     if (result.success) { toast.success(result.message) } else { toast.error(result.message) }
   }
@@ -330,12 +334,14 @@ export function DailyLogsView({ logs, projectId, inventory }: DailyLogsViewProps
                           <span className="text-slate-600">{entry.category}</span>
                           <div className="flex items-center gap-2">
                             <span className="font-mono font-medium text-slate-900">{entry.count}</span>
-                            <button
-                              onClick={() => handleDeleteLabour(entry.id)}
-                              className="text-slate-400 hover:text-red-500 transition-colors"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </button>
+                            {!isReadOnly && (
+                              <button
+                                onClick={() => handleDeleteLabour(entry.id)}
+                                className="text-slate-400 hover:text-red-500 transition-colors"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </button>
+                            )}
                           </div>
                         </li>
                       ))}
@@ -362,12 +368,14 @@ export function DailyLogsView({ logs, projectId, inventory }: DailyLogsViewProps
                           </div>
                           <div className="flex items-center gap-2">
                             <span className="font-mono font-medium text-slate-900">{entry.hours_worked}h</span>
-                            <button
-                              onClick={() => handleDeleteEquipment(entry.id)}
-                              className="text-slate-400 hover:text-red-500 transition-colors"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </button>
+                            {!isReadOnly && (
+                              <button
+                                onClick={() => handleDeleteEquipment(entry.id)}
+                                className="text-slate-400 hover:text-red-500 transition-colors"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </button>
+                            )}
                           </div>
                         </li>
                       ))}
@@ -399,12 +407,14 @@ export function DailyLogsView({ logs, projectId, inventory }: DailyLogsViewProps
                                 <p className="text-[10px] text-slate-400 mt-0.5 italic">{entry.remarks}</p>
                               )}
                             </div>
-                            <button
-                              onClick={() => handleDeleteVisitor(entry.id)}
-                              className="text-slate-400 hover:text-red-500 transition-colors mt-1"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </button>
+                            {!isReadOnly && (
+                              <button
+                                onClick={() => handleDeleteVisitor(entry.id)}
+                                className="text-slate-400 hover:text-red-500 transition-colors mt-1"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </button>
+                            )}
                           </div>
                         </li>
                       ))}
@@ -440,25 +450,27 @@ export function DailyLogsView({ logs, projectId, inventory }: DailyLogsViewProps
               )}
 
               {/* ACTION BUTTONS */}
-              <div className="flex flex-wrap gap-2 pt-4 border-t mt-4">
-                <EditLogDialog projectId={projectId} log={selectedLog} />
-                <WeatherUploadDialog projectId={projectId} logId={selectedLog.id} />
-                <UseMaterialDialog projectId={projectId} logId={selectedLog.id} inventory={inventory || []} />
-                <LabourDialog projectId={projectId} logId={selectedLog.id} />
-                <EquipmentDialog projectId={projectId} logId={selectedLog.id} />
-                <VisitorDialog projectId={projectId} logId={selectedLog.id} />
-                <div className="flex-1" />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleDeleteLog}
-                  disabled={deleting}
-                  className="text-red-600 border-red-200 hover:bg-red-50"
-                >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  {deleting ? 'Deleting...' : 'Delete Log'}
-                </Button>
-              </div>
+              {!isReadOnly && (
+                <div className="flex flex-wrap gap-2 pt-4 border-t mt-4">
+                  <EditLogDialog projectId={projectId} log={selectedLog} />
+                  <WeatherUploadDialog projectId={projectId} logId={selectedLog.id} />
+                  <UseMaterialDialog projectId={projectId} logId={selectedLog.id} inventory={inventory || []} />
+                  <LabourDialog projectId={projectId} logId={selectedLog.id} />
+                  <EquipmentDialog projectId={projectId} logId={selectedLog.id} />
+                  <VisitorDialog projectId={projectId} logId={selectedLog.id} />
+                  <div className="flex-1" />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleDeleteLog}
+                    disabled={deleting}
+                    className="text-red-600 border-red-200 hover:bg-red-50"
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    {deleting ? 'Deleting...' : 'Delete Log'}
+                  </Button>
+                </div>
+              )}
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center py-12 text-center">
@@ -472,7 +484,11 @@ export function DailyLogsView({ logs, projectId, inventory }: DailyLogsViewProps
                     You haven&apos;t recorded any progress for <br />
                     <span className="font-semibold text-slate-900">{format(selectedDate, 'MMMM do, yyyy')}</span>.
                   </p>
-                  {isAfter(startOfDay(selectedDate), startOfDay(new Date())) ? (
+                  {isReadOnly ? (
+                    <div className="text-slate-600 bg-slate-100 px-6 py-3 rounded-lg text-sm font-medium border border-slate-200">
+                      Project is Locked (Read Only)
+                    </div>
+                  ) : isAfter(startOfDay(selectedDate), startOfDay(new Date())) ? (
                     <div className="text-amber-600 bg-amber-50 px-6 py-3 rounded-lg text-sm font-medium border border-amber-100">
                       Cannot add logs for future dates
                     </div>

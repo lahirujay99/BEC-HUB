@@ -18,6 +18,14 @@ export default async function InventoryPage({
     .eq('project_id', id)
     .order('item_name')
 
+  const { data: project } = await supabase
+    .from('projects')
+    .select('status')
+    .eq('id', id)
+    .single()
+
+  const isReadOnly = project?.status === 'completed' || project?.status === 'suspended'
+
   const { count: minCount } = await supabase
     .from('material_issue_notes')
     .select('*', { count: 'exact', head: true })
@@ -47,10 +55,10 @@ export default async function InventoryPage({
       {/* Add Item */}
       <div className="flex items-center justify-between">
         <div></div>
-        <AddStockDialog projectId={id} categories={categories} />
+        <AddStockDialog projectId={id} categories={categories} isReadOnly={isReadOnly} />
       </div>
 
-      <InventoryTable data={items as unknown as InventoryItem[]} projectId={id} categories={categories} />
+      <InventoryTable data={items as unknown as InventoryItem[]} projectId={id} categories={categories} isReadOnly={isReadOnly} />
     </div>
   )
 }

@@ -15,11 +15,13 @@ export function TaskTable({
     projectId,
     onEdit,
     compact = false,
+    isReadOnly = false,
 }: {
     tasks: ProjectTask[]
     projectId: string
     onEdit: (task: ProjectTask) => void
     compact?: boolean
+    isReadOnly?: boolean
 }) {
     const [deletingId, setDeletingId] = useState<string | null>(null)
 
@@ -65,9 +67,11 @@ export function TaskTable({
                                 Progress
                             </th>
                         )}
-                        <th className="text-center py-2.5 px-3 font-semibold text-slate-600 text-xs uppercase tracking-wider w-16">
+                        {!isReadOnly && (
+                            <th className="text-center py-2.5 px-3 font-semibold text-slate-600 text-xs uppercase tracking-wider w-16">
 
-                        </th>
+                            </th>
+                        )}
                     </tr>
                 </thead>
                 <tbody>
@@ -148,25 +152,27 @@ export function TaskTable({
                             )}
 
                             {/* Actions */}
-                            <td className="py-2 px-3">
-                                <div className="flex items-center justify-center gap-1">
-                                    <button
-                                        onClick={() => onEdit(task)}
-                                        className="p-1 rounded hover:bg-indigo-50 text-slate-400 hover:text-indigo-600 transition-colors"
-                                        title="Edit task"
-                                    >
-                                        <Pencil className="h-3.5 w-3.5" />
-                                    </button>
-                                    <button
-                                        onClick={() => handleDelete(task.id)}
-                                        disabled={deletingId === task.id}
-                                        className="p-1 rounded hover:bg-red-50 text-slate-400 hover:text-red-600 transition-colors"
-                                        title="Delete task"
-                                    >
-                                        <Trash2 className="h-3.5 w-3.5" />
-                                    </button>
-                                </div>
-                            </td>
+                            {!isReadOnly && (
+                                <td className="py-2 px-3">
+                                    <div className="flex items-center justify-center gap-1">
+                                        <button
+                                            onClick={() => onEdit(task)}
+                                            className="p-1 rounded hover:bg-indigo-50 text-slate-400 hover:text-indigo-600 transition-colors"
+                                            title="Edit task"
+                                        >
+                                            <Pencil className="h-3.5 w-3.5" />
+                                        </button>
+                                        <button
+                                            onClick={() => handleDelete(task.id)}
+                                            disabled={deletingId === task.id}
+                                            className="p-1 rounded hover:bg-red-50 text-slate-400 hover:text-red-600 transition-colors"
+                                            title="Delete task"
+                                        >
+                                            <Trash2 className="h-3.5 w-3.5" />
+                                        </button>
+                                    </div>
+                                </td>
+                            )}
                         </tr>
                     ))}
                 </tbody>

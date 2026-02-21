@@ -18,6 +18,14 @@ export default async function EvidencePage({
     .eq('project_id', id)
     .order('doc_date', { ascending: false })
 
+  const { data: project } = await supabase
+    .from('projects')
+    .select('status')
+    .eq('id', id)
+    .single()
+
+  const isReadOnly = project?.status === 'completed' || project?.status === 'suspended'
+
   return (
     <div className="space-y-6">
 
@@ -26,7 +34,7 @@ export default async function EvidencePage({
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">Evidence & Files</h2>
           <p className="text-slate-500">Central digital library for all contract documentation.</p>
         </div>
-        <UploadEvidenceDialog projectId={id} />
+        <UploadEvidenceDialog projectId={id} isReadOnly={isReadOnly} />
       </div>
 
       <Card>
