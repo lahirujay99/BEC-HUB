@@ -64,26 +64,27 @@ export function Header({ user, profile, onSignOut }: HeaderProps) {
             {/* Gradient top border accent line */}
             <div className="h-0.5 w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500" />
 
-            <header className="flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/80 px-6 backdrop-blur-md transition-all duration-200">
+            <header className="flex h-16 items-center justify-between gap-4 border-b border-slate-200/80 bg-white/80 px-6 backdrop-blur-md transition-all duration-200">
                 {/* Left: Breadcrumbs */}
-                <nav className="flex items-center gap-1.5 text-sm">
+                <nav className="flex flex-1 items-center gap-1.5 min-w-0 text-sm">
                     <Link
                         href="/dashboard"
-                        className="flex items-center gap-1.5 text-slate-500 transition-colors hover:text-slate-900"
+                        className="flex shrink-0 items-center gap-1.5 text-slate-500 transition-colors hover:text-slate-900"
                     >
-                        <Home className="h-4 w-4" />
-                        <span>Home</span>
+                        <Home className="h-4 w-4 shrink-0" />
+                        <span className="hidden sm:inline shrink-0">Home</span>
                     </Link>
 
                     {breadcrumbs.slice(1).map((crumb) => (
-                        <div key={crumb.href} className="flex items-center gap-1.5">
-                            <ChevronRight className="h-4 w-4 text-slate-400" />
+                        <div key={crumb.href} className="flex min-w-0 shrink items-center gap-1.5">
+                            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
                             {crumb.isLast ? (
-                                <span className="font-medium text-slate-900">{crumb.label}</span>
+                                <span className="truncate font-medium text-slate-900" title={crumb.label}>{crumb.label}</span>
                             ) : (
                                 <Link
                                     href={crumb.href}
-                                    className="text-slate-500 transition-colors hover:text-slate-900"
+                                    className="truncate text-slate-500 transition-colors hover:text-slate-900"
+                                    title={crumb.label}
                                 >
                                     {crumb.label}
                                 </Link>
@@ -93,7 +94,7 @@ export function Header({ user, profile, onSignOut }: HeaderProps) {
                 </nav>
 
                 {/* Right: Actions & Profile */}
-                <div className="flex items-center gap-3">
+                <div className="flex shrink-0 items-center gap-3">
                     {/* Notification Bell */}
                     <button
                         className="relative flex h-10 w-10 items-center justify-center rounded-full text-slate-500 transition-all duration-200 hover:bg-slate-100 hover:text-slate-900"
