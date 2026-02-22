@@ -11,9 +11,9 @@ import {
 
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "sonner"
-import { Printer, CheckCircle, AlertTriangle, Loader2, ArrowLeft, Truck, MapPin, User, FileText } from "lucide-react"
+import { Printer, CheckCircle, AlertTriangle, Loader2, ArrowLeft, Truck, MapPin, User, FileText, Trash2 } from "lucide-react"
 import { format } from "date-fns"
-import { updateMinStatus } from "@/app/dashboard/projects/[id]/inventory/actions"
+import { updateMinStatus, deleteMin } from "@/app/dashboard/projects/[id]/inventory/actions"
 import Link from "next/link"
 
 interface LineItem {
@@ -84,6 +84,21 @@ export function MinDetailView({ min, projectId }: Props) {
         }
     }
 
+    const handleDelete = async () => {
+        if (!confirm("Are you sure you want to delete this MIN? This will revert the inventory stock quantities and delete all associated records. This action cannot be undone.")) return
+
+        setStatusLoading(true)
+        const res = await deleteMin(min.id, projectId)
+        setStatusLoading(false)
+
+        if (res.success) {
+            toast.success(res.message)
+            router.push(`/dashboard/projects/${projectId}/inventory/mins`)
+        } else {
+            toast.error(res.message)
+        }
+    }
+
     const calcGrandTotal = min.line_items.reduce((sum, item) => sum + (Number(item.total_value) || 0), 0)
 
     return (
@@ -114,6 +129,10 @@ export function MinDetailView({ min, projectId }: Props) {
                             </Button>
                         </>
                     )}
+                    <Button variant="outline" className="text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700" onClick={handleDelete} disabled={statusLoading}>
+                        {statusLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                        Delete
+                    </Button>
                     <Button variant="outline" onClick={() => window.print()}>
                         <Printer className="mr-2 h-4 w-4" /> Print
                     </Button>

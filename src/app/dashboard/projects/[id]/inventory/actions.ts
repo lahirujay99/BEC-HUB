@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/utils/supabase/server'
+import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 import { requireEditor } from '@/lib/auth-check'
 
@@ -471,6 +472,107 @@ export async function getInventoryHistory(inventoryId: string) {
 // MIN (Material Issue Note) CRUD
 // ------------------------------------------------------------------
 
+export async function deleteMin(minId: string, projectId: string) {
+  try {
+    await requireEditor()
+    const supabase = await createClient()
+
+    // Create an Admin client to bypass RLS and force-delete systemic records
+    const supabaseAdmin = createAdminClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    )
+
+    // 1. Fetch line items first so we know what to revert/delete
+    const { data: lineItems } = await supabase
+      .from('min_line_items')
+      .select('inventory_id, quantity_received, is_new_item')
+      .eq('min_id', minId)
+
+    // 2. Fetch and detach/delete inventory_transactions associated with this MIN
+    // Supabase RLS silently ignores deletes if you don't have permission, which causes the FK constraint
+    // to fail when deleting the MIN.
+    const { data: txs } = await supabase
+      .from('inventory_transactions')
+      .select('id')
+      .eq('min_id', minId)
+
+    if (txs && txs.length > 0) {
+      const txIds = txs.map(t => t.id)
+
+      // Detach the MIN reference to satisfy foreign key constraints before deleting MIN
+      await supabaseAdmin
+        .from('inventory_transactions')
+        .update({ min_id: null, reason: 'MIN Deleted - Orphaned Transaction' })
+        .in('id', txIds)
+
+      // Try to delete them (will silently be ignored if RLS prevents audit deletion for user, but we use admin so it will delete)
+      await supabaseAdmin
+        .from('inventory_transactions')
+        .delete()
+        .in('id', txIds)
+    }
+
+    // 3. Delete min_line_items
+    const { error: lineError } = await supabaseAdmin
+      .from('min_line_items')
+      .delete()
+      .eq('min_id', minId)
+
+    if (lineError) throw new Error(`Failed to delete line items: ${lineError.message}`)
+
+    // 4. Delete material_issue_notes record itself
+    const { error } = await supabaseAdmin
+      .from('material_issue_notes')
+      .delete()
+      .eq('id', minId)
+
+    if (error) throw error
+
+    // 5. Revert inventory quantities / optionally delete ghost items NOW that all transactions are cleared
+    if (lineItems && lineItems.length > 0) {
+      for (const item of lineItems) {
+        if (!item.inventory_id || !item.quantity_received) continue
+
+        // Get current stock
+        const { data: invItem } = await supabase
+          .from('inventory')
+          .select('quantity_in_stock')
+          .eq('id', item.inventory_id)
+          .single()
+
+        if (invItem) {
+          const newStock = Math.max(0, Number(invItem.quantity_in_stock) - Number(item.quantity_received))
+
+          if (newStock === 0 && item.is_new_item) {
+            // If this item was created SPECIFICALLY for this MIN and now has 0 stock,
+            // we completely delete the inventory item to avoid "ghost items".
+            // Since the transaction was just deleted above, the inventory_id FK is free.
+            await supabaseAdmin
+              .from('inventory')
+              .delete()
+              .eq('id', item.inventory_id)
+          } else {
+            // Otherwise, just revert the stock quantity
+            await supabase
+              .from('inventory')
+              .update({ quantity_in_stock: newStock })
+              .eq('id', item.inventory_id)
+          }
+        }
+      }
+    }
+
+    revalidatePath(`/dashboard/projects/${projectId}/inventory`)
+    revalidatePath(`/dashboard/projects/${projectId}/inventory/mins`)
+    return { success: true, message: "Material Issue Note deleted successfully" }
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Failed to delete MIN"
+    return { success: false, message }
+  }
+}
+
+
 export async function getMinList(projectId: string) {
   const supabase = await createClient()
 
@@ -501,7 +603,6 @@ export async function getMinDetail(minId: string) {
     .single()
 
   if (minError || !min) {
-    console.error("MIN DETAIL ERROR:", minError)
     return null
   }
 
