@@ -14,7 +14,7 @@ import {
   Settings,
 } from "lucide-react"
 
-export function ProjectNav({ projectId }: { projectId: string }) {
+export function ProjectNav({ projectId, isAuditor = false }: { projectId: string, isAuditor?: boolean }) {
   const pathname = usePathname()
   const scrollRef = useRef<HTMLDivElement>(null)
   const [showLeftFade, setShowLeftFade] = useState(false)
@@ -31,6 +31,8 @@ export function ProjectNav({ projectId }: { projectId: string }) {
     { name: "Programme", href: `${baseUrl}/programme`, icon: GanttChart },
     { name: "Settings", href: `${baseUrl}/settings`, icon: Settings },
   ]
+
+  const visibleTabs = isAuditor ? tabs.filter(tab => tab.name !== "Settings") : tabs
 
   const checkOverflow = useCallback(() => {
     const el = scrollRef.current
@@ -62,7 +64,7 @@ export function ProjectNav({ projectId }: { projectId: string }) {
         ref={scrollRef}
         className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide py-1"
       >
-        {tabs.map((tab) => {
+        {visibleTabs.map((tab) => {
           const isActive = tab.href === baseUrl
             ? pathname === baseUrl
             : pathname?.startsWith(tab.href)

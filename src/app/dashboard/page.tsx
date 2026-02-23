@@ -35,10 +35,12 @@ export default async function DashboardRoot() {
   if (profile?.role === 'editor') {
     // Return the Admin Dashboard
     return <AdminDashboard />
-  } else {
-    // Return the Laborer/Viewer Personal Dashboard
-    return <PersonalView userId={user.id} />
+  } else if (user) {
+    // Return the Laborer/Viewer/Auditor Personal Dashboard
+    return <PersonalView userId={user.id} role={profile?.role} />
   }
+
+  return null
 }
 
 // ---------------------------------------------

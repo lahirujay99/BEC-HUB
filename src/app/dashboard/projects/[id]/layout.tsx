@@ -82,6 +82,13 @@ export default async function ProjectLayout({
     .is('deleted_at', null)
     .single()
 
+  const { data: { user } } = await supabase.auth.getUser()
+  let isAuditor = false
+  if (user) {
+    const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+    isAuditor = profile?.role === 'auditor'
+  }
+
   if (!project) {
     notFound()
   }
@@ -201,7 +208,7 @@ export default async function ProjectLayout({
           </div>
 
           {/* Navigation Tabs */}
-          <ProjectNav projectId={id} />
+          <ProjectNav projectId={id} isAuditor={isAuditor} />
         </div>
       </div>
 
