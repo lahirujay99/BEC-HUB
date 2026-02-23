@@ -18,6 +18,15 @@ export default async function ProgrammePage({ params }: { params: Promise<{ id: 
         .eq('id', id)
         .single()
 
+    const { data: { user } } = await supabase.auth.getUser()
+    let isAuditor = false
+    if (user) {
+        const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+        isAuditor = profile?.role === 'auditor'
+    }
+
+    const isReadOnly = isAuditor || project?.status === 'completed' || project?.status === 'suspended'
+
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
@@ -32,7 +41,7 @@ export default async function ProgrammePage({ params }: { params: Promise<{ id: 
                 projectId={id}
                 projectStartDate={project?.award_date || null}
                 projectEndDate={project?.end_date_target || null}
-                isReadOnly={project?.status === 'completed' || project?.status === 'suspended'}
+                isReadOnly={isReadOnly}
             />
         </div>
     )

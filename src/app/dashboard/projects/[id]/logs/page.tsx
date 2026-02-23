@@ -16,7 +16,14 @@ export default async function DailyLogsPage({ params }: { params: Promise<{ id: 
     .eq('id', id)
     .single()
 
-  const isReadOnly = project?.status === 'completed' || project?.status === 'suspended'
+  const { data: { user } } = await supabase.auth.getUser()
+  let isAuditor = false
+  if (user) {
+    const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+    isAuditor = profile?.role === 'auditor'
+  }
+
+  const isReadOnly = isAuditor || project?.status === 'completed' || project?.status === 'suspended'
 
   // FETCH: Logs + Usage + Weather Evidence + Labour + Equipment + Visitors
   const { data: logs } = await supabase

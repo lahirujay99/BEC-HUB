@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from "react"
+import { useParams } from "next/navigation"
+import { UploadCertifiedDialog } from "./UploadCertifiedDialog"
 import {
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table"
@@ -12,11 +14,13 @@ import {
     Eye,
     FileText,
     MoreHorizontal,
-    ExternalLink,
     FileSpreadsheet,
     FileType,
     Presentation,
-    File
+    File,
+    CheckCircle2,
+    Clock,
+    ExternalLink
 } from "lucide-react"
 import { format } from "date-fns"
 import {
@@ -161,10 +165,14 @@ interface DocType {
     reference_no?: string
     doc_date: string
     file_url: string
+    status?: string
+    certified_file_url?: string
 }
 
-export function EvidenceCompactTable({ docs }: { docs: DocType[] }) {
+export function EvidenceCompactTable({ docs, isReadOnly = false }: { docs: DocType[], isReadOnly?: boolean }) {
     const [previewDoc, setPreviewDoc] = useState<DocType | null>(null)
+    const params = useParams()
+    const projectId = params.id as string
 
     if (docs.length === 0) {
         return (
@@ -185,9 +193,10 @@ export function EvidenceCompactTable({ docs }: { docs: DocType[] }) {
                             <TableHead className="w-[52px] pl-4">Preview</TableHead>
                             <TableHead className="min-w-[200px]">Document</TableHead>
                             <TableHead className="w-[130px]">Category</TableHead>
+                            <TableHead className="w-[100px]">Status</TableHead>
                             <TableHead className="w-[100px]">Reference</TableHead>
                             <TableHead className="w-[110px]">Date</TableHead>
-                            <TableHead className="w-[100px] text-right pr-4">Actions</TableHead>
+                            <TableHead className="w-[140px] text-right pr-4">Actions</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -242,6 +251,23 @@ export function EvidenceCompactTable({ docs }: { docs: DocType[] }) {
                                         </Badge>
                                     </TableCell>
 
+                                    {/* Status Badge */}
+                                    <TableCell className="py-2">
+                                        {doc.status === 'certified' ? (
+                                            <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-none flex items-center gap-1 w-fit">
+                                                <CheckCircle2 className="h-3 w-3" /> Certified
+                                            </Badge>
+                                        ) : doc.status === 'rejected' ? (
+                                            <Badge className="bg-red-100 text-red-800 hover:bg-red-100 border-none w-fit">
+                                                Rejected
+                                            </Badge>
+                                        ) : (
+                                            <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-none flex items-center gap-1 w-fit">
+                                                <Clock className="h-3 w-3" /> Submitted
+                                            </Badge>
+                                        )}
+                                    </TableCell>
+
                                     {/* Reference Number */}
                                     <TableCell className="py-2">
                                         <span className="font-mono text-xs text-slate-600">
@@ -259,6 +285,11 @@ export function EvidenceCompactTable({ docs }: { docs: DocType[] }) {
                                     {/* Actions */}
                                     <TableCell className="py-2 text-right pr-4" onClick={(e) => e.stopPropagation()}>
                                         <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+
+                                            {(!isReadOnly && doc.status !== 'certified') && (
+                                                <UploadCertifiedDialog projectId={projectId} docId={doc.id} docName={doc.name} />
+                                            )}
+
                                             <Button
                                                 size="icon"
                                                 variant="ghost"
@@ -267,15 +298,7 @@ export function EvidenceCompactTable({ docs }: { docs: DocType[] }) {
                                             >
                                                 <Eye className="h-4 w-4" />
                                             </Button>
-                                            <a href={doc.file_url} target="_blank" rel="noopener noreferrer">
-                                                <Button
-                                                    size="icon"
-                                                    variant="ghost"
-                                                    className="h-8 w-8 text-slate-500 hover:text-slate-900"
-                                                >
-                                                    <Download className="h-4 w-4" />
-                                                </Button>
-                                            </a>
+
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
                                                     <Button
@@ -286,23 +309,35 @@ export function EvidenceCompactTable({ docs }: { docs: DocType[] }) {
                                                         <MoreHorizontal className="h-4 w-4" />
                                                     </Button>
                                                 </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end" className="w-40">
+                                                <DropdownMenuContent align="end" className="w-48">
                                                     <DropdownMenuItem onClick={() => setPreviewDoc(doc)}>
                                                         <Eye className="h-4 w-4 mr-2" />
-                                                        Preview
+                                                        Preview Request
                                                     </DropdownMenuItem>
                                                     <DropdownMenuItem asChild>
                                                         <a href={doc.file_url} target="_blank" rel="noopener noreferrer">
                                                             <ExternalLink className="h-4 w-4 mr-2" />
-                                                            Open in Tab
+                                                            Open Original
                                                         </a>
                                                     </DropdownMenuItem>
                                                     <DropdownMenuItem asChild>
                                                         <a href={doc.file_url} download>
                                                             <Download className="h-4 w-4 mr-2" />
-                                                            Download
+                                                            Download Original
                                                         </a>
                                                     </DropdownMenuItem>
+
+                                                    {doc.status === 'certified' && doc.certified_file_url && (
+                                                        <>
+                                                            <div className="h-px bg-slate-200 my-1"></div>
+                                                            <DropdownMenuItem asChild className="text-emerald-700 focus:text-emerald-800 focus:bg-emerald-50 font-medium">
+                                                                <a href={doc.certified_file_url} download>
+                                                                    <CheckCircle2 className="h-4 w-4 mr-2" />
+                                                                    Download Certified
+                                                                </a>
+                                                            </DropdownMenuItem>
+                                                        </>
+                                                    )}
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                         </div>
@@ -380,12 +415,22 @@ export function EvidenceCompactTable({ docs }: { docs: DocType[] }) {
                             Close
                         </Button>
                         {previewDoc && (
-                            <a href={previewDoc.file_url} target="_blank" rel="noopener noreferrer">
-                                <Button className="gap-2">
-                                    <Download className="h-4 w-4" />
-                                    Download File
-                                </Button>
-                            </a>
+                            <div className="flex gap-2">
+                                <a href={previewDoc.file_url} target="_blank" rel="noopener noreferrer">
+                                    <Button variant={previewDoc.status === 'certified' ? 'outline' : 'default'} className="gap-2">
+                                        <Download className="h-4 w-4" />
+                                        Original Form
+                                    </Button>
+                                </a>
+                                {previewDoc.status === 'certified' && previewDoc.certified_file_url && (
+                                    <a href={previewDoc.certified_file_url} target="_blank" rel="noopener noreferrer">
+                                        <Button className="gap-2 bg-emerald-600 hover:bg-emerald-700">
+                                            <CheckCircle2 className="h-4 w-4" />
+                                            Certified Copy
+                                        </Button>
+                                    </a>
+                                )}
+                            </div>
                         )}
                     </div>
                 </DialogContent>

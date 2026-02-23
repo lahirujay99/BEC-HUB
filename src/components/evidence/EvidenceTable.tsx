@@ -8,7 +8,7 @@ import {
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Download, FileText } from "lucide-react"
+import { Download, FileText, CheckCircle2, Clock } from "lucide-react"
 import { format } from "date-fns"
 
 // Category Badge Color Map
@@ -21,7 +21,7 @@ const categoryStyles: Record<string, string> = {
   default: "bg-slate-100 text-slate-700 hover:bg-slate-100"
 }
 
-export function EvidenceTable({ docs }: { docs: { id: string; category: string; doc_date: string; file_url: string; name: string; reference_no?: string; description?: string }[] }) {
+export function EvidenceTable({ docs }: { docs: { id: string; category: string; doc_date: string; file_url: string; name: string; reference_no?: string; description?: string; status?: string; certified_file_url?: string }[] }) {
   // Internal search removed in favor of parent component filtering
   // const filteredDocs = docs (passed as prop)
 
@@ -39,6 +39,7 @@ export function EvidenceTable({ docs }: { docs: { id: string; category: string; 
               <TableHead>Type</TableHead>
               <TableHead>Document Details</TableHead>
               <TableHead>Ref No</TableHead>
+              <TableHead>Status</TableHead>
               <TableHead>Doc Date</TableHead>
               <TableHead className="text-right">Action</TableHead>
             </TableRow>
@@ -59,15 +60,39 @@ export function EvidenceTable({ docs }: { docs: { id: string; category: string; 
                     </div>
                   </TableCell>
                   <TableCell className="font-mono text-xs">{doc.reference_no || "-"}</TableCell>
+                  <TableCell>
+                    {doc.status === 'certified' ? (
+                      <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-none flex items-center gap-1 w-fit text-xs">
+                        <CheckCircle2 className="h-3 w-3" /> Certified
+                      </Badge>
+                    ) : doc.status === 'rejected' ? (
+                      <Badge className="bg-red-100 text-red-800 hover:bg-red-100 border-none w-fit text-xs">
+                        Rejected
+                      </Badge>
+                    ) : (
+                      <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-none flex items-center gap-1 w-fit text-xs">
+                        <Clock className="h-3 w-3" /> Submitted
+                      </Badge>
+                    )}
+                  </TableCell>
                   <TableCell className="text-sm">
                     {format(new Date(doc.doc_date), 'MMM dd, yyyy')}
                   </TableCell>
                   <TableCell className="text-right">
-                    <a href={doc.file_url} target="_blank" rel="noopener noreferrer">
-                      <Button size="sm" variant="ghost">
-                        <Download className="h-4 w-4 mr-2" /> Download
-                      </Button>
-                    </a>
+                    <div className="flex justify-end gap-2">
+                      <a href={doc.file_url} target="_blank" rel="noopener noreferrer">
+                        <Button size="sm" variant={doc.status === 'certified' ? 'outline' : 'ghost'} className={doc.status === 'certified' ? 'h-8 text-xs' : ''}>
+                          <Download className="h-4 w-4 mr-2" /> Original
+                        </Button>
+                      </a>
+                      {doc.status === 'certified' && doc.certified_file_url && (
+                        <a href={doc.certified_file_url} target="_blank" rel="noopener noreferrer">
+                          <Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700 text-xs text-white">
+                            <CheckCircle2 className="h-3 w-3 mr-1" /> Certified
+                          </Button>
+                        </a>
+                      )}
+                    </div>
                   </TableCell>
                 </TableRow>
               ))

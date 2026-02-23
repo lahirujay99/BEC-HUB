@@ -24,7 +24,14 @@ export default async function EvidencePage({
     .eq('id', id)
     .single()
 
-  const isReadOnly = project?.status === 'completed' || project?.status === 'suspended'
+  const { data: { user } } = await supabase.auth.getUser()
+  let isAuditor = false
+  if (user) {
+    const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+    isAuditor = profile?.role === 'auditor'
+  }
+
+  const isReadOnly = isAuditor || project?.status === 'completed' || project?.status === 'suspended'
 
   return (
     <div className="space-y-6">
@@ -43,7 +50,7 @@ export default async function EvidencePage({
         </CardHeader>
         <CardContent>
           {/* The table handles its own sorting/filtering client-side */}
-          <EvidenceView docs={docs || []} />
+          <EvidenceView docs={docs || []} isReadOnly={isReadOnly} />
         </CardContent>
       </Card>
     </div>

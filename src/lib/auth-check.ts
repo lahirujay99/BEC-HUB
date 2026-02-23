@@ -47,3 +47,38 @@ export async function requireAuth() {
 
     return user
 }
+
+/**
+ * Project Scoped Security - The Silo
+ * Ensures the user has access to a specific project. Editors get universal access; Auditors need explicit permission.
+ * 
+ * @throws Error if not authenticated or not authorized for the project
+ * @returns The authenticated user object
+ */
+export async function requireProjectAccess(projectId: string) {
+    const supabase = await createClient()
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    if (authError || !user) throw new Error("Unauthorized: Login required")
+
+    const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+
+    // Editors automatically get access
+    if (profile?.role === 'editor') return user;
+
+    // Auditors must be on the Guest List for this specific project ID
+    if (profile?.role === 'auditor') {
+        const { data: permission } = await supabase
+            .from('project_permissions')
+            .select('id')
+            .eq('user_id', user.id)
+            .eq('project_id', projectId)
+            .single()
+
+        if (!permission) {
+             throw new Error("Access Denied: You do not have auditor privileges for this project.")
+        }
+        return user;
+    }
+
+    throw new Error("Forbidden")
+}

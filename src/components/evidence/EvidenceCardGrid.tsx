@@ -1,7 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Download, FileText } from "lucide-react"
+import { Download, FileText, CheckCircle2 } from "lucide-react"
 import { format } from "date-fns"
 
 // Reusing styles from EvidenceTable for consistency
@@ -14,7 +14,7 @@ const categoryStyles: Record<string, string> = {
     default: "bg-slate-100 text-slate-700 hover:bg-slate-100"
 }
 
-export function EvidenceCardGrid({ docs }: { docs: { id: string; category: string; doc_date: string; file_url: string; name: string; reference_no?: string; description?: string }[] }) {
+export function EvidenceCardGrid({ docs }: { docs: { id: string; category: string; doc_date: string; file_url: string; name: string; reference_no?: string; description?: string; status?: string; certified_file_url?: string }[] }) {
     if (docs.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center p-12 text-slate-500 border rounded-md border-dashed bg-slate-50/50">
@@ -53,7 +53,12 @@ export function EvidenceCardGrid({ docs }: { docs: { id: string; category: strin
                                 <FileText className="h-12 w-12 text-slate-300 group-hover:text-slate-400 transition-colors" />
                             )}
 
-                            <div className="absolute top-2 right-2">
+                            <div className="absolute top-2 right-2 flex flex-col items-end gap-1">
+                                {doc.status === 'certified' && (
+                                    <Badge className="bg-emerald-500 text-white shadow-sm border-0 text-[10px] px-1.5 py-0">
+                                        <CheckCircle2 className="h-2 w-2 mr-1" /> Certified
+                                    </Badge>
+                                )}
                                 <Badge className={`${categoryStyles[doc.category] || categoryStyles.default} shadow-sm border-0 text-[10px] px-1.5 py-0`} variant="secondary">
                                     {doc.category.replace('_', ' ')}
                                 </Badge>
@@ -72,12 +77,19 @@ export function EvidenceCardGrid({ docs }: { docs: { id: string; category: strin
                             </div>
                         </CardContent>
 
-                        <div className="px-3 pb-3">
+                        <div className="px-3 pb-3 space-y-1.5">
                             <a href={doc.file_url} target="_blank" rel="noopener noreferrer" className="block w-full">
-                                <Button size="sm" variant="outline" className="w-full h-7 text-xs hover:bg-slate-50 hover:text-slate-900 border-slate-200">
-                                    <Download className="h-3 w-3 mr-1.5" /> Download
+                                <Button size="sm" variant={doc.status === 'certified' ? 'ghost' : 'outline'} className="w-full h-7 text-xs hover:bg-slate-50 hover:text-slate-900 border-slate-200">
+                                    <Download className="h-3 w-3 mr-1.5" /> {doc.status === 'certified' ? 'Original Form' : 'Download'}
                                 </Button>
                             </a>
+                            {doc.status === 'certified' && doc.certified_file_url && (
+                                <a href={doc.certified_file_url} target="_blank" rel="noopener noreferrer" className="block w-full">
+                                    <Button size="sm" className="w-full h-7 text-xs bg-emerald-600 hover:bg-emerald-700 text-white">
+                                        <CheckCircle2 className="h-3 w-3 mr-1.5" /> Certified Copy
+                                    </Button>
+                                </a>
+                            )}
                         </div>
                     </Card>
                 )

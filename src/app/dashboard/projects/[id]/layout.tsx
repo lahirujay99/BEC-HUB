@@ -1,6 +1,7 @@
 import { createClient } from "@/utils/supabase/server"
 import { notFound } from "next/navigation"
 import { ProjectNav } from "@/components/projects/ProjectNav"
+import { requireProjectAccess } from "@/lib/auth-check"
 
 import Link from "next/link"
 import {
@@ -70,6 +71,9 @@ export default async function ProjectLayout({
 }) {
   const supabase = await createClient()
   const { id } = await params
+
+  // Enforce Auditor Silo Security Check
+  await requireProjectAccess(id)
 
   const { data: project } = await supabase
     .from('projects')

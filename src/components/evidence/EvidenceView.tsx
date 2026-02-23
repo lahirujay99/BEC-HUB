@@ -55,7 +55,10 @@ const getFileExtension = (url: string) => {
     return url.split('.').pop()?.toLowerCase() || ""
 }
 
-export function EvidenceView({ docs }: { docs: { id: string; category: string; doc_date: string; file_url: string; name: string; reference_no?: string; description?: string }[] }) {
+export function EvidenceView({ docs, isReadOnly = false }: {
+    docs: { id: string; category: string; doc_date: string; file_url: string; name: string; reference_no?: string; description?: string; status?: string; certified_file_url?: string }[],
+    isReadOnly?: boolean
+}) {
     const [activeTab, setActiveTab] = useState("all")
     const [search, setSearch] = useState("")
     const [dateRange, setDateRange] = useState("all")
@@ -279,7 +282,7 @@ export function EvidenceView({ docs }: { docs: { id: string; category: string; d
             </div>
 
             {/* Compact Table */}
-            <EvidenceCompactTable docs={filteredDocs} />
+            <EvidenceCompactTable docs={filteredDocs} isReadOnly={isReadOnly} />
         </div>
     )
 }
