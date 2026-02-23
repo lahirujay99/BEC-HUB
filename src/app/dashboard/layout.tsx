@@ -34,7 +34,7 @@ export default async function DashboardLayout({
     // PARENT: Locked to screen height
     <div className="flex h-screen w-full overflow-hidden bg-slate-50">
       {/* SIDEBAR: Static width */}
-      <Sidebar />
+      <Sidebar role={profile?.role} />
 
       {/* CONTENT AREA: Takes remaining width */}
       <div className="flex flex-1 flex-col h-full overflow-hidden">

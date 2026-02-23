@@ -19,8 +19,16 @@ const sidebarItems = [
   { label: "Doc Library", href: "/dashboard/documents", icon: FileText },
 ]
 
-export function Sidebar() {
+export function Sidebar({ role }: { role?: string }) {
   const pathname = usePathname()
+
+  // Filter items based on role
+  const visibleItems = sidebarItems.filter(item => {
+    if (item.label === "HR & Payroll" && (role === 'auditor' || role === 'laborer')) {
+      return false
+    }
+    return true
+  })
 
   return (
     <div className="hidden h-screen w-64 flex-col bg-gradient-to-b from-slate-900 to-slate-800 text-white md:flex flex-shrink-0">
@@ -41,7 +49,7 @@ export function Sidebar() {
           Main Menu
         </p>
         <nav className="space-y-1">
-          {sidebarItems.map((item) => {
+          {visibleItems.map((item) => {
             const isActive = pathname === item.href || (item.href !== "/dashboard" && pathname?.startsWith(item.href))
 
             return (
