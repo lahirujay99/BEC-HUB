@@ -29,8 +29,48 @@ export async function updateSession(request: NextRequest) {
     }
   )
 
-  // This refreshes the Auth token
-  await supabase.auth.getUser()
+  // This refreshes the Auth token and gets the current user
+  const { data: { user } } = await supabase.auth.getUser()
+
+  // Protect dashboard routes
+  if (!user && request.nextUrl.pathname.startsWith('/dashboard')) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/login'
+    return NextResponse.redirect(url)
+  }
+
+  // Redirect logged-in users away from auth pages
+  if (user && (request.nextUrl.pathname === '/login' || request.nextUrl.pathname === '/')) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/dashboard'
+    return NextResponse.redirect(url)
+  }
+
+  // Role-based Route Guards
+  if (user && request.nextUrl.pathname.startsWith('/dashboard')) {
+    const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+    const role = profile?.role
+
+    // Settings page restricted to Editor and Executive
+    if (request.nextUrl.pathname.startsWith('/dashboard/settings')) {
+      if (role !== 'editor' && role !== 'executive') {
+        const url = request.nextUrl.clone()
+        url.pathname = '/dashboard' // redirect to home dashboard
+        url.searchParams.set('error', 'unauthorized')
+        return NextResponse.redirect(url)
+      }
+    }
+
+    // HR page restricted to Editor and Executive
+    if (request.nextUrl.pathname.startsWith('/dashboard/hr')) {
+      if (role !== 'editor' && role !== 'executive') {
+        const url = request.nextUrl.clone()
+        url.pathname = '/dashboard'
+        url.searchParams.set('error', 'unauthorized')
+        return NextResponse.redirect(url)
+      }
+    }
+  }
 
   return supabaseResponse
 }

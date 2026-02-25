@@ -1,0 +1,116 @@
+'use server'
+
+import { createClient as createServerClient } from "@/utils/supabase/server"
+import { createClient } from "@supabase/supabase-js"
+import { requireEditor } from "@/lib/auth-check"
+import { logAuditAction } from "@/lib/audit"
+import { UserSchema } from "@/lib/validations/user"
+
+// Initialize Supabase Admin Client using the Service Role Key
+// This bypasses RLS, so it MUST ONLY be used in secure server actions
+// after strictly verifying the user's admin role.
+const supabaseAdmin = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+)
+
+export interface SystemUserData {
+    email: string;
+    password: string;
+    fullName: string;
+    role: string;
+    projectIds?: string[];
+    phone?: string;
+    nic_number?: string;
+    address?: string;
+    department_id?: string;
+    designation_id?: string;
+    employment_type?: string;
+}
+
+/**
+ * Server Action: Create New User (Shared across HR and Settings)
+ */
+export async function createSystemUser(data: SystemUserData) {
+    try {
+        // 1. SECURITY: Verify user is authenticated AND is an Editor
+        const currentUser = await requireEditor()
+
+        const validated = UserSchema.safeParse(data)
+        if (!validated.success) {
+            return { success: false, error: validated.error.issues[0].message }
+        }
+
+        // 2. Create Auth User
+        const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
+            email: data.email,
+            password: data.password,
+            email_confirm: true,
+        })
+
+        if (authError || !authData.user) {
+            console.error("Auth Create Error:", authError)
+            throw new Error(authError?.message || "Failed to create user in Auth system")
+        }
+
+        const newUserId = authData.user.id
+
+        const profileData = {
+            full_name: data.fullName,
+            role: data.role,
+            phone: data.phone || null,
+            nic_number: data.nic_number || null,
+            address: data.address || null,
+            department_id: data.department_id || null,
+            designation_id: data.designation_id || null,
+            employment_type: data.employment_type || 'permanent'
+        };
+
+        // 3. Update/Insert Profile
+        const { error: profileError } = await supabaseAdmin
+            .from('profiles')
+            .update(profileData)
+            .eq('id', newUserId)
+
+        if (profileError) {
+            const { error: insertError } = await supabaseAdmin.from('profiles').insert({
+                id: newUserId,
+                email: data.email,
+                ...profileData
+            })
+            if (insertError) {
+                console.error("Profile insert error", insertError)
+                throw new Error("User auth created, but profile update failed.")
+            }
+        }
+
+        // 4. Auditor Projects Permissions
+        if (data.role === 'auditor' && data.projectIds && data.projectIds.length > 0) {
+            const permissions = data.projectIds.map(projectId => ({
+                project_id: projectId,
+                user_id: newUserId,
+                granted_by: currentUser.id,
+                role: 'auditor'
+            }))
+
+            const { error: permError } = await supabaseAdmin.from('project_permissions').insert(permissions)
+            if (permError) {
+                console.error("Perm error", permError)
+                throw new Error("User created, but project permissions failed.")
+            }
+        }
+
+        await logAuditAction({
+            action: 'CREATE',
+            entityType: 'profile',
+            entityId: newUserId,
+            changes: { email: data.email, role: data.role, fullName: data.fullName }
+        })
+
+        return { success: true }
+    } catch (error: unknown) {
+        const err = error as Error
+        console.error("Failed to create user:", err)
+        return { success: false, error: err.message }
+    }
+}

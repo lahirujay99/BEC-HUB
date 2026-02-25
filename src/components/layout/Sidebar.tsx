@@ -71,18 +71,20 @@ export function Sidebar({ role }: { role?: string }) {
         </nav>
 
         {/* System Section */}
-        <div className="mt-8">
-          <p className="mb-3 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            System
-          </p>
-          <Link
-            href="/dashboard/settings"
-            className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-400 hover:bg-slate-700/50 hover:text-white transition-all duration-200"
-          >
-            <Settings className="h-5 w-5 opacity-70" />
-            Settings
-          </Link>
-        </div>
+        {(role === 'editor' || role === 'executive') && (
+          <div className="mt-8">
+            <p className="mb-3 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              System
+            </p>
+            <Link
+              href="/dashboard/settings"
+              className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-400 hover:bg-slate-700/50 hover:text-white transition-all duration-200"
+            >
+              <Settings className="h-5 w-5 opacity-70" />
+              Settings
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* Footer */}

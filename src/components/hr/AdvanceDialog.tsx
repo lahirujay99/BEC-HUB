@@ -17,7 +17,7 @@ import { Banknote } from "lucide-react"
 
 type Profile = { id: string; full_name: string; role: string }
 
-export function AdvanceDialog({ employees }: { employees: Profile[] }) {
+export function AdvanceDialog({ employees, projects }: { employees: Profile[], projects: { id: string, name: string }[] }) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
 
@@ -54,20 +54,37 @@ export function AdvanceDialog({ employees }: { employees: Profile[] }) {
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 py-4">
-          
+
           <div className="space-y-2">
             <Label>Select Employee</Label>
             <Select name="employee_id" required>
-               <SelectTrigger>
-                 <SelectValue placeholder="Search employee..." />
-               </SelectTrigger>
-               <SelectContent>
-                 {employees.map((emp) => (
-                   <SelectItem key={emp.id} value={emp.id}>
-                     {emp.full_name} ({emp.role})
-                   </SelectItem>
-                 ))}
-               </SelectContent>
+              <SelectTrigger>
+                <SelectValue placeholder="Search employee..." />
+              </SelectTrigger>
+              <SelectContent className="max-h-[200px]">
+                {employees.map((emp) => (
+                  <SelectItem key={emp.id} value={emp.id}>
+                    {emp.full_name} ({emp.role})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Project (Optional)</Label>
+            <Select name="project_id">
+              <SelectTrigger>
+                <SelectValue placeholder="Select a project" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">None / Office</SelectItem>
+                {projects.map((proj) => (
+                  <SelectItem key={proj.id} value={proj.id}>
+                    {proj.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </div>
 
@@ -77,8 +94,8 @@ export function AdvanceDialog({ employees }: { employees: Profile[] }) {
           </div>
 
           <div className="space-y-2">
-             <Label>Notes / Reason</Label>
-             <Textarea name="notes" placeholder="e.g. Medical emergency" />
+            <Label>Notes / Reason</Label>
+            <Textarea name="notes" placeholder="e.g. Medical emergency" />
           </div>
 
           <Button type="submit" disabled={loading} className="w-full">

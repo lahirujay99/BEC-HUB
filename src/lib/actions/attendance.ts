@@ -1,0 +1,110 @@
+'use server'
+
+import { createClient as createServerClient } from "@/utils/supabase/server"
+import { logAuditAction } from "@/lib/audit"
+
+export interface AttendanceQueryOptions {
+    startDate: string
+    endDate: string
+    projectId?: string
+    departmentId?: string
+}
+
+export async function getAttendanceData(options: AttendanceQueryOptions) {
+    try {
+        const supabase = await createServerClient()
+
+        const { startDate, endDate, projectId, departmentId } = options
+
+        // Fetch employees based on filters
+        let empQuery = supabase
+            .from('profiles')
+            .select('id, full_name, role, department_id')
+            .eq('is_active', true)
+            .in('role', ['laborer', 'editor', 'viewer', 'auditor']) // All active employees
+
+        if (departmentId && departmentId !== 'all') {
+            empQuery = empQuery.eq('department_id', departmentId)
+        }
+
+        const { data: employees, error: empError } = await empQuery
+        if (empError) throw new Error(empError.message)
+
+        if (!employees || employees.length === 0) {
+            return { success: true, employees: [], records: [] }
+        }
+
+        const employeeIds = employees.map(e => e.id)
+
+        // Fetch attendance records for these employees in the date range
+        let attQuery = supabase
+            .from('attendance_records')
+            .select('*')
+            .gte('attendance_date', startDate)
+            .lte('attendance_date', endDate)
+            .in('employee_id', employeeIds)
+
+        if (projectId && projectId !== 'all') {
+            attQuery = attQuery.eq('project_id', projectId)
+        }
+
+        const { data: records, error: attError } = await attQuery
+        if (attError) throw new Error(attError.message)
+
+        return {
+            success: true,
+            employees,
+            records: records || []
+        }
+    } catch (error: any) {
+        console.error("Fetch Attendance Error:", error)
+        return { success: false, error: error.message || "Failed to fetch attendance data", employees: [], records: [] }
+    }
+}
+
+export interface AttendanceUpsertData {
+    employee_id: string
+    attendance_date: string
+    status: 'present' | 'absent' | 'half_day' | 'late' | 'holiday' | 'leave'
+    project_id?: string | null
+    hours_worked?: number
+    remarks?: string
+}
+
+export async function upsertAttendance(records: AttendanceUpsertData[]) {
+    try {
+        const supabase = await createServerClient()
+        const { data: { user } } = await supabase.auth.getUser()
+
+        if (!user) {
+            return { success: false, error: "Unauthorized" }
+        }
+
+        const recordsToInsert = records.map(r => ({
+            ...r,
+            recorded_by: user.id,
+            updated_at: new Date().toISOString()
+        }))
+
+        // Upsert uses unique constraint (employee_id, attendance_date) to update if exists
+        const { error } = await supabase
+            .from('attendance_records')
+            .upsert(recordsToInsert, {
+                onConflict: 'employee_id,attendance_date',
+                ignoreDuplicates: false
+            })
+
+        if (error) throw new Error(error.message)
+
+        await logAuditAction({
+            action: 'UPSERT',
+            entityType: 'attendance',
+            changes: { count: recordsToInsert.length }
+        })
+
+        return { success: true }
+    } catch (error: any) {
+        console.error("Upsert Attendance Error:", error)
+        return { success: false, error: error.message || "Failed to save attendance" }
+    }
+}
