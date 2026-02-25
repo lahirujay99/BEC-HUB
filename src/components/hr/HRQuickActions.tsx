@@ -1,7 +1,7 @@
 'use client'
 
 import { AdvanceDialog } from "@/components/hr/AdvanceDialog"
-import { CreateUserDialog } from "@/components/hr/CreateUserDialog"
+
 import { RecordPaymentDialog } from "@/components/hr/RecordPaymentDialog"
 import { Button } from "@/components/ui/button"
 import { Download } from "lucide-react"
@@ -9,12 +9,10 @@ import { Download } from "lucide-react"
 interface HRQuickActionsProps {
     allProfiles: any[] // Renaming prop to indicate it accepts all profiles for Payment Dialog
     activeProjects: any[]
-    departments: any[]
-    designations: any[]
     isExecutive?: boolean
 }
 
-export function HRQuickActions({ allProfiles, activeProjects, departments, designations, isExecutive }: HRQuickActionsProps) {
+export function HRQuickActions({ allProfiles, activeProjects, isExecutive }: HRQuickActionsProps) {
 
     // We filter laborers strictly for the Advance dialog, if that's the policy
     const laborers = allProfiles.filter(p => ['laborer', 'viewer'].includes(p.role))
@@ -45,12 +43,6 @@ export function HRQuickActions({ allProfiles, activeProjects, departments, desig
 
             <RecordPaymentDialog employees={allProfiles} projects={activeProjects} />
             <AdvanceDialog employees={laborers} projects={activeProjects} />
-
-            <CreateUserDialog
-                projects={activeProjects}
-                departments={departments}
-                designations={designations}
-            />
         </div>
     )
 }

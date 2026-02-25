@@ -91,8 +91,6 @@ export default async function HRPage() {
           <HRQuickActions
             allProfiles={allProfiles || []}
             activeProjects={activeProjects || []}
-            departments={departments || []}
-            designations={designations || []}
             isExecutive={isExecutive}
           />
         </div>
