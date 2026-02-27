@@ -17,6 +17,8 @@ const formatLKR = (amount: number) => {
   return new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR' }).format(amount)
 }
 
+import { WelcomeHeader } from "@/components/dashboard/WelcomeHeader"
+
 export default async function DashboardRoot() {
   const supabase = await createClient()
 
@@ -24,17 +26,17 @@ export default async function DashboardRoot() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null
 
-  // 2. Check their Role
+  // 2. Check their Role and Profile details
   const { data: profile } = await supabase
     .from('profiles')
-    .select('role')
+    .select('role, full_name')
     .eq('id', user.id)
     .single()
 
   // 3. SWITCH VIEW based on Role
   if (profile?.role === 'editor') {
     // Return the Admin Dashboard
-    return <AdminDashboard />
+    return <AdminDashboard profile={profile} />
   } else if (user) {
     // Return the Laborer/Viewer/Auditor Personal Dashboard
     return <PersonalView userId={user.id} role={profile?.role} />
@@ -46,7 +48,7 @@ export default async function DashboardRoot() {
 // ---------------------------------------------
 // ENHANCED ADMIN DASHBOARD
 // ---------------------------------------------
-async function AdminDashboard() {
+async function AdminDashboard({ profile }: { profile: any }) {
   const supabase = await createClient()
 
   // 1. Fetch Projects
@@ -65,57 +67,54 @@ async function AdminDashboard() {
   // Get mock activities for timeline
   const activities = getMockActivities()
 
+  // Get first name from profile
+  const firstName = profile?.full_name?.split(' ')[0] || 'User'
+
   return (
-    <div className="space-y-8">
-      {/* HEADER */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h2 className="text-3xl font-extrabold tracking-tight text-slate-900">Operations Center</h2>
-          <p className="text-slate-500 mt-1">Overview of all active Waterboard contracts</p>
-        </div>
+    <div className="space-y-8 pb-8">
+      {/* HEADER SECTION */}
+      <WelcomeHeader firstName={firstName} role={profile?.role}>
         <NewProjectDialog />
-      </div>
+      </WelcomeHeader>
 
-      {/* BENTO GRID STATS */}
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Total Contracts"
-          value={projectCount}
-          trend={{ value: "Recorded in database", isPositive: true }}
-          icon={ClipboardList}
-          color="indigo"
-          delay={1}
-        />
-        <StatCard
-          title="Active Projects"
-          value={activeProjects}
-          trend={{ value: `${projectCount > 0 ? Math.round((activeProjects / projectCount) * 100) : 0}% utilization`, isPositive: true }}
-          icon={Construction}
-          color="emerald"
-          delay={2}
-        />
-        <StatCard
-          title="Total Value"
-          value={formatLKR(totalValue)}
-          trend={{ value: "All contracts", isPositive: true }}
-          icon={Banknote}
-          color="amber"
-          delay={3}
-        />
-        <StatCard
-          title="Pending Tasks"
-          value={pendingTasks}
-          trend={{ value: "5 urgent", isPositive: false }}
-          icon={Clock}
-          color="rose"
-          delay={4}
-        />
-      </div>
+      {/* BENTO GRID MAIN LAYOUT */}
+      <div className="bento-grid bento-dashboard">
+        {/* ROW 1: STAT CARDS */}
+        <div className="bento-col-span-1">
+          <StatCard
+            title="Total Contracts"
+            value={projectCount}
+            trend={{ value: "Recorded in database", isPositive: true }}
+            icon={ClipboardList}
+            color="indigo"
+            delay={1}
+          />
+        </div>
 
-      {/* MAIN GRID: Projects + Activity Timeline */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Projects Section - 2/3 width */}
-        <div className="lg:col-span-2 space-y-5">
+        <div className="bento-col-span-1">
+          <StatCard
+            title="Active Projects"
+            value={activeProjects}
+            trend={{ value: `${projectCount > 0 ? Math.round((activeProjects / projectCount) * 100) : 0}% utilization`, isPositive: true }}
+            icon={Construction}
+            color="emerald"
+            delay={2}
+          />
+        </div>
+
+        <div className="bento-col-span-2">
+          <StatCard
+            title="Total Value"
+            value={formatLKR(totalValue)}
+            trend={{ value: "All contracts combined", isPositive: true }}
+            icon={Banknote}
+            color="amber"
+            delay={3}
+          />
+        </div>
+
+        {/* ROW 2: PROJECTS & ACTIVITY */}
+        <div className="bento-col-span-3 space-y-5">
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-bold text-slate-900">Recent Contracts</h3>
             <span className="text-sm text-indigo-600 font-medium cursor-pointer hover:underline">
@@ -149,8 +148,16 @@ async function AdminDashboard() {
           )}
         </div>
 
-        {/* Activity Timeline - 1/3 width */}
-        <div className="lg:col-span-1">
+        {/* SIDE COLUMN: PENDING TASKS + ACTIVITY */}
+        <div className="bento-col-span-1 space-y-6">
+          <StatCard
+            title="Pending Tasks"
+            value={pendingTasks}
+            trend={{ value: "5 urgent", isPositive: false }}
+            icon={Clock}
+            color="rose"
+            delay={4}
+          />
           <ActivityTimeline activities={activities} />
         </div>
       </div>
