@@ -7,15 +7,8 @@ export const dynamic = 'force-dynamic'
 import { NewProjectDialog } from "@/components/projects/NewProjectDialog"
 import { StatCard } from "@/components/dashboard/StatCard"
 import { ProjectCard } from "@/components/dashboard/ProjectCard"
-import { ActivityTimeline, getMockActivities } from "@/components/dashboard/ActivityTimeline"
-import { ClipboardList, Construction, Banknote, Clock } from "lucide-react"
-
-const formatLKR = (amount: number) => {
-  if (amount >= 1000000) {
-    return `Rs. ${(amount / 1000000).toFixed(1)}M`
-  }
-  return new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR' }).format(amount)
-}
+import { ActivityTimeline, ActivityItem } from "@/components/dashboard/ActivityTimeline"
+import { ClipboardList, Construction, Clock, CheckCircle2 } from "lucide-react"
 
 import { WelcomeHeader } from "@/components/dashboard/WelcomeHeader"
 
@@ -36,7 +29,7 @@ export default async function DashboardRoot() {
   // 3. SWITCH VIEW based on Role
   if (profile?.role === 'editor') {
     // Return the Admin Dashboard
-    return <AdminDashboard profile={profile} />
+    return <AdminDashboard profile={profile} user={user} />
   } else if (user) {
     // Return the Laborer/Viewer/Auditor Personal Dashboard
     return <PersonalView userId={user.id} role={profile?.role} />
@@ -48,73 +41,99 @@ export default async function DashboardRoot() {
 // ---------------------------------------------
 // ENHANCED ADMIN DASHBOARD
 // ---------------------------------------------
-async function AdminDashboard({ profile }: { profile: any }) {
+async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
   const supabase = await createClient()
 
-  // 1. Fetch Projects
-  const { data: projects } = await supabase
-    .from('projects')
-    .select('*')
-    .is('deleted_at', null)
-    .order('created_at', { ascending: false })
+  // Fetch all necessary data in parallel
+  const [
+    { data: projects },
+    { data: auditLogs },
+    { data: assignments },
+    { count: pendingLeaves },
+    { count: draftBills },
+  ] = await Promise.all([
+    supabase.from('projects').select('*, project_tasks(progress)').is('deleted_at', null).order('created_at', { ascending: false }),
+    supabase.from('admin_audit_logs').select('id, action, entity_type, entity_id, changes, created_at, profiles:performed_by(full_name)').order('created_at', { ascending: false }).limit(6),
+    supabase.from('employee_project_assignments').select('project_id').eq('is_active', true),
+    supabase.from('leave_requests').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
+    supabase.from('bill_requests').select('*', { count: 'exact', head: true }).eq('status', 'draft'),
+  ])
 
-  // Compute Stats
+  // Extract first name for greeting
+  const firstName = profile?.full_name?.split(' ')[0] || user.email?.split('@')[0] || 'User'
+
+  // Calculate top-level stats
   const projectCount = projects?.length || 0
   const activeProjects = projects?.filter(p => p.status === 'active' || p.status === 'in_progress').length || 0
-  const totalValue = projects?.reduce((acc, p) => acc + (Number(p.contract_value) || 0), 0) || 0
-  const pendingTasks = 23 // Placeholder - can be connected to real data later
+  const completedProjects = projects?.filter(p => p.status === 'completed').length || 0
 
-  // Get mock activities for timeline
-  const activities = getMockActivities()
+  // Real pending tasks count
+  const pendingTasks = (pendingLeaves || 0) + (draftBills || 0)
 
-  // Get first name from profile
-  const firstName = profile?.full_name?.split(' ')[0] || 'User'
+  // Map worker counts per project
+  const workerCounts: Record<string, number> = {}
+  if (assignments) {
+    assignments.forEach(a => {
+      workerCounts[a.project_id] = (workerCounts[a.project_id] || 0) + 1
+    })
+  }
+
+  // Map audit logs to ActivityItem
+  const activities: ActivityItem[] = (auditLogs || []).map(log => ({
+    id: log.id,
+    action: log.action,
+    entity_type: log.entity_type,
+    user_name: (log.profiles as any)?.full_name || 'System',
+    created_at: log.created_at
+  }))
 
   return (
     <div className="space-y-8 pb-8">
-      {/* HEADER SECTION */}
+      {/* SECTION 1: HEADER */}
       <WelcomeHeader firstName={firstName} role={profile?.role}>
         <NewProjectDialog />
       </WelcomeHeader>
 
-      {/* BENTO GRID MAIN LAYOUT */}
-      <div className="bento-grid bento-dashboard">
-        {/* ROW 1: STAT CARDS */}
-        <div className="bento-col-span-1">
-          <StatCard
-            title="Total Contracts"
-            value={projectCount}
-            trend={{ value: "Recorded in database", isPositive: true }}
-            icon={ClipboardList}
-            color="indigo"
-            delay={1}
-          />
-        </div>
+      {/* SECTION 2: STAT CARDS (4 Column Grid) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+        <StatCard
+          title="Total Contracts"
+          value={projectCount}
+          trend={{ value: "Recorded in database", isPositive: true }}
+          icon={ClipboardList}
+          color="indigo"
+          delay={1}
+        />
+        <StatCard
+          title="Active Projects"
+          value={activeProjects}
+          trend={{ value: `${projectCount > 0 ? Math.round((activeProjects / projectCount) * 100) : 0}% utilization`, isPositive: true }}
+          icon={Construction}
+          color="emerald"
+          delay={2}
+        />
+        <StatCard
+          title="Completed Projects"
+          value={completedProjects}
+          trend={{ value: "On track", isPositive: true }}
+          icon={CheckCircle2}
+          color="amber"
+          delay={3}
+        />
+        <StatCard
+          title="Pending Actions"
+          value={pendingTasks}
+          trend={{ value: "5 urgent", isPositive: false }}
+          icon={Clock}
+          color="rose"
+          delay={4}
+        />
+      </div>
 
-        <div className="bento-col-span-1">
-          <StatCard
-            title="Active Projects"
-            value={activeProjects}
-            trend={{ value: `${projectCount > 0 ? Math.round((activeProjects / projectCount) * 100) : 0}% utilization`, isPositive: true }}
-            icon={Construction}
-            color="emerald"
-            delay={2}
-          />
-        </div>
-
-        <div className="bento-col-span-2">
-          <StatCard
-            title="Total Value"
-            value={formatLKR(totalValue)}
-            trend={{ value: "All contracts combined", isPositive: true }}
-            icon={Banknote}
-            color="amber"
-            delay={3}
-          />
-        </div>
-
-        {/* ROW 2: PROJECTS & ACTIVITY */}
-        <div className="bento-col-span-3 space-y-5">
+      {/* SECTION 3: MAIN CONTENT (2/3 width Projects, 1/3 width Activity) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left Area: Project Cards */}
+        <div className="lg:col-span-2 space-y-5">
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-bold text-slate-900">Recent Contracts</h3>
             <span className="text-sm text-indigo-600 font-medium cursor-pointer hover:underline">
@@ -124,20 +143,27 @@ async function AdminDashboard({ profile }: { profile: any }) {
 
           {projects && projects.length > 0 ? (
             <div className="grid gap-5 md:grid-cols-2">
-              {projects.slice(0, 4).map((project) => (
-                <ProjectCard
-                  key={project.id}
-                  id={project.id}
-                  name={project.name}
-                  contractNo={project.contract_no}
-                  status={project.status}
-                  endDateTarget={project.end_date_target}
-                  contractValue={project.contract_value}
-                  location={project.location}
-                  progress={0} // TODO: connect to real progress
-                  workersCount={0} // TODO: connect to real workers count
-                />
-              ))}
+              {projects.slice(0, 4).map((project) => {
+                // Calculate average progress of all tasks
+                const avgProgress = project.project_tasks?.length > 0
+                  ? Math.round((project.project_tasks as any[]).reduce((s, t) => s + (t.progress || 0), 0) / project.project_tasks.length)
+                  : 0
+
+                return (
+                  <ProjectCard
+                    key={project.id}
+                    id={project.id}
+                    name={project.name}
+                    contractNo={project.contract_no}
+                    status={project.status}
+                    endDateTarget={project.end_date_target}
+                    contractValue={project.contract_value}
+                    location={project.location}
+                    progress={avgProgress}
+                    workersCount={workerCounts[project.id] || 0}
+                  />
+                )
+              })}
             </div>
           ) : (
             <div className="flex h-64 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50">
@@ -148,16 +174,8 @@ async function AdminDashboard({ profile }: { profile: any }) {
           )}
         </div>
 
-        {/* SIDE COLUMN: PENDING TASKS + ACTIVITY */}
-        <div className="bento-col-span-1 space-y-6">
-          <StatCard
-            title="Pending Tasks"
-            value={pendingTasks}
-            trend={{ value: "5 urgent", isPositive: false }}
-            icon={Clock}
-            color="rose"
-            delay={4}
-          />
+        {/* Right Area: Activity Feed */}
+        <div>
           <ActivityTimeline activities={activities} />
         </div>
       </div>

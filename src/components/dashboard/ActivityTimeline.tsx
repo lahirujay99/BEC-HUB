@@ -1,14 +1,16 @@
 import { cn } from "@/lib/utils"
-import { CheckCircle, FileText, AlertCircle, Banknote, UserPlus, Camera } from "lucide-react"
+import { CheckCircle, FileText, AlertCircle, Banknote, UserPlus, RefreshCw, LogIn, Activity, PlusCircle, Trash2 } from "lucide-react"
+import { formatDistanceToNow } from "date-fns"
 
-type ActivityType = "completed" | "document" | "warning" | "payment" | "user" | "evidence"
+export type ActivityActionType = "CREATE" | "UPDATE" | "DELETE" | "LOGIN" | string
+export type ActivityEntityType = "project" | "profile" | "payment" | "attendance" | "leave_request" | "bill_request" | string
 
-interface ActivityItem {
+export interface ActivityItem {
     id: string
-    type: ActivityType
-    title: string
-    description: string
-    timestamp: string
+    action: ActivityActionType
+    entity_type: ActivityEntityType
+    user_name: string
+    created_at: string
 }
 
 interface ActivityTimelineProps {
@@ -16,13 +18,26 @@ interface ActivityTimelineProps {
     className?: string
 }
 
-const activityConfig: Record<ActivityType, { icon: typeof CheckCircle; dotClass: string }> = {
-    completed: { icon: CheckCircle, dotClass: "timeline-dot-green" },
-    document: { icon: FileText, dotClass: "timeline-dot-blue" },
-    warning: { icon: AlertCircle, dotClass: "timeline-dot-amber" },
-    payment: { icon: Banknote, dotClass: "timeline-dot-rose" },
-    user: { icon: UserPlus, dotClass: "timeline-dot-green" },
-    evidence: { icon: Camera, dotClass: "timeline-dot-blue" },
+// Map the action and entity type to specific visual styles
+function getActivityVisuals(action: string, entityType: string) {
+    const key = `${action}_${entityType}`.toUpperCase()
+
+    // Specific combinations
+    if (action === 'CREATE' && entityType === 'project') return { icon: PlusCircle, dotClass: "timeline-dot-green", title: "New Project Created" }
+    if (action === 'UPDATE' && entityType === 'project') return { icon: RefreshCw, dotClass: "timeline-dot-blue", title: "Project Updated" }
+    if (action === 'CREATE' && entityType === 'profile') return { icon: UserPlus, dotClass: "timeline-dot-green", title: "New User Added" }
+    if (action === 'UPDATE' && entityType === 'attendance') return { icon: CheckCircle, dotClass: "timeline-dot-emerald", title: "Attendance Recorded" }
+    if (action === 'CREATE' && entityType === 'payment') return { icon: Banknote, dotClass: "timeline-dot-rose", title: "Payment Recorded" }
+    if (action === 'CREATE' && entityType === 'leave_request') return { icon: FileText, dotClass: "timeline-dot-amber", title: "Leave Request Submitted" }
+
+    // Fallbacks by action
+    if (action === 'CREATE') return { icon: PlusCircle, dotClass: "timeline-dot-green", title: `New ${entityType} Created` }
+    if (action === 'UPDATE') return { icon: RefreshCw, dotClass: "timeline-dot-blue", title: `${entityType} Updated` }
+    if (action === 'DELETE') return { icon: Trash2, dotClass: "timeline-dot-rose", title: "Record Deleted" }
+    if (action === 'LOGIN') return { icon: LogIn, dotClass: "timeline-dot-indigo", title: "User Logged In" }
+
+    // Ultimate fallback
+    return { icon: Activity, dotClass: "timeline-dot-slate", title: `${action} on ${entityType}` }
 }
 
 export function ActivityTimeline({ activities, className }: ActivityTimelineProps) {
@@ -41,79 +56,41 @@ export function ActivityTimeline({ activities, className }: ActivityTimelineProp
 
                 {/* Timeline items */}
                 <div className="space-y-1">
-                    {activities.map((activity) => {
-                        const config = activityConfig[activity.type]
-                        const Icon = config.icon
+                    {activities.length === 0 ? (
+                        <div className="py-6 text-center text-sm text-slate-500">
+                            No recent activity found.
+                        </div>
+                    ) : (
+                        activities.map((activity) => {
+                            const { icon: Icon, dotClass, title } = getActivityVisuals(activity.action, activity.entity_type)
+                            let timeAgo = "Just now"
+                            try {
+                                timeAgo = formatDistanceToNow(new Date(activity.created_at), { addSuffix: true })
+                            } catch (e) { }
 
-                        return (
-                            <div key={activity.id} className="flex gap-4 py-3 relative">
-                                <div
-                                    className={cn(
-                                        "flex h-6 w-6 shrink-0 items-center justify-center rounded-full z-10",
-                                        config.dotClass
-                                    )}
-                                >
-                                    <Icon className="h-3.5 w-3.5" />
-                                </div>
+                            return (
+                                <div key={activity.id} className="flex gap-4 py-3 relative">
+                                    <div
+                                        className={cn(
+                                            "flex h-7 w-7 shrink-0 items-center justify-center rounded-full z-10 border-2 border-white",
+                                            dotClass
+                                        )}
+                                    >
+                                        <Icon className="h-3.5 w-3.5" />
+                                    </div>
 
-                                <div className="flex-1 min-w-0">
-                                    <h4 className="text-sm font-semibold text-slate-900 truncate">{activity.title}</h4>
-                                    <p className="text-xs text-slate-500 truncate">{activity.description}</p>
-                                    <span className="text-xs text-slate-400">{activity.timestamp}</span>
+                                    <div className="flex-1 min-w-0 pt-0.5">
+                                        <h4 className="text-sm font-semibold text-slate-900 truncate capitalize">{title.replace(/_/g, ' ')}</h4>
+                                        <p className="text-xs text-slate-500 truncate mt-0.5">By {activity.user_name}</p>
+                                        <span className="text-xs text-slate-400 block mt-1">{timeAgo}</span>
+                                    </div>
                                 </div>
-                            </div>
-                        )
-                    })}
+                            )
+                        })
+                    )}
                 </div>
             </div>
         </div>
     )
 }
 
-// Mock data generator for demo purposes
-export function getMockActivities(): ActivityItem[] {
-    return [
-        {
-            id: "1",
-            type: "completed",
-            title: "Milestone Completed",
-            description: "Phase 2 foundation work done",
-            timestamp: "2 hours ago",
-        },
-        {
-            id: "2",
-            type: "document",
-            title: "Document Uploaded",
-            description: "Invoice #WB-2024-456 added",
-            timestamp: "4 hours ago",
-        },
-        {
-            id: "3",
-            type: "warning",
-            title: "Material Request",
-            description: "PVC Pipes - 200 units pending",
-            timestamp: "Yesterday",
-        },
-        {
-            id: "4",
-            type: "payment",
-            title: "Payment Processed",
-            description: "Advance payment completed",
-            timestamp: "Yesterday",
-        },
-        {
-            id: "5",
-            type: "user",
-            title: "New Worker Added",
-            description: "Team member joined project",
-            timestamp: "2 days ago",
-        },
-        {
-            id: "6",
-            type: "evidence",
-            title: "Evidence Uploaded",
-            description: "12 site photos added",
-            timestamp: "3 days ago",
-        },
-    ]
-}

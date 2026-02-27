@@ -2,8 +2,9 @@ import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ProgressBar } from "@/components/ui/progress"
-import { ArrowRight, MapPin, Users, Banknote } from "lucide-react"
+import { ArrowRight, MapPin, Users, CalendarClock } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { differenceInDays, parseISO } from "date-fns"
 
 interface ProjectCardProps {
     id: string
@@ -17,12 +18,7 @@ interface ProjectCardProps {
     workersCount?: number
 }
 
-const formatLKR = (amount: number) => {
-    if (amount >= 1000000) {
-        return `Rs. ${(amount / 1000000).toFixed(1)}M`
-    }
-    return new Intl.NumberFormat("en-LK", { style: "currency", currency: "LKR" }).format(amount)
-}
+
 
 const getStatusBadgeClass = (status: string) => {
     switch (status.toLowerCase()) {
@@ -50,19 +46,38 @@ export function ProjectCard({
     progress = 0,
     workersCount = 0,
 }: ProjectCardProps) {
+    // Health Target Logic
+    const daysRemaining = differenceInDays(parseISO(endDateTarget), new Date())
+    let healthColor = "bg-slate-300" // fallback
+    if (status.toLowerCase() === 'completed') {
+        healthColor = "bg-indigo-500" // Done 
+    } else if (daysRemaining > 60) {
+        healthColor = "bg-emerald-500" // On track
+    } else if (daysRemaining > 15) {
+        healthColor = "bg-amber-500" // Approaching
+    } else {
+        healthColor = "bg-rose-500" // Urgent/Overdue
+    }
+
     return (
         <div className="glass-card-solid rounded-2xl p-6 hover-elevate group">
             {/* Header */}
             <div className="flex items-start justify-between mb-4">
-                <Badge
-                    variant="outline"
-                    className={cn("font-semibold text-xs uppercase tracking-wide", getStatusBadgeClass(status))}
-                >
-                    {status.replace("_", " ")}
-                </Badge>
-                <span className="text-xs text-slate-400">
-                    Target: {new Date(endDateTarget).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                </span>
+                <div className="flex items-center gap-2">
+                    <Badge
+                        variant="outline"
+                        className={cn("font-semibold text-xs uppercase tracking-wide", getStatusBadgeClass(status))}
+                    >
+                        {status.replace("_", " ")}
+                    </Badge>
+                    <div title="Health Target" className={cn("h-2.5 w-2.5 rounded-full animate-pulse-soft", healthColor)} />
+                </div>
+                <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+                    <CalendarClock className="h-3.5 w-3.5" />
+                    <span>
+                        {new Date(endDateTarget).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                    </span>
+                </div>
             </div>
 
             {/* Title & Code */}
@@ -78,10 +93,6 @@ export function ProjectCard({
 
             {/* Meta Grid */}
             <div className="flex items-center justify-between pt-4 border-t border-slate-100">
-                <div className="flex items-center gap-1.5 text-slate-500">
-                    <Banknote className="h-4 w-4" />
-                    <span className="text-sm font-semibold text-slate-900">{formatLKR(contractValue)}</span>
-                </div>
                 <div className="flex items-center gap-1.5 text-slate-500">
                     <MapPin className="h-4 w-4" />
                     <span className="text-sm">{location || "N/A"}</span>

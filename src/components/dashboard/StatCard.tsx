@@ -1,9 +1,12 @@
 import { cn } from "@/lib/utils"
 import { LucideIcon } from "lucide-react"
+import { AnimatedCounter } from "./AnimatedCounter"
 
 interface StatCardProps {
     title: string
-    value: string | number
+    value: number
+    prefix?: string
+    suffix?: string
     trend?: {
         value: string
         isPositive: boolean
@@ -11,6 +14,13 @@ interface StatCardProps {
     icon: LucideIcon
     color: "indigo" | "emerald" | "amber" | "rose"
     delay?: number
+}
+
+const colorMap = {
+    indigo: "#6366f1",
+    emerald: "#10b981",
+    amber: "#f59e0b",
+    rose: "#f43f5e",
 }
 
 const colorClasses = {
@@ -39,7 +49,16 @@ const delayClasses: Record<number, string> = {
     4: "animate-fade-in-up-delay-4",
 }
 
-export function StatCard({ title, value, trend, icon: Icon, color, delay = 1 }: StatCardProps) {
+export function StatCard({
+    title,
+    value,
+    prefix = "",
+    suffix = "",
+    trend,
+    icon: Icon,
+    color,
+    delay = 1,
+}: StatCardProps) {
     const { accent, iconBg } = colorClasses[color]
 
     return (
@@ -52,12 +71,19 @@ export function StatCard({ title, value, trend, icon: Icon, color, delay = 1 }: 
         >
             <div className="flex items-center justify-between mb-4">
                 <span className="text-sm font-medium text-slate-500">{title}</span>
-                <div className={cn("flex h-10 w-10 items-center justify-center rounded-xl", iconBg)}>
+                <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", iconBg)}>
                     <Icon className="h-5 w-5" />
                 </div>
             </div>
 
-            <div className="text-3xl font-extrabold text-slate-900 mb-2">{value}</div>
+            <div className="text-3xl font-extrabold text-slate-900 mb-2">
+                <AnimatedCounter
+                    value={value}
+                    duration={1.5}
+                    prefix={prefix}
+                    suffix={suffix}
+                />
+            </div>
 
             {trend && (
                 <div
