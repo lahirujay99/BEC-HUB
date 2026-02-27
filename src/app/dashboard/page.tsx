@@ -1,4 +1,5 @@
 import { createClient } from "@/utils/supabase/server"
+import { createAdminClient } from "@/utils/supabase/admin"
 import { PersonalView } from "@/components/dashboard/PersonalView"
 
 export const dynamic = 'force-dynamic'
@@ -43,20 +44,28 @@ export default async function DashboardRoot() {
 // ---------------------------------------------
 async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
   const supabase = await createClient()
+  const adminClient = createAdminClient()
 
   // Fetch all necessary data in parallel
+  // Note: auditLogs and dailyLogs use adminClient to bypass RLS for global feeds
   const [
     { data: projects },
     { data: auditLogs },
     { data: assignments },
     { count: pendingLeaves },
     { count: draftBills },
+    { data: dailyLogs },
+    { data: allProjectNames },
+    { data: allProfiles },
   ] = await Promise.all([
     supabase.from('projects').select('*, project_tasks(progress)').is('deleted_at', null).order('created_at', { ascending: false }),
-    supabase.from('admin_audit_logs').select('id, action, entity_type, entity_id, changes, created_at, profiles:performed_by(full_name)').order('created_at', { ascending: false }).limit(6),
+    adminClient.from('admin_audit_logs').select('id, action, entity_type, entity_id, changes, created_at, profiles:performed_by(full_name)').order('created_at', { ascending: false }).limit(6),
     supabase.from('employee_project_assignments').select('project_id').eq('is_active', true),
     supabase.from('leave_requests').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
     supabase.from('bill_requests').select('*', { count: 'exact', head: true }).eq('status', 'draft'),
+    adminClient.from('daily_logs').select('id, date, created_at, project_id, created_by').order('created_at', { ascending: false }).limit(6),
+    adminClient.from('projects').select('id, name').is('deleted_at', null),
+    adminClient.from('profiles').select('id, full_name'),
   ])
 
   // Extract first name for greeting
@@ -78,21 +87,62 @@ async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
     })
   }
 
-  // Map audit logs to ActivityItem
-  const activities: ActivityItem[] = (auditLogs || []).map(log => ({
-    id: log.id,
-    action: log.action,
-    entity_type: log.entity_type,
-    user_name: (log.profiles as any)?.full_name || 'System',
-    created_at: log.created_at
-  }))
+  // Build project name lookup
+  const projectNames: Record<string, string> = {}
+  if (allProjectNames) {
+    allProjectNames.forEach(p => {
+      projectNames[p.id] = p.name
+    })
+  }
+
+  // Build user name lookup
+  const userNames: Record<string, string> = {}
+  if (allProfiles) {
+    allProfiles.forEach(p => {
+      userNames[p.id] = p.full_name
+    })
+  }
+
+  // Map audit logs (Excluding daily_logs to prevent duplicates, as they are fetched directly)
+  const mappedAuditLogs: ActivityItem[] = (auditLogs || [])
+    .filter(log => log.entity_type !== 'daily_log')
+    .map(log => ({
+      id: log.id,
+      action: log.action,
+      entity_type: log.entity_type,
+      user_name: (log.profiles as any)?.full_name || 'System',
+      created_at: log.created_at
+    }))
+
+  // Map daily logs
+  const mappedDailyLogs: ActivityItem[] = (dailyLogs || []).map(log => {
+    const pName = projectNames[log.project_id]
+    const uName = userNames[log.created_by]
+
+    return {
+      id: `dl_${log.id}`, // Prefix to avoid ID collisions
+      action: 'CREATE',
+      entity_type: 'daily_log',
+      user_name: uName || 'System',
+      project_name: pName || undefined,
+      log_date: log.date,
+      created_at: log.created_at
+    }
+  })
+
+  // Merge, sort, and slice the top 6
+  const activities: ActivityItem[] = [...mappedAuditLogs, ...mappedDailyLogs]
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    .slice(0, 6)
 
   return (
     <div className="space-y-8 pb-8">
       {/* SECTION 1: HEADER */}
-      <WelcomeHeader firstName={firstName} role={profile?.role}>
-        <NewProjectDialog />
-      </WelcomeHeader>
+      <div className="animate-fade-in-up">
+        <WelcomeHeader firstName={firstName} role={profile?.role}>
+          <NewProjectDialog />
+        </WelcomeHeader>
+      </div>
 
       {/* SECTION 2: STAT CARDS (4 Column Grid) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
@@ -133,7 +183,7 @@ async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
       {/* SECTION 3: MAIN CONTENT (2/3 width Projects, 1/3 width Activity) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Area: Project Cards */}
-        <div className="lg:col-span-2 space-y-5">
+        <div className="lg:col-span-2 space-y-5 animate-fade-in-up-delay-3">
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-bold text-slate-900">Recent Contracts</h3>
             <span className="text-sm text-indigo-600 font-medium cursor-pointer hover:underline">
@@ -175,7 +225,7 @@ async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
         </div>
 
         {/* Right Area: Activity Feed */}
-        <div>
+        <div className="animate-fade-in-up-delay-4">
           <ActivityTimeline activities={activities} />
         </div>
       </div>

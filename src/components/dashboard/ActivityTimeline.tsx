@@ -10,6 +10,8 @@ export interface ActivityItem {
     action: ActivityActionType
     entity_type: ActivityEntityType
     user_name: string
+    project_name?: string
+    log_date?: string
     created_at: string
 }
 
@@ -29,6 +31,8 @@ function getActivityVisuals(action: string, entityType: string) {
     if (action === 'UPDATE' && entityType === 'attendance') return { icon: CheckCircle, dotClass: "timeline-dot-emerald", title: "Attendance Recorded" }
     if (action === 'CREATE' && entityType === 'payment') return { icon: Banknote, dotClass: "timeline-dot-rose", title: "Payment Recorded" }
     if (action === 'CREATE' && entityType === 'leave_request') return { icon: FileText, dotClass: "timeline-dot-amber", title: "Leave Request Submitted" }
+    if (action === 'CREATE' && entityType === 'daily_log') return { icon: FileText, dotClass: "timeline-dot-blue", title: "Daily Log Created" }
+    if (action === 'UPDATE' && entityType === 'daily_log') return { icon: RefreshCw, dotClass: "timeline-dot-blue", title: "Daily Log Updated" }
 
     // Fallbacks by action
     if (action === 'CREATE') return { icon: PlusCircle, dotClass: "timeline-dot-green", title: `New ${entityType} Created` }
@@ -81,8 +85,16 @@ export function ActivityTimeline({ activities, className }: ActivityTimelineProp
 
                                     <div className="flex-1 min-w-0 pt-0.5">
                                         <h4 className="text-sm font-semibold text-slate-900 truncate capitalize">{title.replace(/_/g, ' ')}</h4>
-                                        <p className="text-xs text-slate-500 truncate mt-0.5">By {activity.user_name}</p>
-                                        <span className="text-xs text-slate-400 block mt-1">{timeAgo}</span>
+                                        {activity.project_name && (
+                                            <p className="text-xs text-indigo-600 font-medium truncate mt-0.5">
+                                                On {activity.project_name}{activity.log_date ? ` • ${activity.log_date}` : ''}
+                                            </p>
+                                        )}
+                                        <div className="flex items-center gap-1 mt-0.5">
+                                            <p className="text-xs text-slate-500 truncate">By {activity.user_name}</p>
+                                            <span className="text-xs text-slate-400">•</span>
+                                            <span className="text-xs text-slate-400">{timeAgo}</span>
+                                        </div>
                                     </div>
                                 </div>
                             )

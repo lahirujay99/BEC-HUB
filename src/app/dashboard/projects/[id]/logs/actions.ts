@@ -3,6 +3,7 @@
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { requireEditor } from '@/lib/auth-check'
+import { logAuditAction } from '@/lib/audit'
 
 const revalidate = (projectId: string) =>
   revalidatePath(`/dashboard/projects/${projectId}/logs`)
@@ -46,6 +47,13 @@ export async function createDailyLog(formData: FormData, projectId: string) {
     return { success: false, message: 'Failed to create log' }
   }
 
+  await logAuditAction({
+    action: 'CREATE',
+    entityType: 'daily_log',
+    entityId: projectId,
+    changes: { date }
+  })
+
   revalidate(projectId)
   return { success: true, message: 'Daily log entry created' }
 }
@@ -84,6 +92,13 @@ export async function updateDailyLog(logId: string, projectId: string, formData:
     return { success: false, message: 'Failed to update log' }
   }
 
+  await logAuditAction({
+    action: 'UPDATE',
+    entityType: 'daily_log',
+    entityId: projectId,
+    changes: { logId }
+  })
+
   revalidate(projectId)
   return { success: true, message: 'Log updated successfully' }
 }
@@ -109,6 +124,12 @@ export async function deleteDailyLog(logId: string, projectId: string) {
     console.error("DELETE ERROR:", error)
     return { success: false, message: 'Failed to delete log' }
   }
+
+  await logAuditAction({
+    action: 'DELETE',
+    entityType: 'daily_log',
+    entityId: projectId,
+  })
 
   revalidate(projectId)
   return { success: true, message: 'Log deleted successfully' }

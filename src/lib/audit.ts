@@ -1,4 +1,5 @@
 import { createClient as createServerClient } from "@/utils/supabase/server"
+import { createAdminClient } from "@/utils/supabase/admin"
 
 type AuditLogInput = {
     action: 'CREATE' | 'UPDATE' | 'DELETE' | 'LOGIN' | string
@@ -25,7 +26,9 @@ export async function logAuditAction(input: AuditLogInput) {
         const userAgent = headersList.get('user-agent') || 'Unknown'
         const ipAddress = headersList.get('x-forwarded-for') || 'Unknown'
 
-        const { error } = await supabase
+        const adminClient = createAdminClient()
+
+        const { error } = await adminClient
             .from('admin_audit_logs')
             .insert({
                 performed_by: user.id,
