@@ -110,6 +110,9 @@ export function EditLogDialog({ projectId, log }: { projectId: string, log: Dail
                             required
                             rows={4}
                         />
+                        <p className="text-[10px] text-slate-500 pt-1 pl-1">
+                            Tip: Type @Name to mention a team member and notify them.
+                        </p>
                     </div>
 
                     <Button type="submit" disabled={loading} className="w-full bg-indigo-600 hover:bg-indigo-700">

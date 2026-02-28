@@ -2,6 +2,7 @@
 
 import { createClient as createServerClient } from "@/utils/supabase/server"
 import { logAuditAction } from "@/lib/audit"
+import { createNotification } from "@/lib/actions/notifications"
 
 export interface AttendanceQueryOptions {
     startDate: string
@@ -101,6 +102,29 @@ export async function upsertAttendance(records: AttendanceUpsertData[]) {
             entityType: 'attendance',
             changes: { count: recordsToInsert.length }
         })
+
+        // Only notify if more than 5 records were submitted (bulk update = worth notifying)
+        if (recordsToInsert.length >= 5) {
+            const { data: execs } = await supabase
+                .from('profiles')
+                .select('id')
+                .in('role', ['executive'])
+
+            if (execs) {
+                await Promise.all(
+                    execs
+                        .filter(e => e.id !== user.id)
+                        .map(e => createNotification(
+                            e.id,
+                            'Attendance Updated',
+                            `${recordsToInsert.length} attendance records were recorded.`,
+                            'attendance',
+                            undefined,
+                            '/dashboard/hr/attendance'
+                        ))
+                )
+            }
+        }
 
         return { success: true }
     } catch (error: any) {

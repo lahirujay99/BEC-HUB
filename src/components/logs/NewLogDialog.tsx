@@ -170,6 +170,9 @@ export function NewLogDialog({
               defaultValue={prefill?.work_description ?? ''}
               key={`d-${copied}`}
             />
+            <p className="text-[10px] text-slate-500 pt-1">
+              Tip: Type @Name to mention a team member and notify them.
+            </p>
           </div>
 
           <Button type="submit" disabled={loading} className="w-full">

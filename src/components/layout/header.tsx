@@ -2,8 +2,9 @@
 
 import { usePathname } from "next/navigation"
 import Link from "next/link"
-import { Bell, Settings, ChevronRight, ChevronDown, LogOut, User as UserIcon, Home } from "lucide-react"
+import { Settings, ChevronRight, ChevronDown, LogOut, User as UserIcon, Home } from "lucide-react"
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar"
+import { NotificationBell } from "./notifications/NotificationBell"
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -96,14 +97,7 @@ export function Header({ user, profile, onSignOut }: HeaderProps) {
                 {/* Right: Actions & Profile */}
                 <div className="flex shrink-0 items-center gap-3">
                     {/* Notification Bell */}
-                    <button
-                        className="relative flex h-10 w-10 items-center justify-center rounded-full text-slate-500 transition-all duration-200 hover:bg-slate-100 hover:text-slate-900"
-                        aria-label="Notifications"
-                    >
-                        <Bell className="h-5 w-5" />
-                        {/* Status indicator dot */}
-                        <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white" />
-                    </button>
+                    <NotificationBell />
 
                     {/* Settings */}
                     <button

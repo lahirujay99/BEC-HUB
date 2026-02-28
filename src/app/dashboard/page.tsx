@@ -28,7 +28,7 @@ export default async function DashboardRoot() {
     .single()
 
   // 3. SWITCH VIEW based on Role
-  if (profile?.role === 'editor') {
+  if (profile?.role === 'editor' || profile?.role === 'executive') {
     // Return the Admin Dashboard
     return <AdminDashboard profile={profile} user={user} />
   } else if (user) {
@@ -57,6 +57,7 @@ async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
     { data: dailyLogs },
     { data: allProjectNames },
     { data: allProfiles },
+    { data: userAssignments }
   ] = await Promise.all([
     supabase.from('projects').select('*, project_tasks(progress)').is('deleted_at', null).order('created_at', { ascending: false }),
     adminClient.from('admin_audit_logs').select('id, action, entity_type, entity_id, changes, created_at, profiles:performed_by(full_name)').order('created_at', { ascending: false }).limit(6),
@@ -66,7 +67,12 @@ async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
     adminClient.from('daily_logs').select('id, date, created_at, project_id, created_by').order('created_at', { ascending: false }).limit(6),
     adminClient.from('projects').select('id, name').is('deleted_at', null),
     adminClient.from('profiles').select('id, full_name'),
+    // Query assigned projects for the current user
+    supabase.from('employee_project_assignments').select('project_id').eq('employee_id', user.id).eq('is_active', true)
   ])
+
+  // Get user's active project IDs
+  const userProjectIds = userAssignments?.map(a => a.project_id) || []
 
   // Extract first name for greeting
   const firstName = profile?.full_name?.split(' ')[0] || user.email?.split('@')[0] || 'User'
@@ -106,13 +112,32 @@ async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
   // Map audit logs (Excluding daily_logs to prevent duplicates, as they are fetched directly)
   const mappedAuditLogs: ActivityItem[] = (auditLogs || [])
     .filter(log => log.entity_type !== 'daily_log')
-    .map(log => ({
-      id: log.id,
-      action: log.action,
-      entity_type: log.entity_type,
-      user_name: (log.profiles as any)?.full_name || 'System',
-      created_at: log.created_at
-    }))
+    .map(log => {
+      // Determine link based on entity type
+      let link_url = undefined
+      let project_id = undefined
+      if (log.entity_type === 'project' && log.entity_id) {
+        link_url = `/dashboard/projects/${log.entity_id}`
+        project_id = log.entity_id
+      } else if (log.entity_type === 'payment') {
+        link_url = `/dashboard/hr/payments`
+      } else if (log.entity_type === 'attendance') {
+        link_url = `/dashboard/hr/attendance`
+      } else if (log.entity_type === 'leave_request') {
+        link_url = `/dashboard/hr/leave`
+      }
+
+      return {
+        id: log.id,
+        action: log.action,
+        entity_type: log.entity_type,
+        entity_id: log.entity_id,
+        project_id: project_id, // Populate project_id
+        link_url,
+        user_name: (log.profiles as any)?.full_name || 'System',
+        created_at: log.created_at
+      }
+    })
 
   // Map daily logs
   const mappedDailyLogs: ActivityItem[] = (dailyLogs || []).map(log => {
@@ -123,6 +148,9 @@ async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
       id: `dl_${log.id}`, // Prefix to avoid ID collisions
       action: 'CREATE',
       entity_type: 'daily_log',
+      entity_id: log.id,
+      project_id: log.project_id, // Populate project_id
+      link_url: `/dashboard/projects/${log.project_id}/logs`,
       user_name: uName || 'System',
       project_name: pName || undefined,
       log_date: log.date,
@@ -226,7 +254,7 @@ async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
 
         {/* Right Area: Activity Feed */}
         <div className="animate-fade-in-up-delay-4">
-          <ActivityTimeline activities={activities} />
+          <ActivityTimeline activities={activities} userProjectIds={userProjectIds} />
         </div>
       </div>
     </div>

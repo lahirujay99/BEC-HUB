@@ -4,6 +4,7 @@ import { createClient as createServerClient } from "@/utils/supabase/server"
 import { revalidatePath } from "next/cache"
 import { logAuditAction } from "@/lib/audit"
 import { PaymentSchema } from "@/lib/validations/user"
+import { createNotification } from "@/lib/actions/notifications"
 
 export async function recordPayment(formData: FormData) {
     const supabase = await createServerClient()
@@ -49,6 +50,27 @@ export async function recordPayment(formData: FormData) {
             entityId: record.id,
             changes: { employee_id, project_id, amount, payment_type, payment_method, payment_date }
         })
+
+        // Notify editors/executives about the new payment
+        const { data: execs } = await supabase
+            .from('profiles')
+            .select('id')
+            .in('role', ['editor', 'executive'])
+
+        if (execs) {
+            await Promise.all(
+                execs
+                    .filter(e => e.id !== user.id) // Exclude recorder
+                    .map(e => createNotification(
+                        e.id,
+                        'Payment Recorded',
+                        `A ${payment_type} payment of Rs. ${amount.toLocaleString()} was recorded.`,
+                        'payment',
+                        record.id,
+                        '/dashboard/hr/payments'
+                    ))
+            )
+        }
 
         revalidatePath('/dashboard/hr')
         return { success: true }

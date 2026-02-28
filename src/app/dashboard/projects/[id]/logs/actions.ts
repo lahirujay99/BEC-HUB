@@ -4,6 +4,7 @@ import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { requireEditor } from '@/lib/auth-check'
 import { logAuditAction } from '@/lib/audit'
+import { createNotification } from '@/lib/actions/notifications'
 
 const revalidate = (projectId: string) =>
   revalidatePath(`/dashboard/projects/${projectId}/logs`)
@@ -45,6 +46,40 @@ export async function createDailyLog(formData: FormData, projectId: string) {
   if (error) {
     console.error("LOG ERROR:", error)
     return { success: false, message: 'Failed to create log' }
+  }
+
+  // 1.5 Handle @mentions in work_description
+  if (work_description.includes('@')) {
+    // Extract all potential names after @ symbol
+    const mentionRegex = /@([a-zA-Z0-9_ ]+)(?=\s|$)/g
+    const matches = Array.from(work_description.matchAll(mentionRegex)).map(m => m[1].trim())
+
+    if (matches.length > 0) {
+      // Find matching profiles
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, full_name')
+        .in('full_name', matches)
+
+      if (profiles && profiles.length > 0) {
+        // Fetch project name for context
+        const { data: project } = await supabase.from('projects').select('name').eq('id', projectId).single()
+        const pName = project?.name || 'a project'
+
+        // Create a notification for each mentioned user
+        const notificationPromises = profiles.map(profile =>
+          createNotification(
+            profile.id,
+            'You were mentioned',
+            `${user.email?.split('@')[0] || 'Someone'} mentioned you in a daily log for ${pName}.`,
+            'daily_log',
+            projectId,
+            `/dashboard/projects/${projectId}/logs`
+          )
+        )
+        await Promise.all(notificationPromises)
+      }
+    }
   }
 
   await logAuditAction({
@@ -90,6 +125,43 @@ export async function updateDailyLog(logId: string, projectId: string, formData:
   if (error) {
     console.error("UPDATE ERROR:", error)
     return { success: false, message: 'Failed to update log' }
+  }
+
+  // 1.5b Handle @mentions in work_description on update
+  if (work_description.includes('@')) {
+    const mentionRegex = /@([a-zA-Z0-9_ ]+)(?=\s|$)/g
+    const matches = Array.from(work_description.matchAll(mentionRegex)).map(m => m[1].trim())
+
+    if (matches.length > 0) {
+      // Use case-insensitive partial matching instead of exact match
+      const orFilter = matches.map(m => `full_name.ilike.%${m}%`).join(',')
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, full_name')
+        .or(orFilter)
+
+      if (profiles && profiles.length > 0) {
+        // Fetch project name for context and user for sender name
+        const [{ data: project }, user] = await Promise.all([
+          supabase.from('projects').select('name').eq('id', projectId).single(),
+          requireEditor() // safe because it was already called above
+        ])
+        const pName = project?.name || 'a project'
+
+        // Create notifications
+        const notificationPromises = profiles.map(profile =>
+          createNotification(
+            profile.id,
+            'You were mentioned',
+            `${user.email?.split('@')[0] || 'Someone'} mentioned you in a daily log for ${pName}.`,
+            'daily_log',
+            projectId,
+            `/dashboard/projects/${projectId}/logs`
+          )
+        )
+        await Promise.all(notificationPromises)
+      }
+    }
   }
 
   await logAuditAction({
