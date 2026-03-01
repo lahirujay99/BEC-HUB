@@ -312,3 +312,31 @@
   transform: translateY(-4px);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
 }
+
+/* ===== PROJECT CARD PREMIUM STYLES ===== */
+
+/* Status Left Accents */
+.project-card-active { border-left: 4px solid #10b981; }
+.project-card-pending { border-left: 4px solid #f59e0b; }
+.project-card-completed { border-left: 4px solid #6366f1; }
+.project-card-default { border-left: 4px solid #94a3b8; }
+
+/* Status Hover Glows */
+.card-hover-glow-active:hover {
+  box-shadow: 0 20px 40px rgba(16, 185, 129, 0.08), 0 0 0 1px rgba(16, 185, 129, 0.1);
+}
+.card-hover-glow-pending:hover {
+  box-shadow: 0 20px 40px rgba(245, 158, 11, 0.08), 0 0 0 1px rgba(245, 158, 11, 0.1);
+}
+.card-hover-glow-completed:hover {
+  box-shadow: 0 20px 40px rgba(99, 102, 241, 0.08), 0 0 0 1px rgba(99, 102, 241, 0.1);
+}
+.card-hover-glow-default:hover {
+  box-shadow: 0 20px 40px rgba(148, 163, 184, 0.08), 0 0 0 1px rgba(148, 163, 184, 0.1);
+}
+
+/* Health-Based Progress Bar Colors */
+.progress-healthy { background: linear-gradient(90deg, #10b981, #34d399); }
+.progress-warning { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.progress-critical { background: linear-gradient(90deg, #ef4444, #f87171); }
+.progress-completed { background: linear-gradient(90deg, #6366f1, #8b5cf6); }
