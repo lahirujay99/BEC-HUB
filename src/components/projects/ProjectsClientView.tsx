@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo } from "react"
-import { Search, Filter, ArrowDownUp, CheckCircle2, Clock, PlayCircle, AlertCircle, LayoutGrid, List } from "lucide-react"
+import { Search, Filter, ArrowDownUp, CheckCircle2, Clock, PlayCircle, AlertCircle } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { ProjectCard } from "@/components/dashboard/ProjectCard"
@@ -34,7 +34,6 @@ export function ProjectsClientView({ projects }: ProjectsClientViewProps) {
     const [searchQuery, setSearchQuery] = useState("")
     const [statusFilter, setStatusFilter] = useState("all")
     const [sortBy, setSortBy] = useState<SortOption>('newest')
-    const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
 
     // Derived Statistics
     const stats = useMemo(() => {
@@ -217,39 +216,12 @@ export function ProjectsClientView({ projects }: ProjectsClientViewProps) {
                         </select>
                         <ArrowDownUp className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
                     </div>
-
-                    {/* View Toggle (Grid / List) */}
-                    <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
-                        <button
-                            onClick={() => setViewMode('grid')}
-                            className={cn(
-                                "p-1.5 rounded-md transition-all",
-                                viewMode === 'grid' ? "bg-white shadow-sm text-indigo-600" : "text-slate-500 hover:text-slate-700"
-                            )}
-                            title="Grid View"
-                        >
-                            <LayoutGrid className="h-4 w-4" />
-                        </button>
-                        <button
-                            onClick={() => setViewMode('list')}
-                            className={cn(
-                                "p-1.5 rounded-md transition-all",
-                                viewMode === 'list' ? "bg-white shadow-sm text-indigo-600" : "text-slate-500 hover:text-slate-700"
-                            )}
-                            title="List View"
-                        >
-                            <List className="h-4 w-4" />
-                        </button>
-                    </div>
                 </div>
             </div>
 
             {/* 3. Grid Rendering */}
             {filteredAndSortedProjects.length > 0 ? (
-                <div className={cn(
-                    "grid gap-4 md:gap-6",
-                    viewMode === 'grid' ? "md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" : "grid-cols-1"
-                )}>
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                     {filteredAndSortedProjects.map((project, index) => (
                         <ProjectCard
                             key={project.id}
