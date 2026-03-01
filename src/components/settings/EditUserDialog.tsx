@@ -87,9 +87,10 @@ export function EditUserDialog({ user, activeProjects, departments, designations
             if (user.role === 'auditor') {
                 setFetchingProjects(true)
                 const { data } = await supabase
-                    .from('project_permissions')
+                    .from('employee_project_assignments')
                     .select('project_id')
-                    .eq('user_id', user.id)
+                    .eq('employee_id', user.id)
+                    .eq('is_active', true)
 
                 if (data) {
                     setSelectedProjects(data.map(p => p.project_id))

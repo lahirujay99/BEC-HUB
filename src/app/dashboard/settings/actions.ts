@@ -81,9 +81,9 @@ export async function updateUserProfile(
         if (role === 'auditor') {
             // First, wipe their existing permissions
             await supabaseAdmin
-                .from('project_permissions')
+                .from('employee_project_assignments')
                 .delete()
-                .eq('user_id', userId)
+                .eq('employee_id', userId)
 
             // Then, insert the new ones if provided
             if (projectIds && projectIds.length > 0) {
@@ -93,13 +93,14 @@ export async function updateUserProfile(
 
                 const permissions = projectIds.map(projectId => ({
                     project_id: projectId,
-                    user_id: userId,
-                    role: 'auditor', // They are an auditor
-                    granted_by: granterId
+                    employee_id: userId,
+                    role_on_project: 'auditor', // They are an auditor
+                    assigned_by: granterId,
+                    is_active: true
                 }))
 
                 const { error: permError } = await supabaseAdmin
-                    .from('project_permissions')
+                    .from('employee_project_assignments')
                     .insert(permissions)
 
                 if (permError) throw permError
@@ -107,9 +108,9 @@ export async function updateUserProfile(
         } else {
             // If they are no longer an auditor, ensure permissions are wiped
             await supabaseAdmin
-                .from('project_permissions')
+                .from('employee_project_assignments')
                 .delete()
-                .eq('user_id', userId)
+                .eq('employee_id', userId)
         }
 
         // Refresh the settings page
@@ -137,9 +138,20 @@ export async function deleteSystemUser(userId: string) {
             throw new Error("You cannot permanently delete your own account.")
         }
 
-        // 2. Delete the user from Supabase Auth
-        // Because of foreign key cascade constraints, this will automatically
-        // wipe their records in `profiles`, `project_permissions`, etc.
+        // 2. Clear out manual dependencies that lack ON DELETE CASCADE in the Postgres schema.
+        // The most common blockers for Auditor/recent accounts are assignments and logs.
+        await supabaseAdmin.from('employee_project_assignments').delete().eq('employee_id', userId)
+        await supabaseAdmin.from('employee_project_assignments').delete().eq('assigned_by', userId)
+        await supabaseAdmin.from('admin_audit_logs').delete().eq('performed_by', userId)
+        await supabaseAdmin.from('notifications').delete().eq('profile_id', userId)
+
+        // Ensure to nullify references where the user created something (to keep the record)
+        await supabaseAdmin.from('daily_logs').update({ created_by: null }).eq('created_by', userId)
+        await supabaseAdmin.from('material_issue_notes').update({ created_by: null }).eq('created_by', userId)
+
+        // 3. Delete the user from Supabase Auth
+        // This will automatically wipe their basic `profiles` record via the auth trigger,
+        // but it will fail if any RESTRICT foreign keys are still pointing to their UUID.
         const { error: authError } = await supabaseAdmin.auth.admin.deleteUser(userId)
 
         if (authError) throw authError
@@ -158,7 +170,7 @@ export async function deleteSystemUser(userId: string) {
 /**
  * Server Action: Create New User
  */
-export async function createUser(data: { email: string, password: string, fullName: string, role: string, projectIds?: string[] }) {
+export async function createUser(data: { email: string, password?: string, fullName: string, role: string, projectIds?: string[] }) {
     const result = await createSystemUser(data);
 
     if (result.success) {

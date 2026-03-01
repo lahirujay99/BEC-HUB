@@ -39,11 +39,34 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  // Redirect logged-in users away from auth pages
-  if (user && (request.nextUrl.pathname === '/login' || request.nextUrl.pathname === '/')) {
+  // Redirect logged-in users away from auth pages (like login/forgot password)
+  const isAuthPage = request.nextUrl.pathname === '/login' ||
+    request.nextUrl.pathname === '/forgot-password'
+
+  // These pages specifically REQUIRE a session to update the password securely.
+  // We must not redirect them to the dashboard if they have a session.
+  const isPasswordSetPage = request.nextUrl.pathname === '/reset-password' ||
+    request.nextUrl.pathname === '/set-password'
+
+  if (user && isAuthPage) {
     const url = request.nextUrl.clone()
     url.pathname = '/dashboard'
     return NextResponse.redirect(url)
+  }
+
+  // Also still redirect away from base route if logged in
+  if (user && request.nextUrl.pathname === '/') {
+    const url = request.nextUrl.clone()
+    url.pathname = '/dashboard'
+    return NextResponse.redirect(url)
+  }
+
+  // Allow unauthenticated access to auth API routes and confirmation routes
+  if (
+    request.nextUrl.pathname.startsWith('/api/auth/') ||
+    request.nextUrl.pathname.startsWith('/auth/confirm')
+  ) {
+    return supabaseResponse
   }
 
   // Role-based Route Guards

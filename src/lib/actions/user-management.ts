@@ -16,7 +16,7 @@ const supabaseAdmin = createClient(
 
 export interface SystemUserData {
     email: string;
-    password: string;
+    password?: string;
     fullName: string;
     role: string;
     projectIds?: string[];
@@ -41,15 +41,20 @@ export async function createSystemUser(data: SystemUserData) {
             return { success: false, error: validated.error.issues[0].message }
         }
 
-        // 2. Create Auth User
-        const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
-            email: data.email,
-            password: data.password,
-            email_confirm: true,
-        })
+        // 2. Create Auth User via Invitation
+        const { data: authData, error: authError } = await supabaseAdmin.auth.admin.inviteUserByEmail(
+            data.email,
+            {
+                data: { full_name: data.fullName, role: data.role },
+                redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/auth/confirm?type=invite&next=/set-password`,
+            }
+        )
 
         if (authError || !authData.user) {
             console.error("Auth Create Error:", authError)
+            if (authError?.message?.includes('already been registered')) {
+                throw new Error("A user with this email already exists. Please use a different email or delete the existing account first.")
+            }
             throw new Error(authError?.message || "Failed to create user in Auth system")
         }
 
@@ -88,12 +93,13 @@ export async function createSystemUser(data: SystemUserData) {
         if (data.role === 'auditor' && data.projectIds && data.projectIds.length > 0) {
             const permissions = data.projectIds.map(projectId => ({
                 project_id: projectId,
-                user_id: newUserId,
-                granted_by: currentUser.id,
-                role: 'auditor'
+                employee_id: newUserId,
+                assigned_by: currentUser.id,
+                role_on_project: 'auditor',
+                is_active: true
             }))
 
-            const { error: permError } = await supabaseAdmin.from('project_permissions').insert(permissions)
+            const { error: permError } = await supabaseAdmin.from('employee_project_assignments').insert(permissions)
             if (permError) {
                 console.error("Perm error", permError)
                 throw new Error("User created, but project permissions failed.")

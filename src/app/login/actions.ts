@@ -19,10 +19,27 @@ export async function login(formData: FormData) {
 
   // 3. Handle failure
   if (error) {
-    return redirect('/login?error=Invalid credentials')
+    // We pass the email in changes to identify the failed attempt even without a logged-in user
+    // In a real production app, we would look up the profile ID from the email via an admin client
+    // For this implementation, we just pass the email in the changes.
+    await import('@/lib/audit').then(m => m.logAuditAction({
+      action: 'LOGIN_FAILURE',
+      entityType: 'auth',
+      changes: { email, reason: error.message }
+    }));
+    return redirect(`/login?error=${encodeURIComponent('Invalid credentials or account locked. Please try again.')}`)
   }
 
   // 4. Handle Success
+  const { data: { user } } = await supabase.auth.getUser()
+  if (user) {
+    await import('@/lib/audit').then(m => m.logAuditAction({
+      action: 'LOGIN_SUCCESS',
+      entityType: 'auth',
+      entityId: user.id
+    }));
+  }
+
   revalidatePath('/', 'layout')
   redirect('/dashboard')
 }

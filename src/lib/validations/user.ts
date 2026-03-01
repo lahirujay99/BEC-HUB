@@ -2,7 +2,7 @@ import { z } from "zod"
 
 export const UserSchema = z.object({
     email: z.string().email("Invalid email address"),
-    password: z.string().min(6, "Password must be at least 6 characters"),
+    password: z.string().min(6, "Password must be at least 6 characters").optional().or(z.literal('')),
     fullName: z.string().min(2, "Full name must be at least 2 characters"),
     role: z.enum(['editor', 'viewer', 'auditor', 'executive', 'laborer']),
     projectIds: z.array(z.string()).optional(),

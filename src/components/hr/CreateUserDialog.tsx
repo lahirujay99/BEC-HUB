@@ -134,8 +134,10 @@ export function CreateUserDialog({ projects, departments, designations }: Create
                                 <Input name="full_name" placeholder="John Doe" required />
                             </div>
                             <div className="space-y-2">
-                                <Label>Temporary Password*</Label>
-                                <Input name="password" type="password" required minLength={6} placeholder="Min 6 characters" />
+                                <Label>Authentication</Label>
+                                <div className="h-10 px-3 py-2 bg-indigo-50/50 border border-indigo-100 rounded-md text-sm text-indigo-700 font-medium flex items-center">
+                                    Invitation email will be sent automatically
+                                </div>
                             </div>
                         </div>
 

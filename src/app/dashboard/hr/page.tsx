@@ -23,11 +23,16 @@ export default async function HRPage() {
     .select('*')
     .in('role', ['laborer', 'viewer']) // Editors usually don't get advances, but you can adjust
 
-  const { data: activeProjects } = await supabase
+  const { data: allProjects } = await supabase
     .from('projects')
     .select('id, name, status')
     .is('deleted_at', null)
-    .in('status', ['Active', 'In_progress']); // Or use the JS filter if casing is unreliable
+
+  // Use JS filter to avoid PostgreSQL enum case sensitivity issues
+  const activeProjects = allProjects?.filter(p => {
+    const s = p.status?.toLowerCase() || '';
+    return s === 'active' || s === 'in_progress';
+  }) || [];
 
   const { data: departments } = await supabase
     .from('departments')

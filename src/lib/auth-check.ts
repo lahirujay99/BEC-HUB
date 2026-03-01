@@ -1,4 +1,5 @@
 import { createClient } from "@/utils/supabase/server"
+import { createAdminClient } from "@/utils/supabase/admin"
 
 /**
  * Authorization Helper - Ensures user is logged in AND has Editor role
@@ -67,11 +68,15 @@ export async function requireProjectAccess(projectId: string) {
 
     // Auditors must be on the Guest List for this specific project ID
     if (profile?.role === 'auditor') {
-        const { data: permission } = await supabase
-            .from('project_permissions')
+        // Use the Admin client here to bypass RLS, because the employee_project_assignments
+        // table might be missing a SELECT policy that explicitly allows auditors to read their own rows.
+        const adminClient = createAdminClient()
+        const { data: permission } = await adminClient
+            .from('employee_project_assignments')
             .select('id')
-            .eq('user_id', user.id)
+            .eq('employee_id', user.id)
             .eq('project_id', projectId)
+            .eq('is_active', true)
             .single()
 
         if (!permission) {

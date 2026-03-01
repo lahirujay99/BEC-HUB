@@ -29,13 +29,17 @@ export default async function SettingsPage() {
         return <div className="p-8 text-red-500">Error loading system users.</div>
     }
 
-    // Fetch all active projects for the Auditor Assignment dropdown
-    const { data: projects } = await supabase
+    // Fetch all non-deleted projects and filter by status in JS to avoid case-sensitivity issues
+    const { data: allProjects } = await supabase
         .from('projects')
-        .select('id, name')
+        .select('id, name, status')
         .is('deleted_at', null)
-        .in('status', ['active', 'in_progress'])
         .order('created_at', { ascending: false })
+
+    const projects = allProjects?.filter(p => {
+        const s = p.status?.toLowerCase() || '';
+        return s === 'active' || s === 'in_progress';
+    }) || []
 
     const { data: departments } = await supabase
         .from('departments')
