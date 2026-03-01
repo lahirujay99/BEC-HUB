@@ -137,3 +137,71 @@ export async function certifyDocument(formData: FormData, projectId: string, doc
   revalidatePath(`/dashboard/projects/${projectId}/evidence`)
   return { success: true, message: "Document certified successfully." }
 }
+
+export async function deleteDocument(projectId: string, docId: string) {
+  // 1. SECURITY: Verify user is authenticated AND is an Editor
+  try {
+    await requireEditor()
+  } catch (error: unknown) {
+    const err = error as Error
+    return { success: false, message: err.message }
+  }
+
+  const supabase = await createClient()
+
+  // 2. Fetch the document to get the file URLs
+  const { data: doc, error: fetchError } = await supabase
+    .from('project_docs')
+    .select('file_url, certified_file_url')
+    .eq('id', docId)
+    .eq('project_id', projectId)
+    .single()
+
+  if (fetchError || !doc) {
+    return { success: false, message: "Document not found or access denied." }
+  }
+
+  // 3. Extract storage paths from URLs
+  // The public URL looks like: https://[project].supabase.co/storage/v1/object/public/project-files/[path]
+  const extractPath = (url: string | null) => {
+    if (!url) return null
+    const parts = url.split('/project-files/')
+    return parts.length > 1 ? parts[1] : null
+  }
+
+  const pathsToDelete: string[] = []
+
+  const originalPath = extractPath(doc.file_url)
+  if (originalPath) pathsToDelete.push(originalPath)
+
+  const certifiedPath = extractPath(doc.certified_file_url)
+  if (certifiedPath) pathsToDelete.push(certifiedPath)
+
+  // 4. Delete files from Storage
+  if (pathsToDelete.length > 0) {
+    const { error: storageError } = await supabase.storage
+      .from('project-files')
+      .remove(pathsToDelete)
+
+    if (storageError) {
+      console.error("Storage Deletion Error:", storageError)
+      // We continue anyway to ensure the DB record is deleted
+    }
+  }
+
+  // 5. Delete the database record
+  // Note: RLS DELETE policy on project_docs must allow this
+  const { error: deleteError } = await supabase
+    .from('project_docs')
+    .delete()
+    .eq('id', docId)
+
+  if (deleteError) {
+    console.error("DB Deletion Error:", deleteError)
+    return { success: false, message: "Failed to delete the database record." }
+  }
+
+  // 6. Refresh
+  revalidatePath(`/dashboard/projects/${projectId}/evidence`)
+  return { success: true, message: "Document deleted successfully." }
+}

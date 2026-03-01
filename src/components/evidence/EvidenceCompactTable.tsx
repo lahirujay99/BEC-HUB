@@ -3,6 +3,8 @@
 import { useState } from "react"
 import { useParams } from "next/navigation"
 import { UploadCertifiedDialog } from "./UploadCertifiedDialog"
+import { deleteDocument } from "@/app/dashboard/projects/[id]/evidence/actions"
+import { toast } from "sonner"
 import {
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table"
@@ -20,7 +22,8 @@ import {
     File,
     CheckCircle2,
     Clock,
-    ExternalLink
+    ExternalLink,
+    Trash2
 } from "lucide-react"
 import { format } from "date-fns"
 import {
@@ -29,6 +32,16 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 // Category Badge Color Map
 const categoryStyles: Record<string, { bg: string; text: string; border: string }> = {
@@ -190,8 +203,23 @@ interface DocType {
 
 export function EvidenceCompactTable({ docs, isReadOnly = false }: { docs: DocType[], isReadOnly?: boolean }) {
     const [previewDoc, setPreviewDoc] = useState<DocType | null>(null)
+    const [docToDelete, setDocToDelete] = useState<DocType | null>(null)
+    const [isDeleting, setIsDeleting] = useState(false)
     const params = useParams()
     const projectId = params.id as string
+
+    const handleDelete = async () => {
+        if (!docToDelete) return
+        setIsDeleting(true)
+        const result = await deleteDocument(projectId, docToDelete.id)
+        if (result.success) {
+            toast.success(result.message)
+            setDocToDelete(null)
+        } else {
+            toast.error(result.message)
+        }
+        setIsDeleting(false)
+    }
 
     if (docs.length === 0) {
         return (
@@ -309,7 +337,7 @@ export function EvidenceCompactTable({ docs, isReadOnly = false }: { docs: DocTy
                                                 <UploadCertifiedDialog projectId={projectId} docId={doc.id} docName={doc.name} />
                                             )}
 
-                                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <div className="flex items-center gap-1">
                                                 <Button
                                                     size="icon"
                                                     variant="ghost"
@@ -355,6 +383,19 @@ export function EvidenceCompactTable({ docs, isReadOnly = false }: { docs: DocTy
                                                                         <CheckCircle2 className="h-4 w-4 mr-2" />
                                                                         Download Certified
                                                                     </a>
+                                                                </DropdownMenuItem>
+                                                            </>
+                                                        )}
+
+                                                        {!isReadOnly && (
+                                                            <>
+                                                                <div className="h-px bg-slate-200 my-1"></div>
+                                                                <DropdownMenuItem
+                                                                    className="text-red-600 focus:text-red-700 focus:bg-red-50"
+                                                                    onClick={() => setDocToDelete(doc)}
+                                                                >
+                                                                    <Trash2 className="h-4 w-4 mr-2" />
+                                                                    Delete Document
                                                                 </DropdownMenuItem>
                                                             </>
                                                         )}
@@ -451,6 +492,32 @@ export function EvidenceCompactTable({ docs, isReadOnly = false }: { docs: DocTy
                     </div>
                 </DialogContent>
             </Dialog>
+
+            {/* Delete Confirmation Dialog */}
+            <AlertDialog open={!!docToDelete} onOpenChange={(open) => !open && setDocToDelete(null)}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This will permanently delete the document <strong className="text-slate-900">{docToDelete?.name}</strong>.
+                            {docToDelete?.status === 'certified' ? ' Both the original AND the certified copy will be permanently removed.' : ' This action cannot be undone.'}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={(e) => {
+                                e.preventDefault() // Prevent closing dialog immediately so we can show loading state
+                                handleDelete()
+                            }}
+                            disabled={isDeleting}
+                            className="bg-red-600 hover:bg-red-700"
+                        >
+                            {isDeleting ? "Deleting..." : "Delete Document"}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </>
     )
 }
