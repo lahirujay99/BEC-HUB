@@ -333,8 +333,13 @@ export function EvidenceCompactTable({ docs, isReadOnly = false }: { docs: DocTy
                                     <TableCell className="py-2 text-right pr-4" onClick={(e) => e.stopPropagation()}>
                                         <div className="flex items-center justify-end gap-2">
 
-                                            {(!isReadOnly && doc.status !== 'certified') && (
-                                                <UploadCertifiedDialog projectId={projectId} docId={doc.id} docName={doc.name} />
+                                            {!isReadOnly && (
+                                                <UploadCertifiedDialog
+                                                    projectId={projectId}
+                                                    docId={doc.id}
+                                                    docName={doc.name}
+                                                    isCertified={doc.status === 'certified'}
+                                                />
                                             )}
 
                                             <div className="flex items-center gap-1">

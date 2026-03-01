@@ -14,11 +14,13 @@ import { FileBadge, FileUp, X, FileText } from "lucide-react"
 export function UploadCertifiedDialog({
     projectId,
     docId,
-    docName
+    docName,
+    isCertified = false
 }: {
     projectId: string;
     docId: string;
     docName: string;
+    isCertified?: boolean;
 }) {
     const [open, setOpen] = useState(false)
     const [loading, setLoading] = useState(false)
@@ -78,17 +80,17 @@ export function UploadCertifiedDialog({
             if (!newOpen) setSelectedFile(null) // Reset when optionally closing
         }}>
             <DialogTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8 border-green-200 text-green-700 hover:bg-green-50" onClick={(e) => e.stopPropagation()}>
+                <Button variant="outline" size="sm" className={`h-8 ${isCertified ? 'border-amber-200 text-amber-700 hover:bg-amber-50' : 'border-green-200 text-green-700 hover:bg-green-50'}`} onClick={(e) => e.stopPropagation()}>
                     <FileBadge className="mr-2 h-4 w-4" />
-                    Certify Copy
+                    {isCertified ? 'Replace Certified' : 'Certify Copy'}
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[500px]" onClick={(e) => e.stopPropagation()}>
                 <DialogHeader>
-                    <DialogTitle>Upload Certified Document</DialogTitle>
+                    <DialogTitle>{isCertified ? 'Replace Certified Document' : 'Upload Certified Document'}</DialogTitle>
                     <DialogDescription>
                         Attach the signed, stamped, or finalized version of <strong className="text-slate-900">{docName}</strong>.
-                        This will mark the document as Certified.
+                        This will {isCertified ? 'replace the existing certified copy' : 'mark the document as Certified'}.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -131,8 +133,8 @@ export function UploadCertifiedDialog({
                     </div>
 
                     <div className="flex justify-end pt-2">
-                        <Button type="submit" disabled={loading} className="w-full bg-green-600 hover:bg-green-700">
-                            {loading ? "Uploading & Certifying..." : "Confirm & Certify"}
+                        <Button type="submit" disabled={loading} className={`w-full ${isCertified ? 'bg-amber-600 hover:bg-amber-700' : 'bg-green-600 hover:bg-green-700'}`}>
+                            {loading ? (isCertified ? "Replacing..." : "Uploading & Certifying...") : (isCertified ? "Confirm & Replace" : "Confirm & Certify")}
                         </Button>
                     </div>
                 </form>

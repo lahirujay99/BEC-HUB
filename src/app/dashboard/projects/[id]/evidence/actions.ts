@@ -89,6 +89,22 @@ export async function certifyDocument(formData: FormData, projectId: string, doc
     return { success: false, message: "Missing required fields" }
   }
 
+  // 1.5 Fetch existing document to check for old certified file
+  const { data: existingDoc } = await supabase
+    .from('project_docs')
+    .select('certified_file_url')
+    .eq('id', docId)
+    .eq('project_id', projectId)
+    .single()
+
+  // 1.6 If an old certified file exists, delete it first
+  if (existingDoc?.certified_file_url) {
+    const oldPath = existingDoc.certified_file_url.split('/project-files/')[1]
+    if (oldPath) {
+      await supabase.storage.from('project-files').remove([oldPath])
+    }
+  }
+
   // 2. Upload File to Storage
   const fileExt = file.name.split('.').pop()
   const cleanFileName = `certified_${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`
