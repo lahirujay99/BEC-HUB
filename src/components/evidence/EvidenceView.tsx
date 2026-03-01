@@ -17,10 +17,16 @@ import { subDays, subMonths, isAfter, parseISO } from "date-fns"
 // Category Mapping with document counts
 const TABS = [
     { value: "all", label: "All", categories: [] },
-    { value: "correspondence", label: "Correspondence", categories: ["letter_in", "letter_out"] },
-    { value: "financials", label: "Financials", categories: ["bill_submitted", "bill_certified", "supply_bill"] },
-    { value: "scope_quality", label: "Scope & Quality", categories: ["boq_original", "boq_ewo", "testing_report"] },
-    { value: "maps_other", label: "Maps & Other", categories: ["handover_map", "other"] },
+    { value: "ssr", label: "SSR", categories: ["ssr"] },
+    { value: "ewo", label: "EWO", categories: ["boq_ewo"] },
+    { value: "ipc", label: "IPC", categories: ["ipc_bill"] },
+    { value: "drawings", label: "Drawings", categories: ["drawing"] },
+    { value: "maps", label: "Maps", categories: ["handover_map"] },
+    { value: "correspondence", label: "Correspondence", categories: ["correspondence", "letter_in", "letter_out"] },
+    { value: "site_instructions", label: "Site Instructions", categories: ["site_instruction"] },
+    { value: "submittals", label: "Submittals", categories: ["submittal"] },
+    { value: "reports", label: "Reports", categories: ["quality_report", "progress_report", "testing_report"] },
+    { value: "other", label: "Other", categories: ["other", "bill_submitted", "bill_certified", "supply_bill", "boq_original"] },
 ]
 
 // Date Range Options

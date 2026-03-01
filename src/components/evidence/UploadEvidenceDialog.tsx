@@ -13,24 +13,57 @@ import {
   Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue,
 } from "@/components/ui/select"
 import { toast } from "sonner"
-import { UploadCloud, FileUp } from "lucide-react"
+import { UploadCloud, FileUp, X, FileText } from "lucide-react"
 
 export function UploadEvidenceDialog({ projectId, isReadOnly = false }: { projectId: string; isReadOnly?: boolean }) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
 
   if (isReadOnly) return null
+
+  // Format file size helper
+  const formatFileSize = (bytes: number) => {
+    if (bytes === 0) return '0 Bytes'
+    const k = 1024
+    const sizes = ['Bytes', 'KB', 'MB', 'GB']
+    const i = Math.floor(Math.log(bytes) / Math.log(k))
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i]
+  }
+
+  // Handle file selection
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setSelectedFile(e.target.files[0])
+    }
+  }
+
+  // Clear selected file
+  const handleClearFile = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setSelectedFile(null)
+    // Also clear the actual input value
+    const fileInput = document.getElementById('file') as HTMLInputElement
+    if (fileInput) fileInput.value = ''
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setLoading(true)
 
     const formData = new FormData(event.currentTarget)
+    // If selectedFile is somehow missing from form but we have it in state, append it manually
+    if (selectedFile && !formData.get('file')) {
+        formData.append('file', selectedFile)
+    }
+
     const result = await uploadEvidence(formData, projectId)
 
     if (result.success) {
       toast.success(result.message)
       setOpen(false)
+      setSelectedFile(null) // Reset state on success
     } else {
       toast.error(result.message)
     }
@@ -38,7 +71,10 @@ export function UploadEvidenceDialog({ projectId, isReadOnly = false }: { projec
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(newOpen) => {
+        setOpen(newOpen)
+        if (!newOpen) setSelectedFile(null) // Reset when optionally closing
+    }}>
       <DialogTrigger asChild>
         <Button className="bg-indigo-600 hover:bg-indigo-700">
           <UploadCloud className="mr-2 h-4 w-4" />
@@ -56,12 +92,41 @@ export function UploadEvidenceDialog({ projectId, isReadOnly = false }: { projec
         <form onSubmit={handleSubmit} className="space-y-4 py-4">
 
           {/* FILE PICKER */}
-          <div className="rounded-lg border-2 border-dashed border-slate-200 p-6 text-center hover:bg-slate-50 transition">
-            <Label htmlFor="file" className="cursor-pointer block">
-              <FileUp className="h-8 w-8 mx-auto text-slate-400 mb-2" />
-              <span className="text-sm font-medium text-slate-600">Click to Select File (PDF / Image)</span>
+          <div className={`rounded-lg border-2 border-dashed transition p-6 text-center ${selectedFile ? 'border-indigo-400 bg-indigo-50/50' : 'border-slate-200 hover:bg-slate-50'}`}>
+            <Label htmlFor="file" className="cursor-pointer block relative">
+              {selectedFile ? (
+                 <div className="flex flex-col items-center">
+                    <div className="h-12 w-12 rounded-full bg-indigo-100 flex items-center justify-center mb-3 text-indigo-600">
+                        <FileText className="h-6 w-6" />
+                    </div>
+                    <span className="text-sm font-semibold text-slate-800 line-clamp-1 break-all px-4">{selectedFile.name}</span>
+                    <span className="text-xs text-slate-500 mt-1">{formatFileSize(selectedFile.size)}</span>
+                    
+                    <button 
+                        onClick={handleClearFile}
+                        className="absolute right-0 top-0 p-1.5 rounded-md hover:bg-slate-200 text-slate-500 hover:text-slate-700 transition"
+                        title="Remove file"
+                        type="button"
+                    >
+                        <X className="h-4 w-4" />
+                    </button>
+                 </div>
+              ) : (
+                 <>
+                    <FileUp className="h-8 w-8 mx-auto text-slate-400 mb-2" />
+                    <span className="text-sm font-medium text-slate-600">Click to Select File (PDF / Image)</span>
+                 </>
+              )}
             </Label>
-            <Input id="file" name="file" type="file" required className="hidden" accept=".pdf,.jpg,.jpeg,.png,.docx" />
+            <Input 
+                id="file" 
+                name="file" 
+                type="file" 
+                required={!selectedFile}
+                className="hidden" 
+                accept=".pdf,.jpg,.jpeg,.png,.docx,.doc,.xls,.xlsx" 
+                onChange={handleFileChange}
+            />
           </div>
 
           {/* NAME & CATEGORY */}
@@ -78,24 +143,25 @@ export function UploadEvidenceDialog({ projectId, isReadOnly = false }: { projec
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    <SelectLabel>Correspondence</SelectLabel>
-                    <SelectItem value="letter_in">Letter (Received from Client)</SelectItem>
-                    <SelectItem value="letter_out">Letter (Sent to Client)</SelectItem>
+                    <SelectLabel>Mandatory</SelectLabel>
+                    <SelectItem value="ssr">SSR (Schedule of Rates)</SelectItem>
+                    <SelectItem value="boq_ewo">EWO (Extra Work Order)</SelectItem>
+                    <SelectItem value="ipc_bill">IPC (Payment Certificate)</SelectItem>
+                    <SelectItem value="drawing">Drawings</SelectItem>
+                    <SelectItem value="handover_map">Maps</SelectItem>
                   </SelectGroup>
                   <SelectGroup>
-                    <SelectLabel>Financials</SelectLabel>
-                    <SelectItem value="bill_submitted">Bill Request (Submitted)</SelectItem>
-                    <SelectItem value="bill_certified">Payment Certificate (Certified)</SelectItem>
-                    <SelectItem value="supply_bill">Material Supply Invoice</SelectItem>
+                    <SelectLabel>Standard</SelectLabel>
+                    <SelectItem value="correspondence">Correspondence (Letters)</SelectItem>
+                    <SelectItem value="site_instruction">Site Instructions</SelectItem>
+                    <SelectItem value="submittal">Submittals</SelectItem>
+                    <SelectItem value="quality_report">Quality / Test Reports</SelectItem>
+                    <SelectItem value="progress_report">Progress Reports & Photos</SelectItem>
                   </SelectGroup>
                   <SelectGroup>
-                    <SelectLabel>Scope & Quality</SelectLabel>
-                    <SelectItem value="boq_original">Master BOQ</SelectItem>
-                    <SelectItem value="boq_ewo">Extra Work Order (EWO)</SelectItem>
-                    <SelectItem value="testing_report">Quality/Test Report</SelectItem>
+                    <SelectLabel>Other</SelectLabel>
+                    <SelectItem value="other">Other</SelectItem>
                   </SelectGroup>
-                  <SelectItem value="handover_map">As-Built Map</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
                 </SelectContent>
               </Select>
             </div>

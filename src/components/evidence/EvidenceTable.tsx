@@ -13,12 +13,38 @@ import { format } from "date-fns"
 
 // Category Badge Color Map
 const categoryStyles: Record<string, string> = {
-  letter_in: "bg-blue-100 text-blue-700 hover:bg-blue-100",
+  // Mandatory
+  ssr: "bg-blue-100 text-blue-700 hover:bg-blue-100",
+  boq_ewo: "bg-amber-100 text-amber-700 hover:bg-amber-100",
+  ipc_bill: "bg-indigo-100 text-indigo-700 hover:bg-indigo-100",
+  drawing: "bg-emerald-100 text-emerald-700 hover:bg-emerald-100",
+  handover_map: "bg-purple-100 text-purple-700 hover:bg-purple-100",
+  // Standard
+  correspondence: "bg-cyan-100 text-cyan-700 hover:bg-cyan-100",
+  site_instruction: "bg-orange-100 text-orange-700 hover:bg-orange-100",
+  submittal: "bg-teal-100 text-teal-700 hover:bg-teal-100",
+  quality_report: "bg-pink-100 text-pink-700 hover:bg-pink-100",
+  progress_report: "bg-rose-100 text-rose-700 hover:bg-rose-100",
+  // Legacy
+  letter_in: "bg-cyan-100 text-cyan-700 hover:bg-cyan-100",
   letter_out: "bg-indigo-100 text-indigo-700 hover:bg-indigo-100",
   bill_submitted: "bg-amber-100 text-amber-700 hover:bg-amber-100",
-  bill_certified: "bg-green-100 text-green-700 hover:bg-green-100",
-  handover_map: "bg-purple-100 text-purple-700 hover:bg-purple-100",
+  bill_certified: "bg-emerald-100 text-emerald-700 hover:bg-emerald-100",
+  supply_bill: "bg-orange-100 text-orange-700 hover:bg-orange-100",
+  boq_original: "bg-cyan-100 text-cyan-700 hover:bg-cyan-100",
+  testing_report: "bg-pink-100 text-pink-700 hover:bg-pink-100",
+  // Default
   default: "bg-slate-100 text-slate-700 hover:bg-slate-100"
+}
+
+// Format category name for display
+const formatCategory = (cat: string) => {
+  switch (cat) {
+    case 'ssr': return 'SSR'
+    case 'boq_ewo': return 'EWO'
+    case 'ipc_bill': return 'IPC'
+    default: return cat.replace(/_/g, ' ')
+  }
 }
 
 export function EvidenceTable({ docs }: { docs: { id: string; category: string; doc_date: string; file_url: string; name: string; reference_no?: string; description?: string; status?: string; certified_file_url?: string }[] }) {
@@ -50,7 +76,7 @@ export function EvidenceTable({ docs }: { docs: { id: string; category: string; 
                 <TableRow key={doc.id}>
                   <TableCell>
                     <Badge className={categoryStyles[doc.category] || categoryStyles.default} variant="secondary">
-                      {doc.category.replace('_', ' ')}
+                      {formatCategory(doc.category)}
                     </Badge>
                   </TableCell>
                   <TableCell>

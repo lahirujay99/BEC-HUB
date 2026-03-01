@@ -32,15 +32,27 @@ import {
 
 // Category Badge Color Map
 const categoryStyles: Record<string, { bg: string; text: string; border: string }> = {
-    letter_in: { bg: "bg-blue-50", text: "text-blue-700", border: "border-blue-200" },
+    // Mandatory
+    ssr: { bg: "bg-blue-50", text: "text-blue-700", border: "border-blue-200" },
+    boq_ewo: { bg: "bg-amber-50", text: "text-amber-700", border: "border-amber-200" },
+    ipc_bill: { bg: "bg-indigo-50", text: "text-indigo-700", border: "border-indigo-200" },
+    drawing: { bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200" },
+    handover_map: { bg: "bg-purple-50", text: "text-purple-700", border: "border-purple-200" },
+    // Standard
+    correspondence: { bg: "bg-cyan-50", text: "text-cyan-700", border: "border-cyan-200" },
+    site_instruction: { bg: "bg-orange-50", text: "text-orange-700", border: "border-orange-200" },
+    submittal: { bg: "bg-teal-50", text: "text-teal-700", border: "border-teal-200" },
+    quality_report: { bg: "bg-pink-50", text: "text-pink-700", border: "border-pink-200" },
+    progress_report: { bg: "bg-rose-50", text: "text-rose-700", border: "border-rose-200" },
+    // Legacy mapping (to keep colors nice for old docs)
+    letter_in: { bg: "bg-cyan-50", text: "text-cyan-700", border: "border-cyan-200" },
     letter_out: { bg: "bg-indigo-50", text: "text-indigo-700", border: "border-indigo-200" },
     bill_submitted: { bg: "bg-amber-50", text: "text-amber-700", border: "border-amber-200" },
     bill_certified: { bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200" },
     supply_bill: { bg: "bg-orange-50", text: "text-orange-700", border: "border-orange-200" },
-    handover_map: { bg: "bg-purple-50", text: "text-purple-700", border: "border-purple-200" },
     boq_original: { bg: "bg-cyan-50", text: "text-cyan-700", border: "border-cyan-200" },
-    boq_ewo: { bg: "bg-teal-50", text: "text-teal-700", border: "border-teal-200" },
     testing_report: { bg: "bg-pink-50", text: "text-pink-700", border: "border-pink-200" },
+    // Default
     other: { bg: "bg-slate-50", text: "text-slate-600", border: "border-slate-200" },
 }
 
@@ -140,7 +152,14 @@ const getFileTypeConfig = (url: string) => {
 }
 
 // Format category name for display
-const formatCategory = (cat: string) => cat.replace(/_/g, ' ')
+const formatCategory = (cat: string) => {
+    switch (cat) {
+        case 'ssr': return 'SSR'
+        case 'boq_ewo': return 'EWO'
+        case 'ipc_bill': return 'IPC'
+        default: return cat.replace(/_/g, ' ')
+    }
+}
 
 // File Type Icon Component
 function FileTypeIcon({ url }: { url: string }) {
@@ -284,62 +303,64 @@ export function EvidenceCompactTable({ docs, isReadOnly = false }: { docs: DocTy
 
                                     {/* Actions */}
                                     <TableCell className="py-2 text-right pr-4" onClick={(e) => e.stopPropagation()}>
-                                        <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <div className="flex items-center justify-end gap-2">
 
                                             {(!isReadOnly && doc.status !== 'certified') && (
                                                 <UploadCertifiedDialog projectId={projectId} docId={doc.id} docName={doc.name} />
                                             )}
 
-                                            <Button
-                                                size="icon"
-                                                variant="ghost"
-                                                className="h-8 w-8 text-slate-500 hover:text-slate-900"
-                                                onClick={() => setPreviewDoc(doc)}
-                                            >
-                                                <Eye className="h-4 w-4" />
-                                            </Button>
+                                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                <Button
+                                                    size="icon"
+                                                    variant="ghost"
+                                                    className="h-8 w-8 text-slate-500 hover:text-slate-900"
+                                                    onClick={() => setPreviewDoc(doc)}
+                                                >
+                                                    <Eye className="h-4 w-4" />
+                                                </Button>
 
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button
-                                                        size="icon"
-                                                        variant="ghost"
-                                                        className="h-8 w-8 text-slate-500 hover:text-slate-900"
-                                                    >
-                                                        <MoreHorizontal className="h-4 w-4" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end" className="w-48">
-                                                    <DropdownMenuItem onClick={() => setPreviewDoc(doc)}>
-                                                        <Eye className="h-4 w-4 mr-2" />
-                                                        Preview Request
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuItem asChild>
-                                                        <a href={doc.file_url} target="_blank" rel="noopener noreferrer">
-                                                            <ExternalLink className="h-4 w-4 mr-2" />
-                                                            Open Original
-                                                        </a>
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuItem asChild>
-                                                        <a href={doc.file_url} download>
-                                                            <Download className="h-4 w-4 mr-2" />
-                                                            Download Original
-                                                        </a>
-                                                    </DropdownMenuItem>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button
+                                                            size="icon"
+                                                            variant="ghost"
+                                                            className="h-8 w-8 text-slate-500 hover:text-slate-900"
+                                                        >
+                                                            <MoreHorizontal className="h-4 w-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end" className="w-48">
+                                                        <DropdownMenuItem onClick={() => setPreviewDoc(doc)}>
+                                                            <Eye className="h-4 w-4 mr-2" />
+                                                            Preview Request
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem asChild>
+                                                            <a href={doc.file_url} target="_blank" rel="noopener noreferrer">
+                                                                <ExternalLink className="h-4 w-4 mr-2" />
+                                                                Open Original
+                                                            </a>
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem asChild>
+                                                            <a href={doc.file_url} download>
+                                                                <Download className="h-4 w-4 mr-2" />
+                                                                Download Original
+                                                            </a>
+                                                        </DropdownMenuItem>
 
-                                                    {doc.status === 'certified' && doc.certified_file_url && (
-                                                        <>
-                                                            <div className="h-px bg-slate-200 my-1"></div>
-                                                            <DropdownMenuItem asChild className="text-emerald-700 focus:text-emerald-800 focus:bg-emerald-50 font-medium">
-                                                                <a href={doc.certified_file_url} download>
-                                                                    <CheckCircle2 className="h-4 w-4 mr-2" />
-                                                                    Download Certified
-                                                                </a>
-                                                            </DropdownMenuItem>
-                                                        </>
-                                                    )}
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
+                                                        {doc.status === 'certified' && doc.certified_file_url && (
+                                                            <>
+                                                                <div className="h-px bg-slate-200 my-1"></div>
+                                                                <DropdownMenuItem asChild className="text-emerald-700 focus:text-emerald-800 focus:bg-emerald-50 font-medium">
+                                                                    <a href={doc.certified_file_url} download>
+                                                                        <CheckCircle2 className="h-4 w-4 mr-2" />
+                                                                        Download Certified
+                                                                    </a>
+                                                                </DropdownMenuItem>
+                                                            </>
+                                                        )}
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </div>
                                         </div>
                                     </TableCell>
                                 </TableRow>
@@ -351,7 +372,7 @@ export function EvidenceCompactTable({ docs, isReadOnly = false }: { docs: DocTy
 
             {/* Preview Modal */}
             <Dialog open={!!previewDoc} onOpenChange={() => setPreviewDoc(null)}>
-                <DialogContent className="max-w-3xl max-h-[85vh] overflow-hidden flex flex-col">
+                <DialogContent className="max-w-3xl max-h-[85vh] overflow-hidden flex flex-col" aria-describedby={undefined}>
                     <DialogHeader className="pb-4 border-b">
                         <div className="flex items-start justify-between gap-4">
                             <div className="flex-1 min-w-0">
@@ -376,11 +397,6 @@ export function EvidenceCompactTable({ docs, isReadOnly = false }: { docs: DocTy
                                     >
                                         {formatCategory(previewDoc.category)}
                                     </Badge>
-                                    {previewDoc.reference_no && (
-                                        <Badge variant="outline" className="font-mono text-slate-600">
-                                            Ref: {previewDoc.reference_no}
-                                        </Badge>
-                                    )}
                                     <Badge variant="outline" className="text-slate-600">
                                         {format(new Date(previewDoc.doc_date), 'MMMM dd, yyyy')}
                                     </Badge>

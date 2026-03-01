@@ -109,7 +109,9 @@ export async function certifyDocument(formData: FormData, projectId: string, doc
     .getPublicUrl(filePath)
 
   // 4. Update Metadata Record into Database
-  const { error: dbError } = await supabase
+  // We use .select() here to ensure the row was actually updated.
+  // If RLS blocks the update, no error is thrown but 0 rows are returned.
+  const { data: updatedDoc, error: dbError } = await supabase
     .from('project_docs')
     .update({
       status: 'certified',
@@ -119,10 +121,16 @@ export async function certifyDocument(formData: FormData, projectId: string, doc
     })
     .eq('id', docId)
     .eq('project_id', projectId) // Extra safety
+    .select()
+    .single()
 
   if (dbError) {
     console.error("DB Update Error:", dbError)
     return { success: false, message: "File uploaded but database update failed." }
+  }
+
+  if (!updatedDoc) {
+    return { success: false, message: "Update blocked: You may not have permission to certify this document, or it doesn't exist." }
   }
 
   // 5. Refresh
