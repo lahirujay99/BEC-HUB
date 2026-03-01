@@ -148,9 +148,9 @@ export function ProjectCard({
                     </div>
 
                     {location && (
-                        <div className="flex items-start gap-2 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100 text-slate-600 max-w-[85%]">
+                        <div className="flex items-start gap-2 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100 text-slate-600 max-w-[85%]" title={location}>
                             <MapPin className="h-4 w-4 text-slate-400 shrink-0 mt-0.5" />
-                            <span className="text-xs font-medium leading-relaxed">{location}</span>
+                            <span className="text-xs font-medium leading-relaxed line-clamp-1">{location}</span>
                         </div>
                     )}
 
