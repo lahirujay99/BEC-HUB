@@ -187,6 +187,50 @@ export async function deleteDailyLog(logId: string, projectId: string) {
 
   const supabase = await createClient()
 
+  // --- NEW: Handle Inventory Stock Reversion ---
+  // 1. Find all materials used in this log
+  const { data: usages } = await supabase
+    .from('daily_material_usage')
+    .select('inventory_id, quantity_used')
+    .eq('log_id', logId)
+
+  if (usages && usages.length > 0) {
+    for (const usage of usages) {
+      // 2. Fetch current stock for each item
+      const { data: item } = await supabase
+        .from('inventory')
+        .select('quantity_in_stock')
+        .eq('id', usage.inventory_id)
+        .single()
+
+      if (item) {
+        // 3. Add the quantity back to stock
+        const revertedStock = Number(item.quantity_in_stock) + Number(usage.quantity_used)
+        await supabase
+          .from('inventory')
+          .update({ quantity_in_stock: revertedStock })
+          .eq('id', usage.inventory_id)
+      }
+    }
+
+    // 4. Delete the associated inventory_transactions
+    // Since we wrote reason as `Daily Log Usage (Log ID: ...${...})`, we can match by logId
+    // Alternatively, we can use a string match on the reason or reference_number
+    await supabase
+      .from('inventory_transactions')
+      .delete()
+      .like('reason', `%${logId.slice(-4)}%`)
+      .eq('project_id', projectId)
+
+    // 5. Delete the daily_material_usage records for this log explicitly
+    await supabase
+      .from('daily_material_usage')
+      .delete()
+      .eq('log_id', logId)
+  }
+  // --- END NEW ---
+
+  // 6. Delete the main daily_logs record (should cascade delete other children if FKs are set)
   const { error } = await supabase
     .from('daily_logs')
     .delete()
