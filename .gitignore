@@ -42,3 +42,13 @@ next-env.d.ts
 
 # local documentation (not for remote)
 CHANGELOG_LOCAL.md
+
+# debug & lint output
+debug_output.txt
+eslint-summary.txt
+eslint.json
+lint_output.txt
+lint_results.json
+tsc.txt
+tsc_output.txt
+*.log
