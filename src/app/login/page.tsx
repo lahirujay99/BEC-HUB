@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useTransition, Suspense } from "react";
+import AuthLayout from "@/components/layout/AuthLayout";
 import { login } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { HardHat, Eye, EyeOff, AlertCircle, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -112,6 +114,16 @@ function LoginForm() {
           </div>
         </div>
 
+        <div className="flex items-center space-x-2">
+          <Checkbox id="remember" name="remember" className="border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+          <Label
+            htmlFor="remember"
+            className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-slate-600 cursor-pointer"
+          >
+            Remember me
+          </Label>
+        </div>
+
         <Button
           type="submit"
           disabled={isPending}
@@ -126,6 +138,26 @@ function LoginForm() {
             "Sign In"
           )}
         </Button>
+
+        <div className="relative pt-2">
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t border-slate-200" />
+          </div>
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-white px-2 text-slate-500">Or</span>
+          </div>
+        </div>
+
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full h-11 border-indigo-200 text-indigo-700 hover:bg-slate-50 hover:text-indigo-800 font-medium"
+          asChild
+        >
+          <Link href="/join">
+            Join via Invitation
+          </Link>
+        </Button>
       </form>
     </div>
   );
@@ -133,58 +165,17 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-screen">
-      {/* LEFT SIDE: Hero Image with Overlay */}
-      <div
-        className="hidden lg:flex w-1/2 relative bg-cover bg-center"
-        style={{ backgroundImage: "url('/login-hero.png')" }}
+    <AuthLayout>
+      <Suspense
+        fallback={
+          <div className="flex items-center gap-2">
+            <span className="h-4 w-4 rounded-full border-2 border-slate-300 border-t-indigo-600 animate-spin" />
+            Loading...
+          </div>
+        }
       >
-        {/* Dark Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-br from-slate-900/80 via-slate-900/70 to-indigo-900/60" />
-
-        {/* Branding Content - Centered */}
-        <div className="relative z-10 p-12 flex flex-col items-center justify-center h-full text-center">
-          {/* Logo */}
-          <div className="flex items-center gap-3 mb-8">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 backdrop-blur-sm">
-              <HardHat className="h-6 w-6 text-white" />
-            </div>
-          </div>
-
-          {/* Title */}
-          <div className="space-y-4">
-            <div>
-              <h1 className="text-4xl font-bold text-white tracking-tight">
-                BRIANS ENGINEERING
-              </h1>
-              <h2 className="text-3xl font-light text-indigo-300 tracking-wide">
-                CENTRAL HUB
-              </h2>
-            </div>
-            <p className="text-slate-300 text-sm max-w-md">
-              Secure Operations Portal for Pipe Layering Contract Management
-            </p>
-            <div className="flex items-center justify-center gap-2 text-xs text-slate-400 mt-4">
-              <span className="h-1.5 w-1.5 rounded-full bg-green-400 animate-pulse" />
-              System Online
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* RIGHT SIDE: Login Form */}
-      <div className="flex-1 flex items-center justify-center p-8 bg-white">
-        <Suspense
-          fallback={
-            <div className="flex items-center gap-2">
-              <span className="h-4 w-4 rounded-full border-2 border-slate-300 border-t-indigo-600 animate-spin" />
-              Loading...
-            </div>
-          }
-        >
-          <LoginForm />
-        </Suspense>
-      </div>
-    </div>
+        <LoginForm />
+      </Suspense>
+    </AuthLayout>
   );
 }

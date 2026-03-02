@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import AuthLayout from "@/components/layout/AuthLayout";
 import { updatePassword } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,9 +17,9 @@ export default function ResetPasswordPage() {
   // Simple strength check
   const strength = Math.min(
     (password.length > 7 ? 1 : 0) +
-      (/[A-Z]/.test(password) ? 1 : 0) +
-      (/[0-9]/.test(password) ? 1 : 0) +
-      (/[^A-Za-z0-9]/.test(password) ? 1 : 0),
+    (/[A-Z]/.test(password) ? 1 : 0) +
+    (/[0-9]/.test(password) ? 1 : 0) +
+    (/[^A-Za-z0-9]/.test(password) ? 1 : 0),
     4,
   );
 
@@ -52,13 +53,8 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-screen bg-slate-50 relative items-center justify-center p-4">
-      {/* Background Decorators */}
-      <div className="absolute top-0 w-full h-1/2 bg-indigo-900 z-0">
-        <div className="absolute inset-0 opacity-20 bg-[url('/login-hero.png')] bg-cover bg-center mix-blend-overlay" />
-      </div>
-
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden z-10 p-8 space-y-8">
+    <AuthLayout>
+      <div className="w-full max-w-sm space-y-8">
         {/* Logo Header */}
         <div className="text-center space-y-2">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-indigo-100 shadow-inner">
@@ -156,6 +152,6 @@ export default function ResetPasswordPage() {
           </Button>
         </form>
       </div>
-    </div>
+    </AuthLayout>
   );
 }

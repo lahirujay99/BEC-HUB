@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useRef, useEffect, KeyboardEvent } from "react";
+import { useState, useRef, useEffect, KeyboardEvent, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import AuthLayout from "@/components/layout/AuthLayout";
 import { verifyInviteCode } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { HardHat } from "lucide-react";
 
-export default function JoinPage() {
+function JoinForm() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const defaultEmail = searchParams.get("email") || "";
@@ -101,87 +102,95 @@ export default function JoinPage() {
     };
 
     return (
-        <div className="flex min-h-screen bg-slate-50 relative items-center justify-center p-4">
-            {/* Background Decorators */}
-            <div className="absolute top-0 w-full h-1/2 bg-slate-900 z-0">
-                <div className="absolute inset-0 opacity-20 bg-[url('/login-hero.png')] bg-cover bg-center mix-blend-overlay" />
+        <div className="w-full max-w-sm space-y-8">
+            {/* Logo Header */}
+            <div className="text-center space-y-2">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-slate-100 shadow-inner">
+                    <HardHat className="h-7 w-7 text-indigo-700" />
+                </div>
+                <h1 className="text-2xl font-bold text-slate-900 mt-4">
+                    Accept Invitation
+                </h1>
+                <p className="text-sm text-slate-500">
+                    Enter the email address the invite was sent to, and the 8-digit code.
+                </p>
             </div>
 
-            <div className="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden z-10 p-8 space-y-8 border-t-4 border-indigo-600">
-                {/* Logo Header */}
-                <div className="text-center space-y-2">
-                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-slate-100 shadow-inner">
-                        <HardHat className="h-7 w-7 text-indigo-700" />
+            {/* Form State */}
+            <form onSubmit={handleSubmit} className="space-y-6">
+                {status === "error" && (
+                    <div className="p-3 text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg animate-in slide-in-from-top-2 text-center">
+                        {message}
                     </div>
-                    <h1 className="text-2xl font-bold text-slate-900 mt-4">
-                        Accept Invitation
-                    </h1>
-                    <p className="text-sm text-slate-500">
-                        Enter the email address the invite was sent to, and the 8-digit code.
-                    </p>
+                )}
+
+                <div className="space-y-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="email-input">Email Address</Label>
+                        <Input
+                            id="email-input"
+                            type="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder="you@example.com"
+                            disabled={status === "loading" || status === "success"}
+                            required
+                        />
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label>Invitation Code</Label>
+                        <div className="flex justify-center gap-1 sm:gap-2" onPaste={handlePaste}>
+                            {otp.map((digit, index) => (
+                                <input
+                                    key={index}
+                                    ref={(el) => { inputRefs.current[index] = el; }}
+                                    type="text"
+                                    inputMode="text"
+                                    autoComplete="one-time-code"
+                                    maxLength={1}
+                                    value={digit}
+                                    onChange={(e) => handleChange(index, e.target.value)}
+                                    onKeyDown={(e) => handleKeyDown(index, e)}
+                                    disabled={status === "loading" || status === "success"}
+                                    className={`w-10 h-12 text-center text-xl font-bold bg-slate-50 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all uppercase
+                      ${status === "error" ? "border-red-300 bg-red-50" : "border-slate-200"}`}
+                                />
+                            ))}
+                        </div>
+                    </div>
                 </div>
 
-                {/* Form State */}
-                <form onSubmit={handleSubmit} className="space-y-6">
-                    {status === "error" && (
-                        <div className="p-3 text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg animate-in slide-in-from-top-2 text-center">
-                            {message}
+                <Button
+                    type="submit"
+                    disabled={status === "loading" || status === "success" || otp.join("").length < 8 || !email}
+                    className="w-full h-11 bg-indigo-600 hover:bg-indigo-700 text-white font-medium shadow-md shadow-indigo-500/20 transition-all active:scale-[0.98]"
+                >
+                    {status === "loading" || status === "success" ? (
+                        <div className="flex items-center gap-2">
+                            <span className="h-4 w-4 rounded-full border-2 border-slate-300 border-t-white animate-spin" />
+                            Verifying...
                         </div>
+                    ) : (
+                        "Join System"
                     )}
-
-                    <div className="space-y-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="email-input">Email Address</Label>
-                            <Input
-                                id="email-input"
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="you@example.com"
-                                disabled={status === "loading" || status === "success"}
-                                required
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label>Invitation Code</Label>
-                            <div className="flex justify-center gap-1 sm:gap-2" onPaste={handlePaste}>
-                                {otp.map((digit, index) => (
-                                    <input
-                                        key={index}
-                                        ref={(el) => { inputRefs.current[index] = el; }}
-                                        type="text"
-                                        inputMode="text"
-                                        autoComplete="one-time-code"
-                                        maxLength={1}
-                                        value={digit}
-                                        onChange={(e) => handleChange(index, e.target.value)}
-                                        onKeyDown={(e) => handleKeyDown(index, e)}
-                                        disabled={status === "loading" || status === "success"}
-                                        className={`w-10 h-12 text-center text-xl font-bold bg-slate-50 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all uppercase
-                      ${status === "error" ? "border-red-300 bg-red-50" : "border-slate-200"}`}
-                                    />
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-
-                    <Button
-                        type="submit"
-                        disabled={status === "loading" || status === "success" || otp.join("").length < 8 || !email}
-                        className="w-full h-11 bg-indigo-600 hover:bg-indigo-700 text-white font-medium shadow-md shadow-indigo-500/20 transition-all active:scale-[0.98]"
-                    >
-                        {status === "loading" || status === "success" ? (
-                            <div className="flex items-center gap-2">
-                                <span className="h-4 w-4 rounded-full border-2 border-slate-300 border-t-white animate-spin" />
-                                Verifying...
-                            </div>
-                        ) : (
-                            "Join System"
-                        )}
-                    </Button>
-                </form>
-            </div>
+                </Button>
+            </form>
         </div>
+    );
+}
+
+export default function JoinPage() {
+    return (
+        <AuthLayout>
+            <Suspense fallback={
+                <div className="flex items-center gap-2">
+                    <span className="h-4 w-4 rounded-full border-2 border-slate-300 border-t-indigo-600 animate-spin" />
+                    Loading...
+                </div>
+            }>
+                <JoinForm />
+            </Suspense>
+        </AuthLayout>
     );
 }

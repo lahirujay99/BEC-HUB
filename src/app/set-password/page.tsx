@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import AuthLayout from "@/components/layout/AuthLayout";
 import { setInitialPassword } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,13 +53,8 @@ export default function SetPasswordPage() {
     }
 
     return (
-        <div className="flex min-h-screen bg-slate-50 relative items-center justify-center p-4">
-            {/* Background Decorators */}
-            <div className="absolute top-0 w-full h-1/2 bg-indigo-900 z-0">
-                <div className="absolute inset-0 opacity-20 bg-[url('/login-hero.png')] bg-cover bg-center mix-blend-overlay" />
-            </div>
-
-            <div className="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden z-10 p-8 space-y-8">
+        <AuthLayout>
+            <div className="w-full max-w-sm space-y-8">
 
                 {/* Logo Header */}
                 <div className="text-center space-y-2">
@@ -110,8 +106,8 @@ export default function SetPasswordPage() {
                                         <div
                                             key={i}
                                             className={`h-1.5 w-full rounded-full transition-all duration-300 ${i < strength
-                                                    ? strength <= 2 ? 'bg-amber-400' : strength === 3 ? 'bg-blue-400' : 'bg-green-500'
-                                                    : 'bg-slate-100'
+                                                ? strength <= 2 ? 'bg-amber-400' : strength === 3 ? 'bg-blue-400' : 'bg-green-500'
+                                                : 'bg-slate-100'
                                                 }`}
                                         />
                                     ))}
@@ -152,6 +148,6 @@ export default function SetPasswordPage() {
 
                 </form>
             </div>
-        </div>
+        </AuthLayout>
     );
 }
