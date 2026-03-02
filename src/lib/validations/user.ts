@@ -11,8 +11,16 @@ export const UserSchema = z.object({
     address: z.string().optional(),
     department_id: z.string().optional(),
     designation_id: z.string().optional(),
-    employment_type: z.enum(['permanent', 'contract', 'freelance']).optional().default('permanent')
-})
+    employment_type: z.enum(['permanent', 'contract', 'casual', 'intern']).optional().default('permanent')
+}).refine(
+    (data) => {
+        if (data.role === 'laborer') {
+            return !!data.password && data.password.length >= 6;
+        }
+        return true;
+    },
+    { message: "Temporary password is required for Laborer accounts (min 6 chars)", path: ["password"] }
+)
 
 export const DepartmentSchema = z.object({
     name: z.string().min(2, "Department name requires at least 2 characters"),

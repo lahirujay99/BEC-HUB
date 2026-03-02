@@ -8,8 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { HardHat, ArrowLeft, MailCheck } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 export default function ForgotPasswordPage() {
+  const router = useRouter();
   const [status, setStatus] = useState<
     "idle" | "loading" | "success" | "error"
   >("idle");
@@ -21,9 +23,7 @@ export default function ForgotPasswordPage() {
       const email = formData.get("email") as string;
       const supabase = createClient();
 
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/api/auth/callback?next=/reset-password`,
-      });
+      const { error } = await supabase.auth.resetPasswordForEmail(email);
 
       if (error) {
         console.error("Client Reset Error:", error.message);
@@ -33,8 +33,7 @@ export default function ForgotPasswordPage() {
       }
 
       // Always show success to prevent email enumeration, whether it errors or not
-      setStatus("success");
-      setMessage("If this email is registered, a reset link has been sent.");
+      router.push(`/verify-code?email=${encodeURIComponent(email)}`);
     } catch (err) {
       setStatus("error");
       setMessage("An unexpected error occurred. Please try again.");

@@ -61,7 +61,7 @@ export async function giveAdvance(formData: FormData) {
 
 export async function createUser(formData: FormData) {
   const email = formData.get('email') as string
-  const password = formData.get('password') as string
+  const password = (formData.get('password') as string) || undefined
   const fullName = formData.get('full_name') as string
   const role = formData.get('role') as string
 
@@ -76,7 +76,26 @@ export async function createUser(formData: FormData) {
     }
   }
 
-  const result = await createSystemUser({ email, password, fullName, role, projectIds })
+  const phone = (formData.get('phone') as string) || undefined
+  const nic_number = (formData.get('nic_number') as string) || undefined
+  const address = (formData.get('address') as string) || undefined
+  const department_id = formData.get('department_id') as string | undefined
+  const designation_id = formData.get('designation_id') as string | undefined
+  const employment_type = (formData.get('employment_type') as string) || undefined
+
+  const result = await createSystemUser({
+    email,
+    password,
+    fullName,
+    role,
+    projectIds,
+    phone,
+    nic_number,
+    address,
+    department_id: department_id === 'none' ? undefined : department_id,
+    designation_id: designation_id === 'none' ? undefined : designation_id,
+    employment_type
+  })
 
   if (result.success) {
     revalidatePath('/dashboard/hr')

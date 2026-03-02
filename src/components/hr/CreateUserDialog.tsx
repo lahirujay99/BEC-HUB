@@ -57,12 +57,12 @@ export function CreateUserDialog({ projects, departments, designations }: Create
         if (result.success) {
             toast.success(result.message)
             setOpen(false)
-            // Reset form state optionally
             setSelectedProjects(new Set())
             setRole('laborer')
             setDepartmentId('')
             setDesignationId('')
             setEmploymentType('permanent')
+            // Don't need to manually clear form fields like email/password due to form auto-reset via FormData
         } else {
             toast.error(result.message)
         }
@@ -134,10 +134,20 @@ export function CreateUserDialog({ projects, departments, designations }: Create
                                 <Input name="full_name" placeholder="John Doe" required />
                             </div>
                             <div className="space-y-2">
-                                <Label>Authentication</Label>
-                                <div className="h-10 px-3 py-2 bg-indigo-50/50 border border-indigo-100 rounded-md text-sm text-indigo-700 font-medium flex items-center">
-                                    Invitation email will be sent automatically
-                                </div>
+                                {/* Dynamic Auth Section based on Role */}
+                                {['laborer', 'viewer'].includes(role) ? (
+                                    <>
+                                        <Label>Temporary Password*</Label>
+                                        <Input name="password" type="password" placeholder="Min 6 characters" required minLength={6} />
+                                    </>
+                                ) : (
+                                    <>
+                                        <Label>Authentication</Label>
+                                        <div className="h-10 px-3 py-2 bg-indigo-50/50 border border-indigo-100 rounded-md text-sm text-indigo-700 font-medium flex items-center">
+                                            Invitation code will be sent to their email
+                                        </div>
+                                    </>
+                                )}
                             </div>
                         </div>
 

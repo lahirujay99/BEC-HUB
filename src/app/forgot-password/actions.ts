@@ -24,6 +24,6 @@ export async function requestPasswordReset(formData: FormData) {
   // ALWAYS return success to prevent hackers from knowing if an email exists in your system (Security Best Practice)
   return {
     success: true,
-    message: "If this email is registered, a reset link has been sent.",
+    message: "If this email is registered, an 8-digit code has been sent.",
   };
 }

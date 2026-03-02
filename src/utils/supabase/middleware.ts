@@ -41,7 +41,9 @@ export async function updateSession(request: NextRequest) {
 
   // Redirect logged-in users away from auth pages (like login/forgot password)
   const isAuthPage = request.nextUrl.pathname === '/login' ||
-    request.nextUrl.pathname === '/forgot-password'
+    request.nextUrl.pathname === '/forgot-password' ||
+    request.nextUrl.pathname === '/verify-code' ||
+    request.nextUrl.pathname === '/join'
 
   // These pages specifically REQUIRE a session to update the password securely.
   // We must not redirect them to the dashboard if they have a session.
