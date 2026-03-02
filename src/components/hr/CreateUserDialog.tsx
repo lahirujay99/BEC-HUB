@@ -97,7 +97,7 @@ export function CreateUserDialog({ projects, departments, designations }: Create
                     </DialogDescription>
                 </DialogHeader>
 
-                <form onSubmit={handleSubmit} className="space-y-6 py-4">
+                <form onSubmit={handleSubmit} className="space-y-6 py-4" autoComplete="off">
 
                     {/* SECTION: Account & Access */}
                     <div className="space-y-4">
@@ -124,21 +124,21 @@ export function CreateUserDialog({ projects, departments, designations }: Create
                             </div>
                             <div className="space-y-2">
                                 <Label>Email*</Label>
-                                <Input name="email" type="email" placeholder="john@example.com" required />
+                                <Input name="email" type="email" placeholder="john@example.com" autoComplete="off" required />
                             </div>
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label>Full Name*</Label>
-                                <Input name="full_name" placeholder="John Doe" required />
+                                <Input name="full_name" placeholder="John Doe" autoComplete="off" required />
                             </div>
                             <div className="space-y-2">
                                 {/* Dynamic Auth Section based on Role */}
                                 {['laborer', 'viewer'].includes(role) ? (
                                     <>
                                         <Label>Temporary Password*</Label>
-                                        <Input name="password" type="password" placeholder="Min 6 characters" required minLength={6} />
+                                        <Input name="password" type="password" placeholder="Min 6 characters" autoComplete="new-password" required minLength={6} />
                                     </>
                                 ) : (
                                     <>
@@ -192,17 +192,17 @@ export function CreateUserDialog({ projects, departments, designations }: Create
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label>Phone Number</Label>
-                                <Input name="phone" placeholder="+94 77 123 4567" />
+                                <Input name="phone" placeholder="+94 77 123 4567" autoComplete="off" />
                             </div>
                             <div className="space-y-2">
                                 <Label>NIC Number</Label>
-                                <Input name="nic_number" placeholder="199012345678" />
+                                <Input name="nic_number" placeholder="199012345678" autoComplete="off" />
                             </div>
                         </div>
 
                         <div className="space-y-2">
                             <Label>Residential Address</Label>
-                            <Input name="address" placeholder="123 Main St, Colombo" />
+                            <Input name="address" placeholder="123 Main St, Colombo" autoComplete="off" />
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
@@ -250,10 +250,6 @@ export function CreateUserDialog({ projects, departments, designations }: Create
                                         <SelectItem value="intern">Intern</SelectItem>
                                     </SelectContent>
                                 </Select>
-                            </div>
-                            <div className="space-y-2">
-                                <Label>Date of Birth</Label>
-                                <Input name="date_of_birth" type="date" />
                             </div>
                         </div>
                     </div>

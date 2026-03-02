@@ -47,7 +47,6 @@ export async function updateUserProfile(
         department_id?: string | null;
         designation_id?: string | null;
         employment_type?: string | null;
-        date_of_birth?: string | null;
     }
 ) {
     try {
@@ -66,7 +65,6 @@ export async function updateUserProfile(
             if (additionalData.department_id !== undefined) updatePayload.department_id = additionalData.department_id;
             if (additionalData.designation_id !== undefined) updatePayload.designation_id = additionalData.designation_id;
             if (additionalData.employment_type !== undefined) updatePayload.employment_type = additionalData.employment_type;
-            if (additionalData.date_of_birth !== undefined) updatePayload.date_of_birth = additionalData.date_of_birth;
         }
 
         // 2. Update the public profiles table

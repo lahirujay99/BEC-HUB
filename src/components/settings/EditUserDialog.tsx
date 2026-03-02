@@ -34,10 +34,10 @@ type Profile = {
     full_name: string
     role: string
     created_at: string
+    email?: string | null
     phone?: string | null
     nic_number?: string | null
     address?: string | null
-    date_of_birth?: string | null
     department_id?: string | null
     designation_id?: string | null
     employment_type?: string | null
@@ -70,7 +70,6 @@ export function EditUserDialog({ user, activeProjects, departments, designations
     // Additional Profile State
     const [phone, setPhone] = useState(user.phone || "")
     const [nicNumber, setNicNumber] = useState(user.nic_number || "")
-    const [dateOfBirth, setDateOfBirth] = useState(user.date_of_birth || "")
     const [address, setAddress] = useState(user.address || "")
     const [departmentId, setDepartmentId] = useState<string>(user.department_id || "")
     const [designationId, setDesignationId] = useState<string>(user.designation_id || "")
@@ -106,7 +105,6 @@ export function EditUserDialog({ user, activeProjects, departments, designations
             setRole(user.role || "")
             setPhone(user.phone || "")
             setNicNumber(user.nic_number || "")
-            setDateOfBirth(user.date_of_birth || "")
             setAddress(user.address || "")
             setDepartmentId(user.department_id || "")
             setDesignationId(user.designation_id || "")
@@ -137,7 +135,6 @@ export function EditUserDialog({ user, activeProjects, departments, designations
             const additionalData = {
                 phone: phone || null,
                 nic_number: nicNumber || null,
-                date_of_birth: dateOfBirth || null,
                 address: address || null,
                 department_id: departmentId || null,
                 designation_id: designationId || null,
@@ -196,6 +193,16 @@ export function EditUserDialog({ user, activeProjects, departments, designations
                         </div>
 
                         <div className="space-y-2">
+                            <Label htmlFor="email">Email Address</Label>
+                            <Input
+                                id="email"
+                                value={user.email || "Email not available"}
+                                disabled
+                                className="bg-slate-50 text-slate-500"
+                            />
+                        </div>
+
+                        <div className="space-y-2">
                             <Label htmlFor="role">System Role <span className="text-red-500">*</span></Label>
                             <Select value={role} onValueChange={setRole}>
                                 <SelectTrigger id="role">
@@ -238,16 +245,6 @@ export function EditUserDialog({ user, activeProjects, departments, designations
                                 value={address}
                                 onChange={(e) => setAddress(e.target.value)}
                                 placeholder="123 Main St, City"
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="dob">Date of Birth</Label>
-                            <Input
-                                id="dob"
-                                type="date"
-                                value={dateOfBirth}
-                                onChange={(e) => setDateOfBirth(e.target.value)}
                             />
                         </div>
 
