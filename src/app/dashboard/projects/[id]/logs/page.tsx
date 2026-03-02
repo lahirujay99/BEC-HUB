@@ -57,6 +57,12 @@ export default async function DailyLogsPage({ params }: { params: Promise<{ id: 
         designation,
         purpose,
         remarks
+      ),
+      daily_dpr_documents (
+        id,
+        file_url,
+        file_name,
+        file_type
       )
     `)
     .eq('project_id', id)

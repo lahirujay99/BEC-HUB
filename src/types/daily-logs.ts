@@ -36,6 +36,13 @@ export interface VisitorEntry {
     remarks: string | null
 }
 
+export interface DprDocument {
+    id: string
+    file_url: string
+    file_name: string
+    file_type: string
+}
+
 export interface DailyLog {
     id: string
     project_id: string
@@ -52,6 +59,7 @@ export interface DailyLog {
     daily_labour: LabourEntry[]
     daily_equipment: EquipmentEntry[]
     daily_visitors: VisitorEntry[]
+    daily_dpr_documents?: DprDocument[]
 }
 
 export interface InventoryItem {

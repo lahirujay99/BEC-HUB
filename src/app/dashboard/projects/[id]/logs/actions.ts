@@ -502,3 +502,100 @@ export async function deleteVisitorEntry(entryId: string, projectId: string) {
   revalidate(projectId)
   return { success: true, message: 'Visitor entry removed' }
 }
+
+// ═══════════════════════════════════════════════
+// 7. DPR (Daily Progress Report) Uploads
+// ═══════════════════════════════════════════════
+export async function uploadDprDocument(logId: string, projectId: string, formData: FormData) {
+  try {
+    await requireEditor()
+  } catch (error: unknown) {
+    return { success: false, message: (error as Error).message }
+  }
+
+  const supabase = await createClient()
+
+  const file = formData.get('file') as File
+  if (!file) return { success: false, message: "No file selected" }
+
+  const fileExt = file.name.split('.').pop()
+  const fileName = file.name
+  const fileType = file.type
+
+  // Store in existing project-files bucket under a dedicated dpr_scans path
+  const filePath = `${projectId}/dpr_scans/${logId}/${Date.now()}.${fileExt}`
+
+  const { error: uploadError } = await supabase.storage
+    .from('project-files')
+    .upload(filePath, file)
+
+  if (uploadError) return { success: false, message: "Upload failed: " + uploadError.message }
+
+  const { data: urlData } = supabase.storage
+    .from('project-files')
+    .getPublicUrl(filePath)
+
+  // Get current user id
+  const { data: { user } } = await supabase.auth.getUser()
+
+  const { error: dbError } = await supabase
+    .from('daily_dpr_documents')
+    .insert({
+      log_id: logId,
+      file_url: urlData.publicUrl,
+      file_name: fileName,
+      file_type: fileType,
+      uploaded_by: user?.id
+    })
+
+  if (dbError) {
+    console.error("DPR DB ERROR:", dbError)
+    return { success: false, message: "Database insert failed" }
+  }
+
+  revalidate(projectId)
+  return { success: true, message: "DPR Document saved successfully" }
+}
+
+export async function deleteDprDocument(documentId: string, projectId: string, fileUrl: string) {
+  try {
+    await requireEditor()
+  } catch (error: unknown) {
+    return { success: false, message: (error as Error).message }
+  }
+
+  const supabase = await createClient()
+
+  // 1. Delete DB Record
+  const { error: dbError } = await supabase
+    .from('daily_dpr_documents')
+    .delete()
+    .eq('id', documentId)
+
+  if (dbError) return { success: false, message: 'Failed to delete record' }
+
+  // 2. Extract path from URL to delete from Storage
+  // The public URL looks like: https://[project-ref].supabase.co/storage/v1/object/public/project-files/[projectId]/dpr_scans/[logId]/[timestamp].[ext]
+  try {
+    const urlObj = new URL(fileUrl)
+    const pathParts = urlObj.pathname.split('/project-files/')
+    if (pathParts.length > 1) {
+      const storagePath = decodeURIComponent(pathParts[1])
+
+      const { error: storageError } = await supabase.storage
+        .from('project-files')
+        .remove([storagePath])
+
+      if (storageError) {
+        console.error("Storage delete error:", storageError)
+        // We don't fail the request if storage deletion fails, as the DB record is gone.
+        // It just leaves an orphaned file.
+      }
+    }
+  } catch (e) {
+    console.error("Failed to parse/delete file from storage", e)
+  }
+
+  revalidate(projectId)
+  return { success: true, message: 'DPR Document removed' }
+}

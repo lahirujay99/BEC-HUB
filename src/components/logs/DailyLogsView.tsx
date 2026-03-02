@@ -37,12 +37,14 @@ import { UseMaterialDialog } from "@/components/logs/UseMaterialDialog"
 import { LabourDialog } from "@/components/logs/LabourDialog"
 import { EquipmentDialog } from "@/components/logs/EquipmentDialog"
 import { VisitorDialog } from "@/components/logs/VisitorDialog"
+import { DprUploadDialog } from "@/components/logs/DprUploadDialog"
 import { LogsStatsPanel } from "@/components/logs/LogsStatsPanel"
 import { ExportLogsButton } from "@/components/logs/ExportLogsButton"
-import { deleteDailyLog, deleteLabourEntry, deleteEquipmentEntry, deleteVisitorEntry } from "@/app/dashboard/projects/[id]/logs/actions"
+import { deleteDailyLog, deleteLabourEntry, deleteEquipmentEntry, deleteVisitorEntry, deleteDprDocument } from "@/app/dashboard/projects/[id]/logs/actions"
 import { toast } from "sonner"
 import Image from "next/image"
 import type { DailyLog, InventoryItem } from "@/types/daily-logs"
+import { FileText, Download } from "lucide-react"
 
 interface DailyLogsViewProps {
   logs: DailyLog[]
@@ -120,6 +122,14 @@ export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false }
     if (isReadOnly) return
     const result = await deleteVisitorEntry(entryId, projectId)
     if (result.success) { toast.success(result.message) } else { toast.error(result.message) }
+  }
+
+  const handleDeleteDprDocument = async (documentId: string, fileUrl: string) => {
+    if (isReadOnly) return
+    setDeleting(true)
+    const result = await deleteDprDocument(documentId, projectId, fileUrl)
+    if (result.success) { toast.success(result.message) } else { toast.error(result.message) }
+    setDeleting(false)
   }
 
   // Weather icons
@@ -432,11 +442,10 @@ export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false }
                   <div className="grid grid-cols-2 gap-3">
                     {selectedLog.weather_evidence.map((evidence) => (
                       <a key={evidence.id} href={evidence.image_url} target="_blank" rel="noopener noreferrer" className="group relative aspect-video rounded overflow-hidden border">
-                        <Image
+                        <img
                           src={evidence.image_url}
                           alt="Evidence"
-                          fill
-                          className="object-cover group-hover:scale-105 transition-transform"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                         />
                         {evidence.notes && (
                           <div className="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-[10px] p-1 truncate">
@@ -449,11 +458,53 @@ export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false }
                 </div>
               )}
 
+              {/* DPR SCANS / DOCUMENTS */}
+              {selectedLog.daily_dpr_documents && selectedLog.daily_dpr_documents.length > 0 && (
+                <div className="space-y-2">
+                  <h4 className="text-sm font-semibold text-slate-900 border-b pb-1 flex items-center gap-2">
+                    <FileText className="h-4 w-4 text-teal-500" /> Physical DPR Scans
+                  </h4>
+                  <div className="grid grid-cols-2 gap-3">
+                    {selectedLog.daily_dpr_documents.map((doc) => {
+                      const isImage = doc.file_type.startsWith('image/')
+                      return (
+                        <div key={doc.id} className="group relative rounded-lg border border-slate-200 bg-white overflow-hidden flex flex-col items-center justify-center p-2 shadow-sm hover:border-teal-300 transition-colors">
+                          {isImage ? (
+                            <a href={doc.file_url} target="_blank" rel="noopener noreferrer" className="relative w-full aspect-square block mb-2 rounded bg-slate-50 border border-slate-100 overflow-hidden">
+                              <img src={doc.file_url} alt={doc.file_name} className="w-full h-full object-contain" />
+                            </a>
+                          ) : (
+                            <div className="w-full aspect-square bg-slate-50 mb-2 rounded border border-slate-100 flex items-center justify-center">
+                              <FileText className="h-10 w-10 text-slate-400" />
+                            </div>
+                          )}
+                          <div className="w-full text-center truncate px-1">
+                            <a href={doc.file_url} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-slate-700 hover:text-teal-600 hover:underline flex items-center justify-center gap-1 mx-auto" title={doc.file_name}>
+                              <Download className="h-3 w-3" /> <span className="truncate">{doc.file_name}</span>
+                            </a>
+                          </div>
+                          {!isReadOnly && (
+                            <button
+                              onClick={() => handleDeleteDprDocument(doc.id, doc.file_url)}
+                              disabled={deleting}
+                              className="absolute top-1 right-1 p-1.5 bg-white shadow hover:bg-red-50 text-slate-400 hover:text-red-500 rounded-full transition-colors opacity-0 group-hover:opacity-100 z-10"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* ACTION BUTTONS */}
               {!isReadOnly && (
                 <div className="flex flex-wrap gap-2 pt-4 border-t mt-4">
                   <EditLogDialog projectId={projectId} log={selectedLog} />
                   <WeatherUploadDialog projectId={projectId} logId={selectedLog.id} />
+                  <DprUploadDialog projectId={projectId} logId={selectedLog.id} />
                   <UseMaterialDialog projectId={projectId} logId={selectedLog.id} inventory={inventory || []} />
                   <LabourDialog projectId={projectId} logId={selectedLog.id} />
                   <EquipmentDialog projectId={projectId} logId={selectedLog.id} />
