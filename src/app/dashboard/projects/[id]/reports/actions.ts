@@ -7,7 +7,7 @@ export type ProgressReportResult = {
     hasData: boolean;
     totalLogs: number;
     workingDays: number;
-    pipeLayingCount: number;
+    totalPipeLaidMeters: number;
     weather: Record<string, number>;
     activitySummary: { name: string, entryCount: number, avgProgress: number, chainages: string }[];
     labourSummary: { category: string, totalManDays: number }[];
@@ -36,7 +36,7 @@ export async function getMonthlyProgressReport(projectId: string, year: string, 
             hasData: false,
             totalLogs: 0,
             workingDays: 0,
-            pipeLayingCount: 0,
+            totalPipeLaidMeters: 0,
             weather: {} as Record<string, number>,
             activitySummary: [] as { name: string, entryCount: number, avgProgress: number, chainages: string }[],
             labourSummary: [] as { category: string, totalManDays: number }[],
@@ -48,26 +48,52 @@ export async function getMonthlyProgressReport(projectId: string, year: string, 
     // Extract log IDs to fetch sub-tables
     const logIds = logs.map(l => l.id)
 
-    // 3. Fetch related Labour and Equipment
+    // 3. Fetch related Labour, Equipment, and Material Usage
     const [
         { data: labourData },
-        { data: equipmentData } // Material data will be handled in Phase 3
+        { data: equipmentData },
+        { data: materialData }
     ] = await Promise.all([
         supabase.from('daily_labour').select('*').in('log_id', logIds),
         supabase.from('daily_equipment').select('*').in('log_id', logIds),
+        supabase.from('daily_material_usage').select('*, inventory:inventory_id(item_name, unit)').in('log_id', logIds)
     ])
 
     // 4. Process Activity Types & Pipe Laying
     const activities: Record<string, { count: number, progressSum: number, chainages: Set<string> }> = {}
-    let pipeLayingCount = 0
+
+    // Calculate precise pipe laying metrics via consumed materials
+    let totalPipeLaidMeters = 0
+
+    if (materialData) {
+        materialData.forEach(mat => {
+            const inv = mat.inventory as any
+            if (!inv || !inv.item_name) return
+
+            const itemName = inv.item_name.toLowerCase()
+            const unit = (inv.unit || '').toLowerCase().trim()
+
+            // Check if item is a pipe
+            if (itemName.includes('pipe') || itemName.includes('pe 100') || itemName.includes('pvc')) {
+                let lengthPerUnit = 0
+                if (unit === 'm' || unit === 'meter' || unit === 'meters' || unit === 'lm') {
+                    lengthPerUnit = 1 // Already in meters
+                } else {
+                    // Parse length from name, e.g., "DI Pipe 250mm x 12m" matches "12"
+                    const match = inv.item_name.match(/(?:^|\s|x|-|_|X)(\d+(?:\.\d+)?)\s*(?:m|mtr|meter|meters)\b/i)
+                    if (match) {
+                        lengthPerUnit = Number(match[1])
+                    } else if (unit.startsWith('no') || unit === 'pcs' || unit === 'pieces' || unit === 'lengths') {
+                        lengthPerUnit = 0 // Needs manual checking or fallback
+                    }
+                }
+                totalPipeLaidMeters += (Number(mat.quantity_used) * lengthPerUnit)
+            }
+        })
+    }
 
     logs.forEach(log => {
         const actType = log.activity_type?.trim() || 'Uncategorized'
-
-        // Track pipe laying explicitly based on user rule (ILIKE '%pipe laying%')
-        if (actType.toLowerCase().includes('pipe laying')) {
-            pipeLayingCount++
-        }
 
         if (!activities[actType]) {
             activities[actType] = { count: 0, progressSum: 0, chainages: new Set() }
@@ -128,7 +154,7 @@ export async function getMonthlyProgressReport(projectId: string, year: string, 
         hasData: true,
         totalLogs: logs.length,
         workingDays,
-        pipeLayingCount,
+        totalPipeLaidMeters,
         weather: weatherCount,
         activitySummary,
         labourSummary: (Object.entries(labourSummary).map(([category, count]) => ({ category, totalManDays: Number(count) })))

@@ -89,9 +89,9 @@ export default async function MonthlyExecutiveSummaryPage({
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 print:gap-4">
                 <Card className="border-t-4 border-t-indigo-500 shadow-sm print:border-t-2 print:border-black">
                     <CardContent className="p-5">
-                        <div className="text-sm font-medium text-slate-500 mb-1">Pipe Laying Days</div>
-                        <div className="text-3xl font-bold text-slate-900">{progress.pipeLayingCount || 0}</div>
-                        <p className="text-xs text-slate-400 mt-1">Out of {progress.workingDays || 0} working days</p>
+                        <div className="text-sm font-medium text-slate-500 mb-1">Total Pipe Laid</div>
+                        <div className="text-3xl font-bold text-slate-900">{progress.totalPipeLaidMeters?.toLocaleString(undefined, { maximumFractionDigits: 1 }) || 0}m</div>
+                        <p className="text-xs text-slate-400 mt-1">Calculated from {progress.workingDays || 0} working days</p>
                     </CardContent>
                 </Card>
 

@@ -104,10 +104,12 @@ export default async function MonthlyProgressReportPage({
                             <CardContent className="p-5">
                                 <div className="flex items-center gap-3 text-indigo-600 mb-2">
                                     <Milestone className="h-4 w-4" />
-                                    <span className="text-sm font-medium">Pipe Laying</span>
+                                    <span className="text-sm font-medium">Total Pipe Laid</span>
                                 </div>
-                                <div className="text-3xl font-bold text-indigo-700">{report.pipeLayingCount}</div>
-                                <p className="text-xs text-indigo-400/80 mt-1">days marked as pipe laying</p>
+                                <div className="text-3xl font-bold text-indigo-700">
+                                    {report.totalPipeLaidMeters.toLocaleString(undefined, { maximumFractionDigits: 1 })}m
+                                </div>
+                                <p className="text-xs text-indigo-400/80 mt-1">calculated from materials</p>
                             </CardContent>
                         </Card>
 
