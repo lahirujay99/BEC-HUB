@@ -7,7 +7,8 @@ import { verifyInviteCode } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { HardHat } from "lucide-react";
+import { HardHat, ArrowLeft } from "lucide-react";
+import Link from "next/link";
 
 function JoinForm() {
     const router = useRouter();
@@ -175,6 +176,16 @@ function JoinForm() {
                         "Join System"
                     )}
                 </Button>
+
+                <div className="text-center pt-2">
+                    <Link
+                        href="/login"
+                        className="text-sm font-medium text-slate-500 hover:text-indigo-600 flex items-center justify-center gap-2 transition-colors"
+                    >
+                        <ArrowLeft className="h-4 w-4" />
+                        Back to sign in
+                    </Link>
+                </div>
             </form>
         </div>
     );
