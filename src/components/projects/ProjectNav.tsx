@@ -12,6 +12,7 @@ import {
   ScrollText,
   GanttChart,
   Settings,
+  BarChart3,
 } from "lucide-react"
 
 export function ProjectNav({ projectId, isAuditor = false }: { projectId: string, isAuditor?: boolean }) {
@@ -28,6 +29,7 @@ export function ProjectNav({ projectId, isAuditor = false }: { projectId: string
     { name: "Evidence & Files", href: `${baseUrl}/evidence`, icon: FileImage },
     { name: "Project Inventory", href: `${baseUrl}/inventory`, icon: Package },
     { name: "Contract Data", href: `${baseUrl}/contract`, icon: ScrollText },
+    { name: "Reports", href: `${baseUrl}/reports`, icon: BarChart3 },
     { name: "Programme", href: `${baseUrl}/programme`, icon: GanttChart },
     { name: "Settings", href: `${baseUrl}/settings`, icon: Settings },
   ]
