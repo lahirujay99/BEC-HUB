@@ -1,0 +1,436 @@
+"use server"
+
+import { createClient } from "@/utils/supabase/server"
+import { CreateIpcInput, CreateIpcSchema, UpdateIpcLineItemInput, UpdateIpcLineItemSchema, UpdateIpcStatusInput, UpdateIpcStatusSchema, CertifyIpcLineItemInput, CertifyIpcLineItemSchema, UpdateIpcFinancialsInput, UpdateIpcFinancialsSchema } from "@/lib/schemas/ipc-billing"
+import { revalidatePath } from "next/cache"
+
+export type ActionResponse<T = any> = {
+    success: boolean;
+    data?: T;
+    error?: string;
+}
+
+/**
+ * Creates a new Draft IPC and auto-populates line items.
+ */
+export async function createIpcAction(
+    projectId: string,
+    input: CreateIpcInput
+): Promise<ActionResponse> {
+    const supabase = await createClient()
+
+    // Validate Input
+    const validated = CreateIpcSchema.safeParse(input)
+    if (!validated.success) {
+        return { success: false, error: validated.error.issues[0].message }
+    }
+
+    const { data: userAuth, error: authError } = await supabase.auth.getUser()
+    if (authError || !userAuth.user) {
+        return { success: false, error: "Authentication required" }
+    }
+
+    // Wrap in a transaction-like RPC if complex, but here we do it sequentially.
+    // 1. Insert header
+    const { data: header, error: headerError } = await supabase
+        .from('ipc_headers')
+        .insert({
+            project_id: projectId,
+            ipc_number: validated.data.ipc_number,
+            period_start: validated.data.period_start,
+            period_end: validated.data.period_end,
+            status: 'Draft'
+        })
+        .select()
+        .single()
+
+    if (headerError) {
+        console.error("Create IPC Error:", headerError)
+        if (headerError.code === '23505') {
+            return { success: false, error: "An IPC with this number already exists for this project." }
+        }
+        return { success: false, error: "Failed to create IPC header." }
+    }
+
+    // 2. Fetch all current BOQ leaf nodes for the project to auto-populate lines
+    const { data: boqNodes, error: boqError } = await supabase
+        .from('contract_boq_nodes')
+        .select('id')
+        .eq('project_id', projectId)
+        .eq('is_leaf', true)
+
+    if (boqError) {
+        console.error("Failed to fetch BOQ nodes for IPC population:", boqError)
+        // Note: Header was created, but lines failed. We should ideally roll back or clean up.
+        // For now, we allow the user to see the empty draft and maybe regenerate lines later.
+        return { success: true, data: header, error: "IPC created but failed to auto-populate BOQ line items." }
+    }
+
+    if (boqNodes && boqNodes.length > 0) {
+        const lineItemsPayload = boqNodes.map((node) => ({
+            ipc_header_id: header.id,
+            boq_node_id: node.id,
+            claimed_qty: 0,
+            certified_qty: 0
+        }))
+
+        const { error: linesError } = await supabase
+            .from('ipc_line_items')
+            .insert(lineItemsPayload)
+
+        if (linesError) {
+            console.error("Failed to insert IPC line items:", linesError)
+            // Rollback: delete the orphaned header
+            await supabase
+                .from('ipc_headers')
+                .delete()
+                .eq('id', header.id)
+            return { success: false, error: "Failed to populate BOQ line items. IPC was not created." }
+        }
+    }
+
+    revalidatePath(`/dashboard/projects/${projectId}/contract`)
+    return { success: true, data: header }
+}
+
+/**
+ * Gets all IPCs for a project.
+ */
+export async function getProjectIpcsAction(projectId: string): Promise<ActionResponse<any[]>> {
+    const supabase = await createClient()
+
+    const { data, error } = await supabase
+        .from('ipc_headers')
+        .select('*')
+        .eq('project_id', projectId)
+        .order('ipc_number', { ascending: false })
+
+    if (error) {
+        console.error("Fetch IPCs Error:", error)
+        return { success: false, error: "Failed to fetch IPCs." }
+    }
+
+    return { success: true, data }
+}
+
+/**
+ * Updates a specific IPC line item's CLAIMED quantity (for Contractors/Drafts).
+ */
+export async function updateIpcClaimAction(
+    projectId: string,
+    lineItemId: string,
+    input: UpdateIpcLineItemInput
+): Promise<ActionResponse> {
+    const supabase = await createClient()
+
+    const validated = UpdateIpcLineItemSchema.safeParse(input)
+    if (!validated.success) {
+        return { success: false, error: validated.error.issues[0].message }
+    }
+
+    const { error } = await supabase
+        .from('ipc_line_items')
+        .update({ claimed_qty: validated.data.claimed_qty })
+        .eq('id', lineItemId)
+
+    if (error) {
+        console.error("Update Line Item Error:", error)
+        return { success: false, error: "Failed to update claimed quantity." }
+    }
+
+    revalidatePath(`/dashboard/projects/${projectId}/contract`)
+    return { success: true }
+}
+
+/**
+ * Updates a specific IPC line item's CERTIFIED quantity and prevents overbilling.
+ */
+export async function certifyIpcLineItemAction(
+    projectId: string,
+    lineItemId: string,
+    input: CertifyIpcLineItemInput
+): Promise<ActionResponse> {
+    const supabase = await createClient()
+
+    const { data: userAuth, error: authError } = await supabase.auth.getUser()
+    if (authError || !userAuth.user) {
+        return { success: false, error: "Authentication required" }
+    }
+
+    const { data: profile } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', userAuth.user.id)
+        .single()
+
+    if (!profile || !['editor', 'executive'].includes(profile.role)) {
+        return { success: false, error: "Only Editors or Executives can certify quantities." }
+    }
+
+    const validated = CertifyIpcLineItemSchema.safeParse(input)
+    if (!validated.success) {
+        return { success: false, error: validated.error.issues[0].message }
+    }
+
+    // Try updating. The database trigger check_overbilling() will RAISE EXCEPTION if limits exceeded.
+    const { error } = await supabase
+        .from('ipc_line_items')
+        .update({ certified_qty: validated.data.certified_qty })
+        .eq('id', lineItemId)
+
+    if (error) {
+        console.error("Certify Line Item Error:", error)
+        if (error.message && error.message.includes('OVERBILLING BLOCKED')) {
+            return { success: false, error: "Validation failed: Certified quantity exceeds maximum allowed base + variations for this node." }
+        }
+        return { success: false, error: "Failed to update certified quantity." }
+    }
+
+    revalidatePath(`/dashboard/projects/${projectId}/contract`)
+    return { success: true }
+}
+
+/**
+ * Updates the overall status of an IPC.
+ */
+export async function updateIpcStatusAction(
+    projectId: string,
+    ipcId: string,
+    input: UpdateIpcStatusInput
+): Promise<ActionResponse> {
+    const supabase = await createClient()
+
+    const validated = UpdateIpcStatusSchema.safeParse(input)
+    if (!validated.success) {
+        return { success: false, error: validated.error.issues[0].message }
+    }
+
+    const { data: userAuth, error: authError } = await supabase.auth.getUser()
+    if (authError || !userAuth.user) {
+        return { success: false, error: "Authentication required" }
+    }
+
+    const updates: any = {
+        status: validated.data.status,
+        updated_at: new Date().toISOString()
+    }
+
+    if (validated.data.status === 'Certified') {
+        const { data: profile } = await supabase
+            .from('profiles')
+            .select('role')
+            .eq('id', userAuth.user.id)
+            .single()
+
+        if (!profile || !['editor', 'executive'].includes(profile.role)) {
+            return { success: false, error: "Only Editors or Executives can certify an IPC." }
+        }
+
+        updates.certified_by = userAuth.user.id
+        updates.certified_at = new Date().toISOString()
+
+        // At Certification, we must compute and lock in the Gross Certified, Deductions, VAT, and Net Payment
+        const { data: lines } = await supabase
+            .from('ipc_line_items')
+            .select(`
+                certified_qty,
+                contract_boq_nodes ( baseline_rate_lkr )
+            `)
+            .eq('ipc_header_id', ipcId)
+
+        let grossCertified = 0
+        if (lines) {
+            grossCertified = lines.reduce((sum, item: any) => {
+                return sum + (item.certified_qty * (item.contract_boq_nodes?.baseline_rate_lkr || 0))
+            }, 0)
+        }
+
+        // Fetch current deductions from header (in case they were saved earlier)
+        const { data: currentHeader } = await supabase
+            .from('ipc_headers')
+            .select('advance_recovery_amount, retention_held_amount, other_deductions_amount')
+            .eq('id', ipcId)
+            .single()
+
+        const adv = currentHeader?.advance_recovery_amount || 0
+        const ret = currentHeader?.retention_held_amount || 0
+        const oth = currentHeader?.other_deductions_amount || 0
+
+        const totalDeductions = adv + ret + oth
+
+        // VAT calculation (18% on the Gross Certified) 
+        // Note: VAT calculation standard usually applies to Gross, sometimes Net. Assuming Gross for typical BOQ.
+        const vat = grossCertified * 0.18
+
+        // Net Payment Due = Gross - Deductions + VAT
+        const netPayment = (grossCertified - totalDeductions) + vat
+
+        updates.gross_certified_amount = grossCertified
+        updates.vat_amount = vat
+        updates.net_payment_due = netPayment
+    }
+
+    if (validated.data.status === 'Paid') {
+        const { data: profile } = await supabase
+            .from('profiles')
+            .select('role')
+            .eq('id', userAuth.user.id)
+            .single()
+
+        if (!profile || !['editor', 'executive'].includes(profile.role)) {
+            return { success: false, error: "Only Editors or Executives can mark an IPC as Paid." }
+        }
+    }
+
+    const { error } = await supabase
+        .from('ipc_headers')
+        .update(updates)
+        .eq('id', ipcId)
+        .eq('project_id', projectId)
+
+    if (error) {
+        console.error("Update IPC Status Error:", error)
+        return { success: false, error: "Failed to update IPC status." }
+    }
+
+    revalidatePath(`/dashboard/projects/${projectId}/contract`)
+    return { success: true }
+}
+
+/**
+ * Gets specific IPC Details (Header + Line Items).
+ */
+export async function getIpcDetailsAction(projectId: string, ipcId: string): Promise<ActionResponse<any>> {
+    const supabase = await createClient()
+
+    // Get the header (without profile join due to missing FK constraint)
+    const { data: headerData, error: headerError } = await supabase
+        .from('ipc_headers')
+        .select('*')
+        .eq('id', ipcId)
+        .eq('project_id', projectId)
+        .single()
+
+    if (headerError || !headerData) {
+        console.error("Fetch IPC Header Error:", headerError)
+        return { success: false, error: "Failed to fetch IPC details." }
+    }
+
+    // Get the line items joined with BOQ nodes
+    const { data: lineItems, error: linesError } = await supabase
+        .from('ipc_line_items')
+        .select(`
+            id,
+            claimed_qty,
+            certified_qty,
+            contract_boq_nodes (
+                id,
+                cesmm3_code,
+                description,
+                uom,
+                baseline_qty,
+                baseline_rate_lkr,
+                sort_order,
+                path
+            )
+        `)
+        .eq('ipc_header_id', ipcId)
+
+    if (linesError) {
+        console.error("Fetch IPC Lines Error:", linesError)
+        return { success: false, error: "Failed to fetch IPC line items." }
+    }
+
+    // Sort lines by the underlying ltree path (approximated here via JS string sorting)
+    const sortedLines = (lineItems || []).sort((a: any, b: any) => {
+        const pathA = a.contract_boq_nodes?.path || ''
+        const pathB = b.contract_boq_nodes?.path || ''
+        return pathA.localeCompare(pathB)
+    })
+
+    // Fetch certifier profile manually if it exists
+    let certifier = null
+    if (headerData.certified_by) {
+        const { data: profile } = await supabase
+            .from('profiles')
+            .select('full_name, email')
+            .eq('id', headerData.certified_by)
+            .single()
+        certifier = profile
+    }
+
+    const header = {
+        ...headerData,
+        certifier
+    }
+
+    return {
+        success: true,
+        data: {
+            header,
+            lineItems: sortedLines
+        }
+    }
+}
+
+/**
+ * Updates the financial deductions on an IPC Header (Draft or Submitted status).
+ */
+export async function updateIpcFinancialsAction(
+    projectId: string,
+    ipcId: string,
+    input: UpdateIpcFinancialsInput
+): Promise<ActionResponse> {
+    const supabase = await createClient()
+
+    const { data: userAuth, error: authError } = await supabase.auth.getUser()
+    if (authError || !userAuth.user) {
+        return { success: false, error: "Authentication required" }
+    }
+
+    const validated = UpdateIpcFinancialsSchema.safeParse(input)
+    if (!validated.success) {
+        return { success: false, error: validated.error.issues[0].message }
+    }
+
+    const { data: profile } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', userAuth.user.id)
+        .single()
+
+    if (!profile || !['editor', 'executive'].includes(profile.role)) {
+        return { success: false, error: "Only Editors or Executives can update financial deductions." }
+    }
+
+    // Only allow if not yet Certified/Paid
+    const { data: header } = await supabase
+        .from('ipc_headers')
+        .select('status')
+        .eq('id', ipcId)
+        .single()
+
+    if (!header || ['Certified', 'Paid'].includes(header.status)) {
+        return { success: false, error: "Cannot modify deductions on a Certified or Paid IPC." }
+    }
+
+    const { error } = await supabase
+        .from('ipc_headers')
+        .update({
+            advance_recovery_amount: validated.data.advance_recovery_amount,
+            retention_held_amount: validated.data.retention_held_amount,
+            other_deductions_amount: validated.data.other_deductions_amount,
+            updated_at: new Date().toISOString()
+        })
+        .eq('id', ipcId)
+        .eq('project_id', projectId)
+
+    if (error) {
+        console.error("Update IPC Financials Error:", error)
+        return { success: false, error: "Failed to update financial deductions." }
+    }
+
+    revalidatePath(`/dashboard/projects/${projectId}/contract`)
+    revalidatePath(`/dashboard/projects/${projectId}/contract/ipc/${ipcId}`)
+    return { success: true }
+}

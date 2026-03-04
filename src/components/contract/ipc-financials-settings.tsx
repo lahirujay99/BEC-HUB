@@ -1,0 +1,183 @@
+"use client"
+
+import { useState } from "react"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
+import { toast } from "sonner"
+import { Wallet, Calculator, AlertCircle, Loader2, Save } from "lucide-react"
+import { updateIpcFinancialsAction } from "@/lib/actions/ipc-billing"
+
+const formatLKR = (amount: number) => {
+    return new Intl.NumberFormat('en-LK', {
+        style: 'decimal',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    }).format(amount)
+}
+
+export function IpcFinancialsSettings({
+    header,
+    grossCertifiedAmount,
+    projectId,
+    totalContractValue
+}: {
+    header: any,
+    grossCertifiedAmount: number,
+    projectId: string,
+    totalContractValue: number
+}) {
+    const isLocked = header.status === 'Certified' || header.status === 'Paid'
+
+    const [isSaving, setIsSaving] = useState(false)
+    const [advanceRecovery, setAdvanceRecovery] = useState(header.advance_recovery_amount?.toString() || "0")
+    const [retentionHeld, setRetentionHeld] = useState(header.retention_held_amount?.toString() || "0")
+    const [otherDeductions, setOtherDeductions] = useState(header.other_deductions_amount?.toString() || "0")
+
+    // Real-time calculation preview
+    const advAmt = parseFloat(advanceRecovery) || 0
+    const retAmt = parseFloat(retentionHeld) || 0
+    const othAmt = parseFloat(otherDeductions) || 0
+
+    const totalDeductions = advAmt + retAmt + othAmt
+
+    // Net = (Gross - Deductions) + VAT. (Assuming standard 18% on Taxable Amount)
+    const taxableAmount = grossCertifiedAmount - totalDeductions
+    const pVat = taxableAmount * 0.18
+    const pNet = taxableAmount + pVat
+
+    const isDirty = (
+        parseFloat(advanceRecovery) !== (header.advance_recovery_amount || 0) ||
+        parseFloat(retentionHeld) !== (header.retention_held_amount || 0) ||
+        parseFloat(otherDeductions) !== (header.other_deductions_amount || 0)
+    )
+
+    const handleSave = async () => {
+        setIsSaving(true)
+        const result = await updateIpcFinancialsAction(projectId, header.id, {
+            advance_recovery_amount: advAmt,
+            retention_held_amount: retAmt,
+            other_deductions_amount: othAmt
+        })
+
+        if (result.success) {
+            toast.success("Financial deductions saved.")
+        } else {
+            toast.error(result.error)
+        }
+        setIsSaving(false)
+    }
+
+    return (
+        <Card className="h-full border-slate-200 shadow-sm flex flex-col">
+            <CardHeader className="bg-slate-50 border-b border-slate-100 pb-4">
+                <CardTitle className="text-base font-semibold flex items-center text-slate-800">
+                    <Wallet className="w-4 h-4 mr-2 text-indigo-600" />
+                    Financial Summary & Deductions
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-6 space-y-6 flex-1">
+                <div className="flex justify-between items-center text-sm font-medium">
+                    <span className="text-slate-600">Gross Certified Amount:</span>
+                    <span className="text-slate-900 text-base">LKR {formatLKR(grossCertifiedAmount)}</span>
+                </div>
+
+                <div className="p-4 bg-slate-50 rounded-lg border border-slate-100 space-y-4">
+                    <div className="flex items-center gap-2 mb-2 pb-2 border-b border-slate-200">
+                        <Calculator className="w-4 h-4 text-slate-500" />
+                        <span className="text-sm font-semibold text-slate-700">Deductions</span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4 items-center">
+                        <Label className="text-slate-600 text-sm font-normal">Advance Recovery</Label>
+                        <div className="relative">
+                            <span className="absolute left-3 top-2.5 text-slate-400 text-sm">LKR</span>
+                            <Input
+                                type="number"
+                                min="0" step="0.01"
+                                className="pl-10 text-right h-10"
+                                value={advanceRecovery}
+                                onChange={e => setAdvanceRecovery(e.target.value)}
+                                disabled={isLocked}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4 items-center">
+                        <Label className="text-slate-600 text-sm font-normal">Retention Held</Label>
+                        <div className="relative">
+                            <span className="absolute left-3 top-2.5 text-slate-400 text-sm">LKR</span>
+                            <Input
+                                type="number"
+                                min="0" step="0.01"
+                                className="pl-10 text-right h-10"
+                                value={retentionHeld}
+                                onChange={e => setRetentionHeld(e.target.value)}
+                                disabled={isLocked}
+                            />
+                        </div>
+                    </div>
+                    {retAmt > totalContractValue * 0.05 && (
+                        <div className="flex items-center text-xs text-amber-700 bg-amber-50 p-2 rounded border border-amber-200">
+                            <AlertCircle className="w-3 h-3 mr-1.5 shrink-0" />
+                            Warning: Retention exceeds the 5% ceiling of LKR {formatLKR(totalContractValue * 0.05)}
+                        </div>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-4 items-center">
+                        <Label className="text-slate-600 text-sm font-normal">Other Deductions</Label>
+                        <div className="relative">
+                            <span className="absolute left-3 top-2.5 text-slate-400 text-sm">LKR</span>
+                            <Input
+                                type="number"
+                                min="0" step="0.01"
+                                className="pl-10 text-right h-10"
+                                value={otherDeductions}
+                                onChange={e => setOtherDeductions(e.target.value)}
+                                disabled={isLocked}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="flex justify-between items-center pt-2 text-sm font-semibold text-rose-600 border-t border-slate-200">
+                        <span>Total Deductions:</span>
+                        <span>- LKR {formatLKR(totalDeductions)}</span>
+                    </div>
+                </div>
+
+                <div className="space-y-3 pt-2">
+                    <div className="flex justify-between items-center text-sm">
+                        <span className="text-slate-600">VAT (18% of Gross):</span>
+                        <span className="font-medium text-slate-900">+ LKR {formatLKR(pVat)}</span>
+                    </div>
+
+                    <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-lg flex justify-between items-center">
+                        <span className="font-bold text-indigo-900">Net Payment Due:</span>
+                        <span className="font-bold text-indigo-700 text-lg">LKR {formatLKR(pNet)}</span>
+                    </div>
+
+                    {isLocked && (
+                        <div className="flex items-center text-xs text-slate-500 bg-slate-50 p-2 rounded border border-slate-100 mt-2">
+                            <AlertCircle className="w-3 h-3 mr-1.5 shrink-0" />
+                            These values are locked as the IPC is {header.status}. Saved Net Payment: LKR {formatLKR(header.net_payment_due || 0)}
+                        </div>
+                    )}
+                </div>
+            </CardContent>
+            {!isLocked && (
+                <CardFooter className="bg-slate-50 border-t border-slate-100 p-4">
+                    <Button
+                        onClick={handleSave}
+                        disabled={isSaving || !isDirty}
+                        className="w-full bg-slate-900 hover:bg-slate-800"
+                    >
+                        {isSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+                        {isSaving ? "Saving..." : "Save Financial Deductions"}
+                    </Button>
+                </CardFooter>
+            )}
+        </Card>
+    )
+}

@@ -1,0 +1,212 @@
+"use server"
+
+import { createClient } from "@/utils/supabase/server"
+import { CreateVariationSchema, CreateVariationInput, UpdateVariationStatusInput, UpdateVariationStatusSchema } from "@/lib/schemas/variation-ledger"
+import { revalidatePath } from "next/cache"
+
+export type ActionResponse<T = any> = {
+    success: boolean;
+    data?: T;
+    error?: string;
+}
+
+/**
+ * Creates a new variation record (EWO, OMISSION, or SSR) in Draft state.
+ */
+export async function createVariationAction(
+    projectId: string,
+    input: CreateVariationInput
+): Promise<ActionResponse> {
+    const supabase = await createClient()
+
+    // Validate Input
+    const validated = CreateVariationSchema.safeParse(input)
+    if (!validated.success) {
+        return { success: false, error: validated.error.issues[0].message }
+    }
+
+    const { data: userAuth, error: authError } = await supabase.auth.getUser()
+    if (authError || !userAuth.user) {
+        return { success: false, error: "Authentication required" }
+    }
+
+    const payload = {
+        ...validated.data,
+        project_id: projectId,
+        created_by: userAuth.user.id,
+        status: "Draft"
+    }
+
+    const { data, error } = await supabase
+        .from('variation_ledger')
+        .insert(payload)
+        .select()
+        .single()
+
+    if (error) {
+        console.error("Variation Add Error:", error)
+
+        if (error.code === '23505') { // Unique constraint violation
+            return { success: false, error: "A variation with this Reference No already exists." }
+        }
+
+        return { success: false, error: "Failed to create variation. Please check inputs." }
+    }
+
+    revalidatePath(`/dashboard/projects/${projectId}/contract`)
+    revalidatePath(`/dashboard/projects/${projectId}/variations`)
+    return { success: true, data }
+}
+
+/**
+ * Fetches all variations for a specific project.
+ */
+export async function getProjectVariationsAction(projectId: string): Promise<ActionResponse<any[]>> {
+    const supabase = await createClient()
+
+    // 1. Fetch variations and BOQ nodes
+    const { data: variations, error } = await supabase
+        .from('variation_ledger')
+        .select(`
+            *,
+            boq_node:contract_boq_nodes (
+                cesmm3_code,
+                description,
+                uom,
+                baseline_qty,
+                baseline_rate_lkr
+            )
+        `)
+        .eq('project_id', projectId)
+        .order('created_at', { ascending: false })
+
+    if (error) {
+        console.error("Fetch Variations Error:", error)
+        return { success: false, error: "Failed to fetch variations." }
+    }
+
+    if (!variations || variations.length === 0) {
+        return { success: true, data: [] }
+    }
+
+    // 2. Fetch profiles manually because the Variation table lacks a hard foreign key reference to Profiles
+    const profileIds = new Set<string>()
+    variations.forEach(v => {
+        if (v.created_by) profileIds.add(v.created_by)
+        if (v.approved_by) profileIds.add(v.approved_by)
+    })
+
+    let profilesMap: Record<string, any> = {}
+    if (profileIds.size > 0) {
+        const { data: profilesData } = await supabase
+            .from('profiles')
+            .select('id, full_name, email')
+            .in('id', Array.from(profileIds))
+
+        if (profilesData) {
+            profilesData.forEach(p => {
+                profilesMap[p.id] = p
+            })
+        }
+    }
+
+    // 3. Merge profiles back into the variations
+    const enrichedData = variations.map(v => ({
+        ...v,
+        creator: v.created_by ? profilesMap[v.created_by] : null,
+        approver: v.approved_by ? profilesMap[v.approved_by] : null
+    }))
+
+    return { success: true, data: enrichedData }
+}
+
+/**
+ * Updates the status of a variation (e.g., Pending, Approved, Rejected).
+ */
+export async function updateVariationStatusAction(
+    projectId: string,
+    variationId: string,
+    input: UpdateVariationStatusInput
+): Promise<ActionResponse> {
+    const supabase = await createClient()
+
+    // Validate Input
+    const validated = UpdateVariationStatusSchema.safeParse(input)
+    if (!validated.success) {
+        return { success: false, error: validated.error.issues[0].message }
+    }
+
+    const { data: userAuth, error: authError } = await supabase.auth.getUser()
+    if (authError || !userAuth.user) {
+        return { success: false, error: "Authentication required" }
+    }
+
+    // Role-based Access for Approving/Rejecting
+    if (validated.data.status === 'Approved' || validated.data.status === 'Rejected') {
+        const { data: profile } = await supabase
+            .from('profiles')
+            .select('role')
+            .eq('id', userAuth.user.id)
+            .single()
+
+        if (!profile || !['editor', 'executive'].includes(profile.role)) {
+            return { success: false, error: "Only Editors or Executives can approve or reject variations." }
+        }
+    }
+
+    const updates: any = {
+        status: validated.data.status,
+        updated_at: new Date().toISOString()
+    }
+
+    if (validated.data.status === 'Approved') {
+        updates.approved_by = userAuth.user.id
+        updates.approved_at = new Date().toISOString()
+        updates.rejection_reason = null
+    } else if (validated.data.status === 'Rejected') {
+        updates.rejection_reason = validated.data.rejection_reason
+    }
+
+    const { data, error } = await supabase
+        .from('variation_ledger')
+        .update(updates)
+        .eq('id', variationId)
+        .eq('project_id', projectId) // Extra safety
+        .select()
+        .single()
+
+    if (error) {
+        console.error("Update Variation Status Error:", error)
+        return { success: false, error: "Failed to update variation status." }
+    }
+
+    revalidatePath(`/dashboard/projects/${projectId}/contract`)
+    revalidatePath(`/dashboard/projects/${projectId}/variations`)
+    return { success: true, data }
+}
+
+/**
+ * Deletes a Draft variation.
+ */
+export async function deleteDraftVariationAction(
+    projectId: string,
+    variationId: string
+): Promise<ActionResponse> {
+    const supabase = await createClient()
+
+    // We should only allow deleting Draft variations to maintain audit trails for others.
+    const { error } = await supabase
+        .from('variation_ledger')
+        .delete()
+        .eq('id', variationId)
+        .eq('project_id', projectId)
+        .eq('status', 'Draft')
+
+    if (error) {
+        console.error("Delete Variation Error:", error)
+        return { success: false, error: "Failed to delete variation. Only Drafts can be deleted." }
+    }
+
+    revalidatePath(`/dashboard/projects/${projectId}/variations`)
+    return { success: true }
+}

@@ -340,3 +340,36 @@
 .progress-warning { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
 .progress-critical { background: linear-gradient(90deg, #ef4444, #f87171); }
 .progress-completed { background: linear-gradient(90deg, #6366f1, #8b5cf6); }
+
+/* ========== Print Styles for IPC Certificates ========== */
+@media print {
+  /* Hide non-printable elements */
+  nav, header, footer, .print\:hidden {
+    display: none !important;
+  }
+
+  /* Reset body for A4 */
+  body {
+    background: white !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 11pt !important;
+    color: #000 !important;
+  }
+
+  /* A4 page settings */
+  @page {
+    size: A4 portrait;
+    margin: 15mm 20mm;
+  }
+
+  /* Prevent page breaks inside table rows and signature blocks */
+  tr, .signature-block {
+    page-break-inside: avoid;
+  }
+
+  /* Ensure tables span full width */
+  table {
+    width: 100% !important;
+  }
+}

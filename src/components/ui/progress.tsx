@@ -1,31 +1,31 @@
 "use client"
 
+import * as React from "react"
+import { Progress as ProgressPrimitive } from "radix-ui"
+
 import { cn } from "@/lib/utils"
 
-interface ProgressBarProps {
-    value: number
-    max?: number
-    className?: string
-    showLabel?: boolean
+function Progress({
+  className,
+  value,
+  ...props
+}: React.ComponentProps<typeof ProgressPrimitive.Root>) {
+  return (
+    <ProgressPrimitive.Root
+      data-slot="progress"
+      className={cn(
+        "relative h-2 w-full overflow-hidden rounded-full bg-primary/20",
+        className
+      )}
+      {...props}
+    >
+      <ProgressPrimitive.Indicator
+        data-slot="progress-indicator"
+        className="h-full w-full flex-1 bg-primary transition-all"
+        style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
+      />
+    </ProgressPrimitive.Root>
+  )
 }
 
-export function ProgressBar({ value, max = 100, className, showLabel = true }: ProgressBarProps) {
-    const percentage = Math.min(Math.max((value / max) * 100, 0), 100)
-
-    return (
-        <div className={cn("w-full", className)}>
-            {showLabel && (
-                <div className="flex justify-between mb-2">
-                    <span className="text-sm text-slate-500">Progress</span>
-                    <span className="text-sm font-semibold text-slate-900">{Math.round(percentage)}%</span>
-                </div>
-            )}
-            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
-                <div
-                    className="h-full rounded-full progress-gradient transition-all duration-1000 ease-out"
-                    style={{ width: `${percentage}%` }}
-                />
-            </div>
-        </div>
-    )
-}
+export { Progress }
