@@ -2,6 +2,7 @@ import { Sidebar } from "@/components/layout/Sidebar"
 import { Header } from "@/components/layout/Header"
 import { redirect } from "next/navigation"
 import { createClient } from "@/utils/supabase/server"
+import { BottomNav } from "@/components/layout/BottomNav"
 
 export default async function DashboardLayout({
   children,
@@ -33,11 +34,11 @@ export default async function DashboardLayout({
   return (
     // PARENT: Locked to screen height
     <div className="flex h-screen w-full overflow-hidden bg-slate-50">
-      {/* SIDEBAR: Static width */}
+      {/* SIDEBAR: Static width on desktop, hidden on mobile */}
       <Sidebar role={profile?.role} />
 
       {/* CONTENT AREA: Takes remaining width */}
-      <div className="flex flex-1 flex-col h-full overflow-hidden">
+      <div className="flex flex-1 flex-col h-full overflow-hidden relative">
 
         {/* TOP HEADER: Static height */}
         <Header
@@ -47,12 +48,15 @@ export default async function DashboardLayout({
         />
 
         {/* SCROLLABLE MAIN: The only thing that scrolls */}
-        <main className="flex-1 overflow-y-auto bg-slate-50 p-6">
-          <div className="mx-auto max-w-6xl space-y-6">
+        <main className="flex-1 overflow-y-auto bg-slate-50 p-3 md:p-6 pb-20 md:pb-6">
+          <div className="mx-auto max-w-6xl space-y-4 md:space-y-6">
             {children}
           </div>
         </main>
       </div>
+
+      {/* BOTTOM NAV: Mobile only fixed to bottom */}
+      <BottomNav />
     </div>
   )
 }

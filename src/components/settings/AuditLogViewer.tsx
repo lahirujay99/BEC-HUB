@@ -171,7 +171,7 @@ export function AuditLogViewer() {
                 )}
 
                 <div className="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm">
-                    <div className="overflow-x-auto">
+                    <div className="hidden md:block overflow-x-auto">
                         <Table>
                             <TableHeader className="bg-slate-50">
                                 <TableRow>
@@ -244,6 +244,58 @@ export function AuditLogViewer() {
                                 )}
                             </TableBody>
                         </Table>
+                    </div>
+
+                    {/* Mobile Card Layout */}
+                    <div className="md:hidden flex flex-col p-4 bg-slate-50 gap-3">
+                        {loading ? (
+                            <div className="py-8 text-center flex flex-col items-center">
+                                <Loader2 className="h-6 w-6 animate-spin text-indigo-500 mb-2" />
+                                <p className="text-sm text-slate-500">Loading audit logs...</p>
+                            </div>
+                        ) : logs.length === 0 ? (
+                            <div className="text-center p-8 text-slate-500 bg-white rounded-xl border border-slate-200 shadow-sm">
+                                No audit logs found matching the filters.
+                            </div>
+                        ) : (
+                            logs.map(log => (
+                                <div key={log.id} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col gap-3">
+                                    <div className="flex justify-between items-start gap-2">
+                                        <div className="flex items-center gap-2 text-xs text-slate-500 font-medium bg-slate-100 px-2 py-1 rounded-md">
+                                            <CalendarIcon className="h-3.5 w-3.5 text-slate-400" />
+                                            {new Date(log.created_at).toLocaleString(undefined, {
+                                                year: 'numeric', month: 'short', day: 'numeric',
+                                                hour: '2-digit', minute: '2-digit'
+                                            })}
+                                        </div>
+                                        {getActionBadge(log.action)}
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2 text-sm mt-1">
+                                        <div>
+                                            <div className="text-xs text-slate-400 font-medium mb-0.5">User</div>
+                                            <div className="font-medium text-slate-900 truncate">{log.profiles?.full_name || 'System / Unknown'}</div>
+                                            <div className="text-xs text-slate-500 truncate mt-0.5">{log.profiles?.email || 'N/A'}</div>
+                                        </div>
+                                        <div>
+                                            <div className="text-xs text-slate-400 font-medium mb-0.5">Entity</div>
+                                            <div className="font-medium text-slate-700 truncate">{log.entity_type}</div>
+                                            <div className="font-mono text-xs text-slate-500 mt-0.5 truncate">{log.entity_id ? log.entity_id.substring(0, 8) + '...' : '-'}</div>
+                                        </div>
+                                    </div>
+                                    <div className="pt-2.5 border-t border-slate-100 flex justify-end">
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            className="h-8 text-slate-500 hover:text-indigo-600 w-full bg-slate-50/50"
+                                            disabled={!log.changes}
+                                            onClick={() => setViewChanges(log)}
+                                        >
+                                            <Eye className="h-4 w-4 mr-1.5" /> View Details
+                                        </Button>
+                                    </div>
+                                </div>
+                            ))
+                        )}
                     </div>
 
                     {/* Pagination Footer */}

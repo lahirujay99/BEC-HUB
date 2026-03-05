@@ -59,14 +59,14 @@ export default async function SettingsPage() {
     return (
         <div className="space-y-8 animate-fade-in">
             {/* Header Section */}
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-900 shadow-lg">
-                        <SettingsIcon className="h-6 w-6 text-white" />
+                    <div className="flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-xl bg-slate-900 shadow-lg shrink-0">
+                        <SettingsIcon className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
                     </div>
                     <div>
-                        <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">System Settings</h1>
-                        <p className="text-slate-500 mt-1">Manage global configuration, user accounts, and security access.</p>
+                        <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-slate-900">System Settings</h1>
+                        <p className="text-sm text-slate-500 mt-1">Manage global configuration, user accounts, and security access.</p>
                     </div>
                 </div>
             </div>
@@ -83,12 +83,12 @@ export default async function SettingsPage() {
             </div>
 
             <Tabs defaultValue="users" className="space-y-6">
-                <TabsList className="bg-slate-100/50 p-1 border border-slate-200">
-                    <TabsTrigger value="users" className="px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">Users</TabsTrigger>
-                    <TabsTrigger value="departments" className="px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">Departments</TabsTrigger>
-                    <TabsTrigger value="designations" className="px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">Designations</TabsTrigger>
-                    <TabsTrigger value="leave-types" className="px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">Leave Types</TabsTrigger>
-                    <TabsTrigger value="audit-log" className="px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">Audit Log</TabsTrigger>
+                <TabsList className="bg-slate-100/50 p-1 border border-slate-200 w-full overflow-x-auto justify-start no-scrollbar h-auto">
+                    <TabsTrigger value="users" className="px-6 py-2.5 md:py-2 data-[state=active]:bg-white data-[state=active]:shadow-sm whitespace-nowrap">Users</TabsTrigger>
+                    <TabsTrigger value="departments" className="px-6 py-2.5 md:py-2 data-[state=active]:bg-white data-[state=active]:shadow-sm whitespace-nowrap">Departments</TabsTrigger>
+                    <TabsTrigger value="designations" className="px-6 py-2.5 md:py-2 data-[state=active]:bg-white data-[state=active]:shadow-sm whitespace-nowrap">Designations</TabsTrigger>
+                    <TabsTrigger value="leave-types" className="px-6 py-2.5 md:py-2 data-[state=active]:bg-white data-[state=active]:shadow-sm whitespace-nowrap">Leave Types</TabsTrigger>
+                    <TabsTrigger value="audit-log" className="px-6 py-2.5 md:py-2 data-[state=active]:bg-white data-[state=active]:shadow-sm whitespace-nowrap">Audit Log</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="users" className="m-0 focus-visible:outline-none focus-visible:ring-0">

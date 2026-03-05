@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { createClient } from "@/utils/supabase/client"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Loader2, Umbrella } from "lucide-react"
-import { ProgressBar } from "@/components/ui/progress"
+import { Progress } from "@/components/ui/progress"
 
 interface LeaveBalanceCardProps {
     employeeId: string
@@ -107,7 +107,7 @@ export function LeaveBalanceCard({ employeeId, employeeName }: LeaveBalanceCardP
                                 <span className={balance.remaining <= 2 ? "text-rose-600 font-bold" : "font-medium text-slate-900"}>{balance.remaining}</span> / {balance.allowed}
                             </div>
                         </div>
-                        <ProgressBar value={balance.percentage} max={100} className="h-2" showLabel={false} />
+                        <Progress value={balance.percentage} className="h-2" />
                     </div>
                 ))}
             </CardContent>

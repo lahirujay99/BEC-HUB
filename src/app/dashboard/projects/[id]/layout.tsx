@@ -131,17 +131,17 @@ export default async function ProjectLayout({
           </div>
 
           {/* Main Header Row */}
-          <div className="mb-5 flex items-start gap-4">
+          <div className="mb-5 flex flex-col sm:flex-row items-start gap-3 sm:gap-4">
             {/* Project Icon — Monogram Avatar */}
             <div className="hidden sm:flex shrink-0 h-14 w-14 rounded-2xl items-center justify-center bg-gradient-to-br from-indigo-500 via-indigo-600 to-purple-600 shadow-lg shadow-indigo-500/20 ring-2 ring-white">
               <span className="text-lg font-bold text-white tracking-tight">{initials}</span>
             </div>
 
             {/* Title & Contract */}
-            <div className="flex-1 min-w-0">
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <h1 className="text-xl md:text-2xl font-bold text-slate-900 leading-tight mb-1">
+            <div className="flex-1 min-w-0 w-full">
+              <div className="flex flex-col sm:flex-row items-start justify-between gap-3 sm:gap-4">
+                <div className="min-w-0 pr-2">
+                  <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-slate-900 leading-tight mb-1 break-words">
                     {project.name}
                   </h1>
                   <p className="font-mono text-xs text-slate-400 tracking-tight">
@@ -155,6 +155,7 @@ export default async function ProjectLayout({
                   ${statusConfig.bg} ${statusConfig.text}
                   shadow-md ring-2 ${statusConfig.ring}
                   font-semibold text-xs uppercase tracking-wide
+                  self-start
                 `}>
                   {statusConfig.pulse && (
                     <span className="relative flex h-2 w-2">

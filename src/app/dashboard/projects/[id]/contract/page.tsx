@@ -106,9 +106,11 @@ export default async function ContractDataPage({
     return (
         <div className="space-y-6">
             {/* Page Header */}
-            <div>
-                <h2 className="text-2xl font-bold text-slate-900">Contract Billing Engine</h2>
-                <p className="text-slate-500 mt-1">Manage project contract data and bill of quantities</p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Contract Billing Engine</h2>
+                    <p className="text-sm text-slate-500 mt-1">Manage project contract data and bill of quantities</p>
+                </div>
             </div>
 
             <Tabs defaultValue={activeTab} className="w-full">
@@ -373,7 +375,7 @@ export default async function ContractDataPage({
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <p className="text-slate-700 leading-relaxed">
+                            <p className="text-sm md:text-base text-slate-700 leading-relaxed font-semibold md:font-normal">
                                 {project.name}
                             </p>
                         </CardContent>

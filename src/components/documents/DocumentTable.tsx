@@ -218,7 +218,7 @@ export function DocumentTable({ data, categories, isEditor }: DocumentTableProps
     return (
         <>
             <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-                <div className="overflow-x-auto">
+                <div className="hidden md:block overflow-x-auto">
                     <Table>
                         <TableHeader className="bg-slate-50/50">
                             {table.getHeaderGroups().map((headerGroup) => (
@@ -262,6 +262,76 @@ export function DocumentTable({ data, categories, isEditor }: DocumentTableProps
                             )}
                         </TableBody>
                     </Table>
+                </div>
+
+                {/* Mobile list view */}
+                <div className="md:hidden flex flex-col divide-y divide-slate-100">
+                    {table.getRowModel().rows?.length ? (
+                        table.getRowModel().rows.map((row) => {
+                            const doc = row.original;
+                            const ext = doc.file_extension.toLowerCase();
+                            let Icon = FileText;
+                            let colorClass = "text-slate-500 bg-slate-100";
+
+                            if (ext === 'pdf') { colorClass = "text-red-600 bg-red-50"; Icon = FileText }
+                            else if (['doc', 'docx'].includes(ext)) { colorClass = "text-blue-600 bg-blue-50"; Icon = FileText }
+                            else if (['xls', 'xlsx'].includes(ext)) { colorClass = "text-emerald-600 bg-emerald-50"; Icon = FileSpreadsheet }
+                            else if (['png', 'jpg', 'jpeg'].includes(ext)) { colorClass = "text-amber-600 bg-amber-50"; Icon = FileImage }
+
+                            const cat = doc.category;
+
+                            return (
+                                <div key={doc.id} className="p-4 flex gap-3 bg-white hover:bg-slate-50 transition-colors group">
+                                    <div className={`h-10 w-10 rounded-lg flex items-center justify-center shrink-0 ${colorClass}`}>
+                                        <Icon className="h-5 w-5" />
+                                    </div>
+                                    <div className="flex-1 min-w-0 flex flex-col justify-center">
+                                        <div className="flex items-center justify-between gap-2 mb-1">
+                                            <h4 className="font-semibold text-sm text-slate-900 truncate leading-tight">{doc.name}</h4>
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" className="h-6 w-6 p-0 shrink-0 text-slate-400 group-hover:text-slate-600">
+                                                        <span className="sr-only">Open menu</span>
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuItem onClick={() => handleDownload(doc)}>
+                                                        <Download className="mr-2 h-4 w-4" /> Download
+                                                    </DropdownMenuItem>
+                                                    {isEditor && (
+                                                        <>
+                                                            <DropdownMenuSeparator />
+                                                            <DropdownMenuItem
+                                                                onClick={() => { setActiveDoc(doc); setDeleteOpen(true); }}
+                                                                className="text-red-600 focus:text-red-600 focus:bg-red-50"
+                                                            >
+                                                                <Trash2 className="mr-2 h-4 w-4" /> Delete
+                                                            </DropdownMenuItem>
+                                                        </>
+                                                    )}
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </div>
+                                        <div className="flex items-center flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
+                                            {cat && (
+                                                <span className={`inline-flex items-center rounded-sm px-1.5 py-0 text-[10px] font-medium bg-${cat.color}-50 text-${cat.color}-700`}>
+                                                    {cat.name}
+                                                </span>
+                                            )}
+                                            <span className="flex items-center"><Download className="h-3 w-3 mr-1 opacity-70" /> {doc.download_count}</span>
+                                            <span>{formatBytes(doc.file_size)}</span>
+                                            <span className="truncate">{formatDistanceToNow(new Date(doc.uploaded_at), { addSuffix: true })}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            )
+                        })
+                    ) : (
+                        <div className="p-8 text-center text-slate-500">
+                            No documents found.
+                        </div>
+                    )}
                 </div>
 
                 {/* Pagination */}

@@ -120,9 +120,9 @@ export function AdvancesList({ projects, employees }: AdvancesListProps) {
                         />
                     </div>
 
-                    <div className="flex flex-wrap gap-2 md:flex-nowrap">
+                    <div className="flex flex-col sm:flex-row flex-wrap gap-2 md:flex-nowrap">
                         <Select value={employeeId} onValueChange={(val) => { setEmployeeId(val); setPage(1) }}>
-                            <SelectTrigger className="w-[180px]">
+                            <SelectTrigger className="w-full sm:w-[180px]">
                                 <SelectValue placeholder="Employee" />
                             </SelectTrigger>
                             <SelectContent className="max-h-[300px]">
@@ -134,7 +134,7 @@ export function AdvancesList({ projects, employees }: AdvancesListProps) {
                         </Select>
 
                         <Select value={projectId} onValueChange={(val) => { setProjectId(val); setPage(1) }}>
-                            <SelectTrigger className="w-[160px]">
+                            <SelectTrigger className="w-full sm:w-[160px]">
                                 <SelectValue placeholder="Project" />
                             </SelectTrigger>
                             <SelectContent>
@@ -147,7 +147,7 @@ export function AdvancesList({ projects, employees }: AdvancesListProps) {
                         </Select>
 
                         <Select value={status} onValueChange={(val: any) => { setStatus(val); setPage(1) }}>
-                            <SelectTrigger className="w-[120px]">
+                            <SelectTrigger className="w-full sm:w-[120px]">
                                 <SelectValue placeholder="Status" />
                             </SelectTrigger>
                             <SelectContent>

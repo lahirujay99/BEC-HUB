@@ -87,12 +87,12 @@ export default async function HRPage() {
   return (
     <div className="space-y-6">
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">HR & Finance</h2>
-          <p className="text-slate-500">Employee directory and payment tracking.</p>
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">HR & Finance</h2>
+          <p className="text-sm text-slate-500">Employee directory and payment tracking.</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 w-full sm:w-auto [&>button]:w-full">
           <HRQuickActions
             allProfiles={allProfiles || []}
             activeProjects={activeProjects || []}
@@ -140,7 +140,7 @@ export default async function HRPage() {
       </div>
 
       <Tabs defaultValue="directory" className="space-y-6">
-        <TabsList className="bg-slate-100/50 p-1 border border-slate-200">
+        <TabsList className="bg-slate-100/50 p-1 border border-slate-200 w-full justify-start overflow-x-auto no-scrollbar">
           <TabsTrigger value="directory" className="px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">Employee Directory</TabsTrigger>
           <TabsTrigger value="advances" className="px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">Salary Advances</TabsTrigger>
           <TabsTrigger value="attendance" className="px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">Attendance</TabsTrigger>

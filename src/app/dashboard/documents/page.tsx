@@ -49,9 +49,11 @@ export default async function DocumentLibraryPage() {
     return (
         <div className="space-y-6">
             {/* HEADER */}
-            <div>
-                <h2 className="text-2xl font-bold tracking-tight text-slate-900">Document Library</h2>
-                <p className="text-slate-500">Central repository for company templates, forms, and standard documents.</p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Document Library</h2>
+                    <p className="text-sm text-slate-500">Central repository for company templates, forms, and standard documents.</p>
+                </div>
             </div>
 
             {/* MAIN VIEW COMPONENT */}

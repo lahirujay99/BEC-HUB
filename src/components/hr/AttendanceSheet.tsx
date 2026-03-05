@@ -138,9 +138,9 @@ export function AttendanceSheet({ projects, departments, isExecutive }: Attendan
                     </Button>
                 </div>
 
-                <div className="flex gap-3 w-full md:w-auto">
+                <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
                     <Select value={departmentId} onValueChange={setDepartmentId}>
-                        <SelectTrigger className="w-[180px]">
+                        <SelectTrigger className="w-full sm:w-[180px]">
                             <SelectValue placeholder="Department" />
                         </SelectTrigger>
                         <SelectContent>
@@ -152,7 +152,7 @@ export function AttendanceSheet({ projects, departments, isExecutive }: Attendan
                     </Select>
 
                     <Select value={projectId} onValueChange={setProjectId}>
-                        <SelectTrigger className="w-[180px]">
+                        <SelectTrigger className="w-full sm:w-[180px]">
                             <SelectValue placeholder="Project" />
                         </SelectTrigger>
                         <SelectContent>

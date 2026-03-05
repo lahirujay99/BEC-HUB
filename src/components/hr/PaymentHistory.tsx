@@ -111,9 +111,9 @@ export function PaymentHistory({ projects, employees }: PaymentHistoryProps) {
                         />
                     </div>
 
-                    <div className="flex flex-wrap gap-2 md:flex-nowrap">
+                    <div className="flex flex-col sm:flex-row flex-wrap gap-2 md:flex-nowrap">
                         <Select value={employeeId} onValueChange={(val) => { setEmployeeId(val); setPage(1) }}>
-                            <SelectTrigger className="w-[180px]">
+                            <SelectTrigger className="w-full sm:w-[180px]">
                                 <SelectValue placeholder="Employee" />
                             </SelectTrigger>
                             <SelectContent className="max-h-[300px]">
@@ -125,7 +125,7 @@ export function PaymentHistory({ projects, employees }: PaymentHistoryProps) {
                         </Select>
 
                         <Select value={projectId} onValueChange={(val) => { setProjectId(val); setPage(1) }}>
-                            <SelectTrigger className="w-[160px]">
+                            <SelectTrigger className="w-full sm:w-[160px]">
                                 <SelectValue placeholder="Project" />
                             </SelectTrigger>
                             <SelectContent>
@@ -138,7 +138,7 @@ export function PaymentHistory({ projects, employees }: PaymentHistoryProps) {
                         </Select>
 
                         <Select value={paymentType} onValueChange={(val) => { setPaymentType(val); setPage(1) }}>
-                            <SelectTrigger className="w-[140px]">
+                            <SelectTrigger className="w-full sm:w-[140px]">
                                 <SelectValue placeholder="Payment Type" />
                             </SelectTrigger>
                             <SelectContent>

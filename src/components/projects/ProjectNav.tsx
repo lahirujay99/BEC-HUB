@@ -78,7 +78,7 @@ export function ProjectNav({ projectId, isAuditor = false }: { projectId: string
               key={tab.name}
               href={tab.href}
               className={cn(
-                "flex items-center gap-2 px-4 py-2 text-sm font-medium transition-all duration-200 rounded-full whitespace-nowrap",
+                "flex items-center gap-2 px-4 py-2.5 md:py-2 text-sm font-medium transition-all duration-200 rounded-full whitespace-nowrap",
                 isActive
                   ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/25"
                   : "text-slate-500 hover:text-slate-800 hover:bg-slate-100"

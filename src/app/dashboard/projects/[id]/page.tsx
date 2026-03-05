@@ -149,19 +149,19 @@ export default async function ProjectOverviewPage({
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-6 py-4">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 lg:gap-6 py-4">
                 {/* Timeline Progress */}
                 <div className="flex flex-col items-center">
                   <ProjectProgressRing
                     value={daysElapsed}
                     max={totalDays}
-                    size={110}
-                    strokeWidth={10}
+                    size={90}
+                    strokeWidth={8}
                     label={`${Math.round((daysElapsed / totalDays) * 100)}%`}
                     sublabel="Timeline"
                     color="indigo"
                   />
-                  <p className="text-xs text-slate-500 mt-2 font-medium text-center">
+                  <p className="text-[10px] md:text-xs text-slate-500 mt-2 font-medium text-center">
                     Day {daysElapsed} of {totalDays}
                   </p>
                 </div>
@@ -171,13 +171,13 @@ export default async function ProjectOverviewPage({
                   <ProjectProgressRing
                     value={avgTaskProgress}
                     max={100}
-                    size={110}
-                    strokeWidth={10}
+                    size={90}
+                    strokeWidth={8}
                     label={`${avgTaskProgress}%`}
                     sublabel="Tasks"
                     color="emerald"
                   />
-                  <p className="text-xs text-slate-500 mt-2 font-medium text-center">
+                  <p className="text-[10px] md:text-xs text-slate-500 mt-2 font-medium text-center">
                     {completedTasks} of {totalTasks} done
                   </p>
                 </div>
@@ -187,13 +187,13 @@ export default async function ProjectOverviewPage({
                   <ProjectProgressRing
                     value={docs?.length || 0}
                     max={Math.max(docs?.length || 1, 10)}
-                    size={110}
-                    strokeWidth={10}
+                    size={90}
+                    strokeWidth={8}
                     label={`${docs?.length || 0}`}
                     sublabel="Documents"
                     color="purple"
                   />
-                  <p className="text-xs text-slate-500 mt-2 font-medium text-center">
+                  <p className="text-[10px] md:text-xs text-slate-500 mt-2 font-medium text-center">
                     Files uploaded
                   </p>
                 </div>
@@ -203,13 +203,13 @@ export default async function ProjectOverviewPage({
                   <ProjectProgressRing
                     value={certifiedAmount}
                     max={Math.max(totalBillAmount, 1)}
-                    size={110}
-                    strokeWidth={10}
+                    size={90}
+                    strokeWidth={8}
                     label={totalBills > 0 ? `${totalBills}` : '0'}
                     sublabel="Bills"
                     color="cyan"
                   />
-                  <p className="text-xs text-slate-500 mt-2 font-medium text-center">
+                  <p className="text-[10px] md:text-xs text-slate-500 mt-2 font-medium text-center">
                     {totalBills > 0 ? formatShortLKR(certifiedAmount) : 'No bills yet'}
                   </p>
                 </div>

@@ -60,9 +60,11 @@ export default async function InventoryPage({
       </div>
 
       {/* Add Item */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div></div>
-        <AddStockDialog projectId={id} categories={categories} isReadOnly={isReadOnly} />
+        <div className="w-full sm:w-auto [&>button]:w-full">
+          <AddStockDialog projectId={id} categories={categories} isReadOnly={isReadOnly} />
+        </div>
       </div>
 
       <InventoryTable data={items as unknown as InventoryItem[]} projectId={id} categories={categories} isReadOnly={isReadOnly} />

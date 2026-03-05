@@ -10,7 +10,8 @@ import {
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
+import { VisuallyHidden } from '@radix-ui/react-visually-hidden'
 import {
     Download,
     Eye,
@@ -420,6 +421,9 @@ export function EvidenceCompactTable({ docs, isReadOnly = false }: { docs: DocTy
             <Dialog open={!!previewDoc} onOpenChange={() => setPreviewDoc(null)}>
                 <DialogContent className="max-w-3xl max-h-[85vh] overflow-hidden flex flex-col" aria-describedby={undefined}>
                     <DialogHeader className="pb-4 border-b">
+                        <VisuallyHidden>
+                            <DialogDescription>Document Preview</DialogDescription>
+                        </VisuallyHidden>
                         <div className="flex items-start justify-between gap-4">
                             <div className="flex-1 min-w-0">
                                 <DialogTitle className="text-lg font-semibold text-slate-900 truncate">

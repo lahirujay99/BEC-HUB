@@ -137,9 +137,9 @@ export function EmployeeDirectory({ departments, isExecutive }: EmployeeDirector
                         />
                     </div>
 
-                    <div className="flex flex-wrap gap-2 md:flex-nowrap">
+                    <div className="flex flex-col sm:flex-row flex-wrap gap-2 md:flex-nowrap">
                         <Select value={departmentId} onValueChange={(val) => { setDepartmentId(val); setPage(1) }}>
-                            <SelectTrigger className="w-[160px]">
+                            <SelectTrigger className="w-full sm:w-[160px]">
                                 <SelectValue placeholder="Department" />
                             </SelectTrigger>
                             <SelectContent>
@@ -151,7 +151,7 @@ export function EmployeeDirectory({ departments, isExecutive }: EmployeeDirector
                         </Select>
 
                         <Select value={role} onValueChange={(val) => { setRole(val); setPage(1) }}>
-                            <SelectTrigger className="w-[140px]">
+                            <SelectTrigger className="w-full sm:w-[140px]">
                                 <SelectValue placeholder="Role" />
                             </SelectTrigger>
                             <SelectContent>
@@ -165,7 +165,7 @@ export function EmployeeDirectory({ departments, isExecutive }: EmployeeDirector
                         </Select>
 
                         <Select value={status} onValueChange={(val: any) => { setStatus(val); setPage(1) }}>
-                            <SelectTrigger className="w-[130px]">
+                            <SelectTrigger className="w-full sm:w-[130px]">
                                 <SelectValue placeholder="Status" />
                             </SelectTrigger>
                             <SelectContent>
@@ -201,7 +201,8 @@ export function EmployeeDirectory({ departments, isExecutive }: EmployeeDirector
                         </div>
                     </div>
 
-                    <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+                    {/* Desktop Table View */}
+                    <div className="hidden md:block bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
                         <Table>
                             <TableHeader className="bg-slate-50">
                                 <TableRow>
@@ -307,6 +308,48 @@ export function EmployeeDirectory({ departments, isExecutive }: EmployeeDirector
                                 })}
                             </TableBody>
                         </Table>
+                    </div>
+
+                    {/* Mobile Card List View */}
+                    <div className="md:hidden space-y-3">
+                        {profiles.map(profile => {
+                            const Initials = profile.full_name?.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || '?'
+
+                            return (
+                                <div key={profile.id} className="rounded-xl border border-slate-200 bg-white p-4 space-y-3 shadow-sm">
+                                    <div className="flex items-center gap-3">
+                                        <Avatar className="h-10 w-10 border border-slate-200 shrink-0">
+                                            <AvatarFallback className="bg-indigo-100 text-indigo-700 font-semibold text-xs">
+                                                {Initials}
+                                            </AvatarFallback>
+                                        </Avatar>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="font-medium text-slate-900 truncate">{profile.full_name}</p>
+                                            <p className="text-xs text-slate-500 truncate">{profile.designation?.title || "No Designation"}</p>
+                                        </div>
+                                        {profile.is_active ? (
+                                            <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 font-medium whitespace-nowrap shrink-0">Active</Badge>
+                                        ) : (
+                                            <Badge variant="secondary" className="bg-rose-50 text-rose-700 font-medium border-rose-200 whitespace-nowrap shrink-0">Inactive</Badge>
+                                        )}
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2 text-xs text-slate-600">
+                                        <div className="flex flex-col">
+                                            <span className="text-slate-400 font-medium mb-0.5">Role</span>
+                                            <span className="capitalize">{profile.role}</span>
+                                        </div>
+                                        <div className="flex flex-col">
+                                            <span className="text-slate-400 font-medium mb-0.5">Department</span>
+                                            <span className="truncate">{profile.department?.name || 'Unassigned'}</span>
+                                        </div>
+                                    </div>
+                                    <div className="pt-3 border-t border-slate-100 flex flex-col gap-1.5 text-xs text-slate-600">
+                                        {profile.email && <div className="flex items-center gap-2 text-slate-500"><Search className="h-3.5 w-3.5" /> <span className="truncate">{profile.email}</span></div>}
+                                        {profile.phone && <div className="flex items-center gap-2 text-slate-500"><Search className="h-3.5 w-3.5" /> <span className="truncate">{profile.phone}</span></div>}
+                                    </div>
+                                </div>
+                            )
+                        })}
                     </div>
 
                     {/* Pagination */}

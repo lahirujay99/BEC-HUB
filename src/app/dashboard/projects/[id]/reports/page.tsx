@@ -42,9 +42,11 @@ export default function ReportsHubPage({ params }: { params: Promise<{ id: strin
 
     return (
         <div className="space-y-6 max-w-5xl mx-auto">
-            <div>
-                <h2 className="text-2xl font-bold tracking-tight">Project Reports</h2>
-                <p className="text-slate-500">Generate and view monthly project reports.</p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h2 className="text-xl sm:text-2xl font-bold tracking-tight">Project Reports</h2>
+                    <p className="text-sm text-slate-500">Generate and view monthly project reports.</p>
+                </div>
             </div>
 
             <Card className="border-indigo-100 shadow-sm bg-gradient-to-r from-white to-indigo-50/30">
