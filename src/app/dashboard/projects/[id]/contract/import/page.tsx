@@ -5,10 +5,10 @@ import { useParams, useRouter } from "next/navigation"
 import { Upload, FileText, Loader2, AlertCircle, Camera, FileSpreadsheet, ArrowLeft } from "lucide-react"
 import { BOQStagingGrid } from "@/components/contract/boq-staging-grid"
 import { BOQRow } from "@/lib/schemas/boq-extraction"
-import { extractMultipleBOQPagesAction } from "@/lib/actions/boq-import"
 import { commitBOQAction } from "@/lib/actions/boq-management"
 import { parseSpreadsheet, ColumnMapping } from "@/lib/utils/boq-spreadsheet-parser"
 import { BOQColumnMapper } from "@/components/contract/boq-column-mapper"
+import { BOQPageManager } from "@/components/contract/boq-page-manager"
 import { toast } from "sonner"
 
 export default function BOQImportPage() {
@@ -25,68 +25,7 @@ export default function BOQImportPage() {
   const [extractedRows, setExtractedRows] = useState<BOQRow[] | null>(null)
   const [spreadsheetData, setSpreadsheetData] = useState<{ rawRows: any[], headers: string[], initialMapping: ColumnMapping } | null>(null)
 
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const spreadsheetInputRef = useRef<HTMLInputElement>(null)
-
-  // --- CAMERA / AI EXTRACTION --- //
-  const fileToBase64 = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => {
-        const result = reader.result as string;
-        resolve(result.split(',')[1]);
-      };
-      reader.onerror = error => reject(error);
-    });
-  };
-
-  const handleCameraUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || [])
-    if (files.length === 0) return
-
-    setIsExtracting(true)
-    setExtractedRows(null)
-
-    try {
-      const pagesToProcess: { base64Image: string; mimeType: string }[] = []
-
-      for (let i = 0; i < files.length; i++) {
-        setUploadProgress(`Preparing page ${i + 1} of ${files.length}...`)
-        const file = files[i]
-
-        if (!file.type.startsWith('image/')) {
-          toast.error(`File ${file.name} is not an image. Please upload screenshots/scans.`)
-          continue
-        }
-
-        const base64 = await fileToBase64(file)
-        pagesToProcess.push({ base64Image: base64, mimeType: file.type })
-      }
-
-      setUploadProgress(`AI analyzing ${pagesToProcess.length} pages. This may take a minute...`)
-
-      const result = await extractMultipleBOQPagesAction(pagesToProcess)
-
-      if (!result.success && result.errors.length === pagesToProcess.length) {
-        throw new Error(result.errors[0]?.error || "Failed entirely")
-      }
-
-      if (result.errors.length > 0) {
-        toast.warning(`Processed with errors on ${result.errors.length} pages.`)
-      } else {
-        toast.success("AI Extraction Complete!")
-      }
-
-      setExtractedRows(result.data.rows)
-    } catch (err: any) {
-      toast.error(err.message || "Something went wrong during extraction.")
-    } finally {
-      setIsExtracting(false)
-      setUploadProgress("")
-      if (fileInputRef.current) fileInputRef.current.value = ""
-    }
-  }
 
   // --- SPREADSHEET EXTRACTION --- //
   const handleSpreadsheetUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -205,57 +144,14 @@ export default function BOQImportPage() {
         </button>
       )}
 
-      {/* CAMERA METHOD UI */}
+      {/* CAMERA METHOD UI - NEW PAGE MANAGER */}
       {importMethod === 'camera' && !extractedRows && (
-        <div className="bg-white p-8 rounded-xl border border-dashed border-slate-300 text-center flex flex-col items-center max-w-2xl mx-auto mt-8">
-          <div className="w-16 h-16 rounded-full bg-indigo-50 flex items-center justify-center mb-4">
-            <Camera className="h-8 w-8 text-indigo-600" />
-          </div>
-          <h2 className="text-xl font-bold text-slate-800 mb-2">Scan & Extract BOQ</h2>
-          <p className="text-slate-500 mb-6 max-w-md">
-            Upload images or photos of the Bill of Quantities. Our AI (Gemini 2.5 Flash-Lite) will automatically extract the structure, line items, and rates.
-          </p>
-
-          <div className="flex flex-col sm:flex-row gap-4 w-full justify-center">
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              ref={fileInputRef}
-              onChange={handleCameraUpload}
-            />
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isExtracting}
-              className="flex items-center justify-center gap-2 bg-indigo-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-indigo-700 transition disabled:opacity-70 shadow-sm"
-            >
-              {isExtracting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Upload className="h-5 w-5" />}
-              {isExtracting ? "Extracting..." : "Select Images/Photos"}
-            </button>
-          </div>
-
-          {isExtracting && (
-            <div className="mt-6 flex flex-col items-center gap-2 text-indigo-600 font-medium">
-              <span className="animate-pulse">{uploadProgress}</span>
-              <p className="text-xs text-slate-400 font-normal max-w-xs leading-relaxed">
-                Processing sequentially to stay within free tier rate limits (15 pages/min).
-              </p>
-            </div>
-          )}
-
-          <div className="mt-8 pt-6 border-t border-slate-100 flex items-start gap-3 text-left w-full text-sm text-slate-600">
-            <AlertCircle className="h-5 w-5 text-amber-500 shrink-0" />
-            <div>
-              <p className="font-medium text-slate-800">For best accuracy:</p>
-              <ul className="list-disc pl-4 mt-1 space-y-1 text-slate-500">
-                <li>Ensure photos are well-lit and in focus.</li>
-                <li>Capture the full width of the table.</li>
-                <li>Upload pages in order from first to last.</li>
-              </ul>
-            </div>
-          </div>
-        </div>
+        <BOQPageManager
+          onComplete={(rows) => {
+            setExtractedRows(rows)
+            toast.success(`Loaded ${rows.length} rows into the staging grid.`)
+          }}
+        />
       )}
 
       {/* SPREADSHEET METHOD UI */}

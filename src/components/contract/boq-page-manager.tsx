@@ -1,0 +1,597 @@
+"use client"
+
+import { useState, useRef, useEffect } from "react"
+import { Upload, X, Loader2, AlertCircle, FileImage, Image as ImageIcon, Eye, RefreshCw, CheckCircle2 } from "lucide-react"
+import { BOQRow } from "@/lib/schemas/boq-extraction"
+import { extractBOQPageAction } from "@/lib/actions/boq-extraction"
+import { toast } from "sonner"
+import Image from "next/image"
+
+export type PageStatus = 'empty' | 'ready' | 'processing' | 'done' | 'error'
+
+export interface PageSlot {
+    pageNumber: number
+    file: File | null
+    previewUrl: string | null
+    status: PageStatus
+    extractedRows: BOQRow[]
+    rowCount: number
+    confidence: number
+    error: string | null
+}
+
+const CONFIDENCE_THRESHOLD = 0.80
+
+export const getConfidenceBadge = (confidence: number) => {
+    if (confidence === 0) return null
+    if (confidence === 1.0) return { color: 'bg-indigo-100 text-indigo-700 border-indigo-200', icon: '✅', label: 'Verified' }
+    if (confidence >= 0.90) return { color: 'bg-green-100 text-green-700 border-green-200', icon: '🟢', label: 'High' }
+    if (confidence >= CONFIDENCE_THRESHOLD) return { color: 'bg-emerald-50 text-emerald-600 border-emerald-200', icon: '🟢', label: 'Good' }
+    if (confidence >= 0.60) return { color: 'bg-amber-50 text-amber-700 border-amber-300', icon: '🟡', label: 'Needs Review' }
+    return { color: 'bg-red-50 text-red-700 border-red-300', icon: '🔴', label: 'Low — Review Required' }
+}
+
+interface BOQPageManagerProps {
+    onComplete: (rows: BOQRow[]) => void
+}
+
+export function BOQPageManager({ onComplete }: BOQPageManagerProps) {
+    // 1. Setup State
+    const [pageCount, setPageCount] = useState<number>(0)
+    const [pages, setPages] = useState<PageSlot[]>([])
+    const [isSetup, setIsSetup] = useState(false)
+
+    // 2. Extraction State
+    const [isExtractingGlobal, setIsExtractingGlobal] = useState(false)
+    const [extractedCount, setExtractedCount] = useState(0)
+
+    // 3. Review State
+    const [reviewingPage, setReviewingPage] = useState<number | null>(null)
+
+    const bulkInputRef = useRef<HTMLInputElement>(null)
+
+    // Cleanup object URLs on unmount to prevent memory leaks
+    useEffect(() => {
+        return () => {
+            pages.forEach(p => {
+                if (p.previewUrl) URL.revokeObjectURL(p.previewUrl)
+            })
+        }
+    }, [pages])
+
+    // --- STEP 1: SETUP --- //
+    const handleSetupPages = (e: React.FormEvent) => {
+        e.preventDefault()
+        if (pageCount < 1 || pageCount > 500) {
+            toast.error("Please enter a valid page count (1-500)")
+            return
+        }
+
+        const slots: PageSlot[] = Array.from({ length: pageCount }, (_, i) => ({
+            pageNumber: i + 1,
+            file: null,
+            previewUrl: null,
+            status: 'empty',
+            extractedRows: [],
+            rowCount: 0,
+            confidence: 0,
+            error: null
+        }))
+        setPages(slots)
+        setIsSetup(true)
+    }
+
+    // --- STEP 2: ASSIGNMENT --- //
+    const assignFileToSlot = (pageIndex: number, file: File) => {
+        if (!file.type.startsWith('image/')) {
+            toast.error(`File ${file.name} is not an image.`)
+            return
+        }
+
+        const url = URL.createObjectURL(file)
+        setPages(prev => prev.map((slot, i) =>
+            i === pageIndex
+                ? { ...slot, file, previewUrl: url, status: 'ready', error: null, extractedRows: [], rowCount: 0, confidence: 0 }
+                : slot
+        ))
+    }
+
+    const handleBulkAssign = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = Array.from(e.target.files || []).filter(f => f.type.startsWith('image/'))
+        if (files.length === 0) return
+
+        setPages(prev => {
+            const updated = [...prev]
+            let fileIndex = 0
+            for (let i = 0; i < updated.length && fileIndex < files.length; i++) {
+                if (updated[i].status === 'empty') {
+                    const file = files[fileIndex++]
+                    // Cleanup old URL if it somehow existed
+                    if (updated[i].previewUrl) URL.revokeObjectURL(updated[i].previewUrl!)
+
+                    updated[i] = {
+                        ...updated[i],
+                        file,
+                        previewUrl: URL.createObjectURL(file),
+                        status: 'ready'
+                    }
+                }
+            }
+            return updated
+        })
+
+        if (bulkInputRef.current) bulkInputRef.current.value = ""
+        toast.success(`Assigned ${files.length} images to empty slots.`)
+    }
+
+    const removeSlotImage = (pageIndex: number) => {
+        setPages(prev => prev.map((slot, i) => {
+            if (i === pageIndex) {
+                if (slot.previewUrl) URL.revokeObjectURL(slot.previewUrl)
+                return { ...slot, file: null, previewUrl: null, status: 'empty', error: null, extractedRows: [], rowCount: 0, confidence: 0 }
+            }
+            return slot
+        }))
+    }
+
+    // --- STEP 3: EXTRACTION --- //
+
+    const startExtraction = async (specificPageIndex?: number) => {
+        setIsExtractingGlobal(true)
+
+        // If specific index passed, just run that one (retry). Else run all ready/error ones.
+        const targets = specificPageIndex !== undefined
+            ? pages.filter((_, i) => i === specificPageIndex)
+            : pages.filter(p => p.status === 'ready' || p.status === 'error')
+
+        for (const page of targets) {
+            const index = page.pageNumber - 1
+
+            // Mark as processing
+            setPages(prev => prev.map((s, i) =>
+                i === index ? { ...s, status: 'processing', error: null } : s
+            ))
+
+            try {
+                // Prepare FormData instead of dealing with base64 client-side
+                const formData = new FormData()
+                formData.append('file', page.file!)
+
+                const response = await fetch('/api/boq-extract', {
+                    method: 'POST',
+                    body: formData,
+                    // No Content-Type header needed - fetch sets it automatically for FormData with proper boundaries
+                })
+
+                if (!response.ok) {
+                    const errorData = await response.json()
+                    throw new Error(errorData.error || `Server responded with ${response.status}`)
+                }
+
+                const result = await response.json()
+
+                if (result.success && result.data) {
+                    const rows = result.data.rows
+                    const avgConfidence = rows.length > 0
+                        ? rows.reduce((sum: number, r: BOQRow) => sum + r.confidence_score, 0) / rows.length
+                        : 0
+
+                    setPages(prev => prev.map((s, i) =>
+                        i === index ? {
+                            ...s,
+                            status: 'done',
+                            extractedRows: rows,
+                            rowCount: rows.length,
+                            confidence: avgConfidence
+                        } : s
+                    ))
+                    setExtractedCount(prev => prev + 1)
+                } else {
+                    setPages(prev => prev.map((s, i) =>
+                        i === index ? { ...s, status: 'error', error: result.error || 'Unknown error from pipeline' } : s
+                    ))
+                }
+            } catch (err: any) {
+                setPages(prev => prev.map((s, i) =>
+                    i === index ? { ...s, status: 'error', error: err.message } : s
+                ))
+            }
+
+            // 4-second delay ONLY if processing multiple (free-tier safety)
+            if (targets.length > 1 && page.pageNumber !== targets[targets.length - 1].pageNumber) {
+                await new Promise(r => setTimeout(r, 4000))
+            }
+        }
+
+        setIsExtractingGlobal(false)
+    }
+
+    // --- STEP 4: REVIEW & MERGE --- //
+
+    // Updates a row during per-page review
+    const updatePageRow = (pageIndex: number, rowIndex: number, field: string, value: any) => {
+        setPages(prev => prev.map((slot, i) => {
+            if (i !== pageIndex) return slot
+            const updatedRows = [...slot.extractedRows]
+            updatedRows[rowIndex] = { ...updatedRows[rowIndex], [field]: value }
+            return { ...slot, extractedRows: updatedRows }
+        }))
+    }
+
+    // Approves the page (sets confidence to 100%)
+    const markAsReviewed = (pageIndex: number) => {
+        setPages(prev => prev.map((s, i) =>
+            i === pageIndex ? { ...s, confidence: 1.0 } : s
+        ))
+        setReviewingPage(null)
+        toast.success(`Page ${pageIndex + 1} marked as human-verified.`)
+    }
+
+    const handleLoadToGrid = () => {
+        // Only load pages that are 'done'
+        const allRows: BOQRow[] = pages
+            .filter(p => p.status === 'done')
+            .sort((a, b) => a.pageNumber - b.pageNumber)
+            .flatMap(p => p.extractedRows)
+
+        onComplete(allRows)
+    }
+
+    // --- RENDERERS --- //
+
+    // 1. Initial Setup Screen
+    if (!isSetup) {
+        return (
+            <div className="bg-white p-8 rounded-xl border border-slate-200 text-center flex flex-col items-center max-w-lg mx-auto mt-8 shadow-sm">
+                <div className="w-16 h-16 rounded-full bg-indigo-50 flex items-center justify-center mb-4">
+                    <FileImage className="h-8 w-8 text-indigo-600" />
+                </div>
+                <h2 className="text-xl font-bold text-slate-800 mb-2">Scan & Extract BOQ</h2>
+                <p className="text-slate-500 mb-6 text-sm">
+                    How many pages are in the BOQ you want to upload? We process them page-by-page to ensure perfect order and high accuracy.
+                </p>
+
+                <form onSubmit={handleSetupPages} className="flex flex-col gap-4 w-full">
+                    <div>
+                        <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 block">
+                            Total Page Count
+                        </label>
+                        <input
+                            type="number"
+                            min="1"
+                            max="500"
+                            value={pageCount || ""}
+                            onChange={(e) => setPageCount(parseInt(e.target.value) || 0)}
+                            className="w-full text-center text-2xl font-bold p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                            placeholder="e.g. 14"
+                            autoFocus
+                            required
+                        />
+                    </div>
+                    <button
+                        type="submit"
+                        disabled={pageCount < 1}
+                        className="w-full bg-indigo-600 text-white font-medium py-3 rounded-lg hover:bg-indigo-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        Set Up Page Slots
+                    </button>
+                </form>
+            </div>
+        )
+    }
+
+    // 2. Per-Page Review View (Overlay)
+    if (reviewingPage !== null) {
+        const page = pages[reviewingPage]
+        if (!page) return null
+
+        return (
+            <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+                <div className="bg-white rounded-2xl shadow-xl w-full max-w-7xl h-[90vh] flex flex-col overflow-hidden">
+                    {/* Header */}
+                    <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                        <div>
+                            <h2 className="text-lg font-bold text-slate-800">Reviewing Page {page.pageNumber}</h2>
+                            <p className="text-sm text-amber-600 font-medium">Original extraction confidence: {(page.confidence * 100).toFixed(1)}%</p>
+                        </div>
+                        <div className="flex gap-3">
+                            <button
+                                onClick={() => setReviewingPage(null)}
+                                className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={() => markAsReviewed(reviewingPage)}
+                                className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 flex items-center gap-2 shadow-sm"
+                            >
+                                <CheckCircle2 className="w-4 h-4" /> Approve & Mark Verified
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Content */}
+                    <div className="flex-1 overflow-hidden flex divide-x divide-slate-100">
+                        {/* Left: Image Viewer */}
+                        <div className="flex-1 bg-slate-100 overflow-auto relative flex items-center justify-center p-4">
+                            {page.previewUrl && (
+                                <img
+                                    src={page.previewUrl}
+                                    alt={`Page ${page.pageNumber}`}
+                                    className="max-w-full h-auto object-contain bg-white shadow-sm border border-slate-200"
+                                />
+                            )}
+                        </div>
+
+                        {/* Right: Data Editor */}
+                        <div className="flex-[1.2] flex flex-col h-full bg-white overflow-hidden">
+                            <div className="px-4 py-3 border-b border-slate-100 bg-slate-50 text-xs font-medium text-slate-500 uppercase flex gap-4">
+                                <span className="w-16">Item No</span>
+                                <span className="flex-1">Description</span>
+                                <span className="w-16 text-center">Unit</span>
+                                <span className="w-24 text-right">Qty</span>
+                                <span className="w-28 text-right">Rate</span>
+                            </div>
+                            <div className="flex-1 overflow-auto p-4 space-y-2">
+                                {page.extractedRows.map((row, rIdx) => (
+                                    <div key={rIdx} className={`flex gap-3 p-2 rounded-lg border focus-within:ring-1 focus-within:ring-indigo-500 ${row.confidence_score < 0.8 ? 'bg-amber-50 border-amber-200' : 'bg-white border-slate-200'} transition-all`}>
+                                        <input
+                                            value={row.cesmm3_code || ''}
+                                            onChange={e => updatePageRow(reviewingPage, rIdx, 'cesmm3_code', e.target.value)}
+                                            className="w-16 text-sm bg-transparent border-none focus:ring-0 p-1 font-mono"
+                                            placeholder="Code"
+                                        />
+                                        <textarea
+                                            rows={2}
+                                            value={row.description}
+                                            onChange={e => updatePageRow(reviewingPage, rIdx, 'description', e.target.value)}
+                                            className={`flex-1 text-sm bg-transparent border-none focus:ring-0 p-1 resize-none ${row.is_header ? 'font-bold' : ''}`}
+                                            placeholder="Description"
+                                        />
+                                        <input
+                                            value={row.uom || ''}
+                                            onChange={e => updatePageRow(reviewingPage, rIdx, 'uom', e.target.value)}
+                                            className="w-16 text-sm text-center bg-transparent border-none focus:ring-0 p-1"
+                                            placeholder="Unit"
+                                        />
+                                        <input
+                                            type="number"
+                                            value={row.qty || ''}
+                                            onChange={e => updatePageRow(reviewingPage, rIdx, 'qty', parseFloat(e.target.value) || 0)}
+                                            className="w-24 text-sm text-right bg-transparent border-none focus:ring-0 p-1 font-medium"
+                                            placeholder="Qty"
+                                        />
+                                        <input
+                                            type="number"
+                                            value={row.rate || ''}
+                                            onChange={e => updatePageRow(reviewingPage, rIdx, 'rate', parseFloat(e.target.value) || 0)}
+                                            className="w-28 text-sm text-right bg-transparent border-none focus:ring-0 p-1 font-medium"
+                                            placeholder="Rate"
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        )
+    }
+
+    // 3. Main Slot Manager View
+
+    const assignedCount = pages.filter(p => p.file !== null).length
+    const readyCount = pages.filter(p => p.status === 'ready' || p.status === 'error').length
+    const needsReviewPages = pages.filter(p => p.status === 'done' && p.confidence < CONFIDENCE_THRESHOLD)
+
+    return (
+        <div className="space-y-6 animate-in fade-in duration-500">
+
+            {/* Top Bar: Progress & Bulk Actions */}
+            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 sticky top-4 z-20">
+                <div>
+                    <h2 className="text-xl font-bold text-slate-800">BOQ Page Processor</h2>
+                    <div className="flex items-center gap-3 mt-1 text-sm">
+                        <span className="text-slate-500">{assignedCount} of {pageCount} pages assigned</span>
+                        <div className="w-32 h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <div
+                                className="h-full bg-slate-800 transition-all duration-500"
+                                style={{ width: `${(assignedCount / pageCount) * 100}%` }}
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <div className="flex items-center gap-3 w-full md:w-auto">
+                    <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        className="hidden"
+                        ref={bulkInputRef}
+                        onChange={handleBulkAssign}
+                    />
+
+                    {!isExtractingGlobal && (
+                        <button
+                            onClick={() => bulkInputRef.current?.click()}
+                            disabled={assignedCount === pageCount}
+                            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 transition-colors flex-1 md:flex-initial justify-center shadow-sm"
+                        >
+                            <ImageIcon className="w-4 h-4" /> Bulk Assign Images
+                        </button>
+                    )}
+
+                    <button
+                        onClick={() => startExtraction()}
+                        disabled={readyCount === 0 || isExtractingGlobal}
+                        className="flex items-center gap-2 px-6 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors flex-1 md:flex-initial justify-center shadow-sm"
+                    >
+                        {isExtractingGlobal ? (
+                            <><Loader2 className="w-4 h-4 animate-spin" /> Processing...</>
+                        ) : (
+                            <><RefreshCw className="w-4 h-4" /> Extract {readyCount || ''} Pages</>
+                        )}
+                    </button>
+                </div>
+            </div>
+
+            {/* Warnings Area */}
+            {needsReviewPages.length > 0 && !isExtractingGlobal && (
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3 animate-in slide-in-from-top-2">
+                    <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                    <div>
+                        <h4 className="font-bold text-amber-800">Human Review Recommended</h4>
+                        <p className="text-sm text-amber-700 mt-1">
+                            {needsReviewPages.length} {needsReviewPages.length === 1 ? 'page has' : 'pages have'} low extraction confidence.
+                            We recommend clicking the "Review" button on these pages to verify the numbers before continuing.
+                        </p>
+                    </div>
+                </div>
+            )}
+
+            {/* Grid of Slots */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {pages.map((slot, index) => {
+                    const badge = getConfidenceBadge(slot.confidence)
+
+                    return (
+                        <div
+                            key={index}
+                            className={`
+                                relative bg-white rounded-xl border-2 transition-all p-4 flex flex-col h-64
+                                ${slot.status === 'processing' ? 'border-indigo-400 bg-indigo-50/10' : ''}
+                                ${slot.status === 'error' ? 'border-red-300 bg-red-50/10' : ''}
+                                ${slot.status === 'done' ? 'border-slate-200' : ''}
+                                ${slot.status === 'empty' ? 'border-dashed border-slate-300 hover:border-indigo-300 cursor-pointer' : ''}
+                                ${slot.status === 'ready' ? 'border-slate-200 hover:border-indigo-300' : ''}
+                            `}
+                            onClick={() => {
+                                if (slot.status === 'empty') {
+                                    const input = document.createElement('input')
+                                    input.type = 'file'
+                                    input.accept = 'image/*'
+                                    input.onchange = (e) => {
+                                        const file = (e.target as HTMLInputElement).files?.[0]
+                                        if (file) assignFileToSlot(index, file)
+                                    }
+                                    input.click()
+                                }
+                            }}
+                        >
+                            {/* Header */}
+                            <div className="flex justify-between items-start mb-3">
+                                <span className={`font-bold text-lg ${slot.status === 'empty' ? 'text-slate-300' : 'text-slate-700'}`}>
+                                    Page {slot.pageNumber}
+                                </span>
+
+                                {slot.status === 'empty' && (
+                                    <span className="text-xs font-medium bg-slate-100 text-slate-500 px-2 py-1 rounded">Empty</span>
+                                )}
+                                {slot.status === 'ready' && (
+                                    <span className="text-xs font-medium bg-slate-100 text-slate-600 px-2 py-1 rounded">Ready to extract</span>
+                                )}
+                                {slot.status === 'processing' && (
+                                    <span className="text-xs font-medium bg-indigo-100 text-indigo-700 px-2 py-1 rounded flex items-center gap-1">
+                                        <Loader2 className="w-3 h-3 animate-spin" /> Extracting
+                                    </span>
+                                )}
+                                {slot.status === 'error' && (
+                                    <span className="text-xs font-medium bg-red-100 text-red-700 px-2 py-1 rounded">Failed</span>
+                                )}
+                                {slot.status === 'done' && badge && (
+                                    <span className={`text-xs font-medium px-2 py-1 rounded flex items-center gap-1 border ${badge.color}`}>
+                                        {badge.icon} {badge.label}
+                                    </span>
+                                )}
+                            </div>
+
+                            {/* Image Preview Area */}
+                            <div className="flex-1 bg-slate-50 rounded-lg border border-slate-100 flex items-center justify-center overflow-hidden relative group">
+                                {slot.previewUrl ? (
+                                    <>
+                                        <img src={slot.previewUrl} alt={`Page ${slot.pageNumber}`} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity" />
+
+                                        {/* Overlay Actions */}
+                                        {(slot.status === 'ready' || slot.status === 'error') && !isExtractingGlobal && (
+                                            <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 backdrop-blur-sm">
+                                                <button
+                                                    onClick={(e) => { e.stopPropagation(); removeSlotImage(index); }}
+                                                    className="p-2 bg-red-500 hover:bg-red-600 text-white rounded-full shadow-sm tooltip"
+                                                    title="Remove image"
+                                                >
+                                                    <X className="w-4 h-4" />
+                                                </button>
+                                                {slot.status === 'error' && (
+                                                    <button
+                                                        onClick={(e) => { e.stopPropagation(); startExtraction(index); }}
+                                                        className="p-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-full shadow-sm"
+                                                        title="Retry extraction"
+                                                    >
+                                                        <RefreshCw className="w-4 h-4" />
+                                                    </button>
+                                                )}
+                                            </div>
+                                        )}
+                                    </>
+                                ) : (
+                                    <div className="text-center flex flex-col items-center justify-center text-slate-400 group-hover:text-indigo-500 transition-colors p-4">
+                                        <Upload className="w-6 h-6 mb-2" />
+                                        <span className="text-xs font-medium mb-1">Click to assign photo</span>
+                                        <span className="text-[10px]/tight text-slate-400 max-w-[120px]">
+                                            Or use Bulk Assign button above
+                                        </span>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Footer Status Area */}
+                            {slot.status === 'done' && (
+                                <div className="mt-3 text-xs flex justify-between items-center text-slate-500 bg-emerald-50/50 p-2 rounded border border-emerald-100">
+                                    <span className="font-semibold text-emerald-700">{slot.rowCount} rows extracted</span>
+                                    <span className="font-medium">{(slot.confidence * 100).toFixed(0)}% conf.</span>
+                                </div>
+                            )}
+
+                            {slot.status === 'error' && (
+                                <div className="mt-3 text-[10px] leading-tight text-red-600 bg-red-50 p-2 rounded border border-red-100 truncate">
+                                    {slot.error}
+                                </div>
+                            )}
+
+                            {/* Review Button Overlay for Flagged Pages */}
+                            {slot.status === 'done' && slot.confidence < CONFIDENCE_THRESHOLD && (
+                                <button
+                                    onClick={(e) => { e.stopPropagation(); setReviewingPage(index); }}
+                                    className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-4 py-1.5 rounded-full shadow-md shadow-amber-500/20 flex items-center gap-1 z-10 animate-pulse hover:animate-none border border-amber-600"
+                                >
+                                    <Eye className="w-3.5 h-3.5" /> Review Page
+                                </button>
+                            )}
+                        </div>
+                    )
+                })}
+            </div>
+
+            {/* Bottom Continue Bar */}
+            {pages.filter(p => p.status === 'done').length > 0 && (
+                <div className="bg-slate-800 p-6 rounded-xl flex flex-col sm:flex-row justify-between items-center gap-4 text-white shadow-xl mt-12 animate-in slide-in-from-bottom-4 zoom-in-95">
+                    <div>
+                        <h3 className="font-bold text-lg">Extraction Summary</h3>
+                        <p className="text-slate-300 text-sm mt-1">
+                            {pages.filter(p => p.status === 'done').reduce((sum, p) => sum + p.rowCount, 0)} total rows extracted across {pages.filter(p => p.status === 'done').length} successful pages.
+                        </p>
+                    </div>
+
+                    <button
+                        onClick={handleLoadToGrid}
+                        disabled={isExtractingGlobal}
+                        className="px-6 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold rounded-lg transition-colors disabled:opacity-50 whitespace-nowrap shadow-sm"
+                    >
+                        Review Data in Staging Grid →
+                    </button>
+                </div>
+            )}
+        </div>
+    )
+}

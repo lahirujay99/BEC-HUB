@@ -31,6 +31,7 @@ export async function extractBOQPageAction(
         const model = genAI.getGenerativeModel({
             model: modelName,
             generationConfig: {
+                maxOutputTokens: 8192,
                 responseMimeType: "application/json",
                 responseSchema: {
                     type: SchemaType.OBJECT,
