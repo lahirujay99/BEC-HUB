@@ -102,7 +102,7 @@ export default async function SettingsPage() {
                                 <p className="text-sm text-slate-500">Create, edit, and revoke operational access.</p>
                             </div>
                         </div>
-                        <div className="p-6 bg-slate-50">
+                        <div className="p-6 bg-gray-50/50">
                             <UserManagementTable
                                 users={profiles || []}
                                 activeProjects={projects || []}

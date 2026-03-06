@@ -98,54 +98,57 @@ export function InventoryTable({ data, projectId, categories, isReadOnly = false
     }
 
     return (
-        <div className="space-y-4">
-            {/* Toolbar */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                <div className="flex items-center gap-2 flex-wrap">
-                    <div className="relative">
-                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
-                        <Input placeholder="Search items or codes..." className="pl-9 w-[250px]" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <div className="space-y-6">
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                {/* Search and basic filters row */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <div className="relative">
+                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
+                            <Input placeholder="Search items or codes..." className="pl-9 w-[250px]" value={search} onChange={(e) => setSearch(e.target.value)} />
+                        </div>
+                        <Button variant={filter === 'ALL' ? 'secondary' : 'outline'} size="sm" onClick={() => setFilter('ALL')}>
+                            All ({data.length})
+                        </Button>
+                        <Button variant={filter === 'LOW' ? 'destructive' : 'outline'} size="sm" onClick={() => setFilter('LOW')}>
+                            <AlertTriangle className="mr-1 h-3 w-3" /> Low Stock ({lowStockCount})
+                        </Button>
                     </div>
-                    <Button variant={filter === 'ALL' ? 'secondary' : 'outline'} size="sm" onClick={() => setFilter('ALL')}>
-                        All ({data.length})
-                    </Button>
-                    <Button variant={filter === 'LOW' ? 'destructive' : 'outline'} size="sm" onClick={() => setFilter('LOW')}>
-                        <AlertTriangle className="mr-1 h-3 w-3" /> Low Stock ({lowStockCount})
-                    </Button>
-                </div>
 
-                <div className="flex items-center gap-2 flex-wrap">
-                    {hasCategories && (
-                        <Button variant="ghost" size="sm" className="text-slate-500" onClick={allCollapsed ? expandAll : collapseAll}>
-                            {allCollapsed ? <ChevronsUpDown className="mr-1 h-4 w-4" /> : <ChevronsDownUp className="mr-1 h-4 w-4" />}
-                            {allCollapsed ? 'Expand All' : 'Collapse All'}
+                    <div className="flex items-center gap-2 flex-wrap">
+                        {hasCategories && (
+                            <Button variant="ghost" size="sm" className="text-slate-500" onClick={allCollapsed ? expandAll : collapseAll}>
+                                {allCollapsed ? <ChevronsUpDown className="mr-1 h-4 w-4" /> : <ChevronsDownUp className="mr-1 h-4 w-4" />}
+                                {allCollapsed ? 'Expand All' : 'Collapse All'}
+                            </Button>
+                        )}
+                        {!isReadOnly && (
+                            <>
+                                <CategoryManager projectId={projectId} categories={categories} />
+                                <ReturnToStoreDialog projectId={projectId} inventory={data.map(i => ({ id: i.id, item_name: i.item_name, quantity_in_stock: i.quantity_in_stock, unit: i.unit }))} />
+                            </>
+                        )}
+                        <Button variant="outline" size="sm" asChild>
+                            <Link href={`/dashboard/projects/${projectId}/inventory/mins`}><FileText className="mr-2 h-4 w-4" /> MIN History</Link>
                         </Button>
-                    )}
-                    {!isReadOnly && (
-                        <>
-                            <CategoryManager projectId={projectId} categories={categories} />
-                            <ReturnToStoreDialog projectId={projectId} inventory={data.map(i => ({ id: i.id, item_name: i.item_name, quantity_in_stock: i.quantity_in_stock, unit: i.unit }))} />
-                        </>
-                    )}
-                    <Button variant="outline" size="sm" asChild>
-                        <Link href={`/dashboard/projects/${projectId}/inventory/mins`}><FileText className="mr-2 h-4 w-4" /> MIN History</Link>
-                    </Button>
-                    <Button variant="outline" size="sm" asChild>
-                        <Link href={`/dashboard/projects/${projectId}/inventory/reports`}><BarChart3 className="mr-2 h-4 w-4" /> Reports</Link>
-                    </Button>
-                    {!isReadOnly && (
-                        <Button asChild size="sm">
-                            <Link href={`/dashboard/projects/${projectId}/inventory/receive`}><ClipboardList className="mr-2 h-4 w-4" /> New GRN</Link>
+                        <Button variant="outline" size="sm" asChild>
+                            <Link href={`/dashboard/projects/${projectId}/inventory/reports`}><BarChart3 className="mr-2 h-4 w-4" /> Reports</Link>
                         </Button>
-                    )}
+                        {!isReadOnly && (
+                            <Button asChild size="sm">
+                                <Link href={`/dashboard/projects/${projectId}/inventory/receive`}><ClipboardList className="mr-2 h-4 w-4" /> New GRN</Link>
+                            </Button>
+                        )}
+                    </div>
                 </div>
             </div>
 
             {/* Table */}
-            <div className="rounded-md border bg-white shadow-sm overflow-hidden flex flex-col">
-                <div className="max-h-[65vh] overflow-auto relative styled-scrollbar bg-white">
-                    <table className="w-full caption-bottom text-sm">
-                        <TableHeader className="sticky top-0 z-20 bg-slate-50 shadow-sm border-b">
+            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm flex flex-col h-[calc(100vh-21rem)]">
+                {/* Desktop View (Table) */}
+                <div className="hidden md:block overflow-auto flex-1 bg-white">
+                    <table className="w-full text-sm text-left">
+                        <thead className="text-xs text-slate-700 bg-slate-50 border-b border-slate-200 sticky top-0 uppercase z-10">
                             <TableRow className="bg-slate-50 hover:bg-slate-50">
                                 <TableHead className="w-[50px] bg-slate-50">Status</TableHead>
                                 <TableHead className="w-[100px] bg-slate-50">Item Code</TableHead>
@@ -156,7 +159,7 @@ export function InventoryTable({ data, projectId, categories, isReadOnly = false
                                 <TableHead className="text-right bg-slate-50">Est. Value</TableHead>
                                 <TableHead className="text-right bg-slate-50">Actions</TableHead>
                             </TableRow>
-                        </TableHeader>
+                        </thead>
                         <TableBody>
                             {hasCategories ? (
                                 <>

@@ -127,9 +127,9 @@ export function DocumentCard({ document: doc, isEditor, categories }: DocumentCa
     return (
         <>
             {/* ---------------- CARD COMPONENT ---------------- */}
-            <div className="group relative flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:shadow-md hover:border-slate-300">
+            <div className="group relative bg-white rounded-2xl p-5 border border-slate-200 hover:border-indigo-300 hover:shadow-lg hover:shadow-indigo-100/50 transition-all duration-300 flex flex-col h-full animate-fade-in-up">
 
-                {/* Top Area: Icon, Title, Actions */}
+                {/* Top row: Icon & Menu */}
                 <div className="flex items-start justify-between gap-3 mb-3">
                     {getFileIcon()}
 

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react"
 import { format, startOfWeek, addDays, isSameDay } from "date-fns"
-import { CalendarIcon, Loader2, Save, ChevronLeft, ChevronRight } from "lucide-react"
+import { CalendarIcon, Loader2, Save, ChevronLeft, ChevronRight, CalendarDays } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Calendar } from "@/components/ui/calendar"
@@ -178,7 +178,17 @@ export function AttendanceSheet({ projects, departments, isExecutive }: Attendan
             </div>
 
             {/* Grid */}
-            <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto shadow-sm">
+            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+                {/* Header Block */}
+                <div className="border-b border-slate-100 px-6 py-5 flex items-center gap-3 bg-white">
+                    <div className="p-2 bg-indigo-50 rounded-lg shrink-0">
+                        <CalendarDays className="h-5 w-5 text-indigo-600" />
+                    </div>
+                    <div>
+                        <h3 className="text-lg font-semibold text-slate-800">Attendance Sheet</h3>
+                        <p className="text-sm text-slate-500">Manage employee attendance for the selected week.</p>
+                    </div>
+                </div>
                 <table className="w-full text-sm text-left">
                     <thead className="text-xs text-slate-700 bg-slate-50 border-b border-slate-200 sticky top-0 uppercase">
                         <tr>

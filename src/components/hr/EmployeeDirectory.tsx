@@ -179,210 +179,214 @@ export function EmployeeDirectory({ departments, isExecutive }: EmployeeDirector
                             <FilterX className="h-4 w-4" />
                         </Button>
                     </div>
-                </div>
-            </div>
+                </div >
+            </div >
 
             {/* Results */}
-            {error && (
-                <div className="p-4 bg-rose-50 text-rose-600 rounded-xl border border-rose-100 text-sm">
-                    {error}
-                </div>
-            )}
-
-            {loading ? (
-                <div className="flex justify-center items-center py-20 min-h-[300px]">
-                    <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
-                </div>
-            ) : profiles.length > 0 ? (
-                <>
-                    <div className="flex items-center justify-between mb-4">
-                        <div className="text-sm text-slate-500 font-medium">
-                            Showing {profiles.length} of {totalCount} employees
-                        </div>
+            {
+                error && (
+                    <div className="p-4 bg-rose-50 text-rose-600 rounded-xl border border-rose-100 text-sm">
+                        {error}
                     </div>
+                )
+            }
 
-                    {/* Desktop Table View */}
-                    <div className="hidden md:block bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
-                        <Table>
-                            <TableHeader className="bg-slate-50">
-                                <TableRow>
-                                    <TableHead className="w-12"></TableHead>
-                                    <TableHead>Employee</TableHead>
-                                    <TableHead>Role</TableHead>
-                                    <TableHead>Department</TableHead>
-                                    <TableHead>Contact</TableHead>
-                                    <TableHead>Employment</TableHead>
-                                    <TableHead>Status</TableHead>
-                                    <TableHead className="text-right">Actions</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {profiles.map(profile => {
-                                    const Initials = profile.full_name?.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || '?'
-                                    const isExpanded = expandedRowId === profile.id
+            {
+                loading ? (
+                    <div className="flex justify-center items-center py-20 min-h-[300px]">
+                        <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
+                    </div>
+                ) : profiles.length > 0 ? (
+                    <>
+                        <div className="flex items-center justify-between mb-4">
+                            <div className="text-sm text-slate-500 font-medium">
+                                Showing {profiles.length} of {totalCount} employees
+                            </div>
+                        </div>
 
-                                    return (
-                                        <Fragment key={profile.id}>
-                                            <TableRow className="hover:bg-slate-50 cursor-pointer transition-colors" onClick={() => setExpandedRowId(isExpanded ? null : profile.id)}>
-                                                <TableCell>
-                                                    <Avatar className="h-8 w-8 border border-slate-200">
-                                                        <AvatarFallback className="bg-indigo-100 text-indigo-700 font-semibold text-xs">
-                                                            {Initials}
-                                                        </AvatarFallback>
-                                                    </Avatar>
-                                                </TableCell>
-                                                <TableCell>
-                                                    <div className="font-medium text-slate-900 whitespace-nowrap">{profile.full_name}</div>
-                                                    <div className="text-xs text-slate-500 truncate max-w-[150px]">{profile.designation?.title || "No Designation"}</div>
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Badge variant="outline" className="capitalize text-xs">{profile.role}</Badge>
-                                                </TableCell>
-                                                <TableCell className="text-sm text-slate-600">
-                                                    {profile.department?.name || 'Unassigned'}
-                                                </TableCell>
-                                                <TableCell>
-                                                    <div className="text-sm text-slate-700">{profile.email}</div>
-                                                    {profile.phone && <div className="text-xs text-slate-500">{profile.phone}</div>}
-                                                </TableCell>
-                                                <TableCell>
-                                                    <div className="text-sm text-slate-700 capitalize">{profile.employment_type || 'Permanent'}</div>
-                                                    {profile.date_joined && <div className="text-xs text-slate-500">Joined {format(new Date(profile.date_joined), 'MMM yyyy')}</div>}
-                                                </TableCell>
-                                                <TableCell>
-                                                    {profile.is_active ? (
-                                                        <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 font-medium">Active</Badge>
-                                                    ) : (
-                                                        <Badge variant="secondary" className="bg-rose-50 text-rose-700 font-medium border-rose-200">Inactive</Badge>
-                                                    )}
-                                                </TableCell>
-                                                <TableCell className="text-right">
-                                                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0 pointer-events-none" asChild>
-                                                        <div>
-                                                            {isExpanded ? <ChevronUp className="h-4 w-4 text-slate-500" /> : <ChevronDown className="h-4 w-4 text-slate-500" />}
-                                                        </div>
-                                                    </Button>
-                                                </TableCell>
-                                            </TableRow>
+                        {/* Desktop Table View */}
+                        <div className="hidden md:block bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+                            <Table>
+                                <TableHeader className="bg-slate-50">
+                                    <TableRow>
+                                        <TableHead className="w-12"></TableHead>
+                                        <TableHead>Employee</TableHead>
+                                        <TableHead>Role</TableHead>
+                                        <TableHead>Department</TableHead>
+                                        <TableHead>Contact</TableHead>
+                                        <TableHead>Employment</TableHead>
+                                        <TableHead>Status</TableHead>
+                                        <TableHead className="text-right">Actions</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {profiles.map(profile => {
+                                        const Initials = profile.full_name?.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || '?'
+                                        const isExpanded = expandedRowId === profile.id
 
-                                            {isExpanded && (
-                                                <TableRow className="bg-slate-50/50 hover:bg-slate-50/50">
-                                                    <TableCell colSpan={8} className="p-0 border-b">
-                                                        <div className="p-6 px-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 border-t border-slate-100 shadow-inner">
-                                                            {profile.address && (
-                                                                <div className="flex items-start gap-3 text-sm">
-                                                                    <MapPin className="h-4 w-4 text-slate-400 mt-0.5 shrink-0" />
-                                                                    <div>
-                                                                        <span className="text-slate-900 block font-medium mb-1">Residential Address</span>
-                                                                        <span className="text-slate-600">{profile.address}</span>
-                                                                    </div>
-                                                                </div>
-                                                            )}
-                                                            {profile.nic_number && (
-                                                                <div className="flex items-start gap-3 text-sm">
-                                                                    <IdCard className="h-4 w-4 text-slate-400 mt-0.5 shrink-0" />
-                                                                    <div>
-                                                                        <span className="text-slate-900 block font-medium mb-1">National Identity Card (NIC)</span>
-                                                                        <span className="text-slate-600">{profile.nic_number}</span>
-                                                                    </div>
-                                                                </div>
-                                                            )}
-                                                            {profile.date_of_birth && (
-                                                                <div className="flex items-start gap-3 text-sm">
-                                                                    <Calendar className="h-4 w-4 text-slate-400 mt-0.5 shrink-0" />
-                                                                    <div>
-                                                                        <span className="text-slate-900 block font-medium mb-1">Date of Birth</span>
-                                                                        <span className="text-slate-600">{format(new Date(profile.date_of_birth), 'MMMM d, yyyy')}</span>
-                                                                    </div>
-                                                                </div>
-                                                            )}
-                                                            {!profile.address && !profile.nic_number && !profile.date_of_birth && (
-                                                                <div className="text-slate-500 italic text-sm py-2">No additional personal details available.</div>
-                                                            )}
-                                                        </div>
+                                        return (
+                                            <Fragment key={profile.id}>
+                                                <TableRow className="hover:bg-slate-50 cursor-pointer transition-colors" onClick={() => setExpandedRowId(isExpanded ? null : profile.id)}>
+                                                    <TableCell>
+                                                        <Avatar className="h-8 w-8 border border-slate-200">
+                                                            <AvatarFallback className="bg-indigo-100 text-indigo-700 font-semibold text-xs">
+                                                                {Initials}
+                                                            </AvatarFallback>
+                                                        </Avatar>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <div className="font-medium text-slate-900 whitespace-nowrap">{profile.full_name}</div>
+                                                        <div className="text-xs text-slate-500 truncate max-w-[150px]">{profile.designation?.title || "No Designation"}</div>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Badge variant="outline" className="capitalize text-xs">{profile.role}</Badge>
+                                                    </TableCell>
+                                                    <TableCell className="text-sm text-slate-600">
+                                                        {profile.department?.name || 'Unassigned'}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <div className="text-sm text-slate-700">{profile.email}</div>
+                                                        {profile.phone && <div className="text-xs text-slate-500">{profile.phone}</div>}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <div className="text-sm text-slate-700 capitalize">{profile.employment_type || 'Permanent'}</div>
+                                                        {profile.date_joined && <div className="text-xs text-slate-500">Joined {format(new Date(profile.date_joined), 'MMM yyyy')}</div>}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {profile.is_active ? (
+                                                            <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 font-medium">Active</Badge>
+                                                        ) : (
+                                                            <Badge variant="secondary" className="bg-rose-50 text-rose-700 font-medium border-rose-200">Inactive</Badge>
+                                                        )}
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0 pointer-events-none" asChild>
+                                                            <div>
+                                                                {isExpanded ? <ChevronUp className="h-4 w-4 text-slate-500" /> : <ChevronDown className="h-4 w-4 text-slate-500" />}
+                                                            </div>
+                                                        </Button>
                                                     </TableCell>
                                                 </TableRow>
-                                            )}
-                                        </Fragment>
-                                    )
-                                })}
-                            </TableBody>
-                        </Table>
-                    </div>
 
-                    {/* Mobile Card List View */}
-                    <div className="md:hidden space-y-3">
-                        {profiles.map(profile => {
-                            const Initials = profile.full_name?.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || '?'
-
-                            return (
-                                <div key={profile.id} className="rounded-xl border border-slate-200 bg-white p-4 space-y-3 shadow-sm">
-                                    <div className="flex items-center gap-3">
-                                        <Avatar className="h-10 w-10 border border-slate-200 shrink-0">
-                                            <AvatarFallback className="bg-indigo-100 text-indigo-700 font-semibold text-xs">
-                                                {Initials}
-                                            </AvatarFallback>
-                                        </Avatar>
-                                        <div className="min-w-0 flex-1">
-                                            <p className="font-medium text-slate-900 truncate">{profile.full_name}</p>
-                                            <p className="text-xs text-slate-500 truncate">{profile.designation?.title || "No Designation"}</p>
-                                        </div>
-                                        {profile.is_active ? (
-                                            <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 font-medium whitespace-nowrap shrink-0">Active</Badge>
-                                        ) : (
-                                            <Badge variant="secondary" className="bg-rose-50 text-rose-700 font-medium border-rose-200 whitespace-nowrap shrink-0">Inactive</Badge>
-                                        )}
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-2 text-xs text-slate-600">
-                                        <div className="flex flex-col">
-                                            <span className="text-slate-400 font-medium mb-0.5">Role</span>
-                                            <span className="capitalize">{profile.role}</span>
-                                        </div>
-                                        <div className="flex flex-col">
-                                            <span className="text-slate-400 font-medium mb-0.5">Department</span>
-                                            <span className="truncate">{profile.department?.name || 'Unassigned'}</span>
-                                        </div>
-                                    </div>
-                                    <div className="pt-3 border-t border-slate-100 flex flex-col gap-1.5 text-xs text-slate-600">
-                                        {profile.email && <div className="flex items-center gap-2 text-slate-500"><Search className="h-3.5 w-3.5" /> <span className="truncate">{profile.email}</span></div>}
-                                        {profile.phone && <div className="flex items-center gap-2 text-slate-500"><Search className="h-3.5 w-3.5" /> <span className="truncate">{profile.phone}</span></div>}
-                                    </div>
-                                </div>
-                            )
-                        })}
-                    </div>
-
-                    {/* Pagination */}
-                    {totalPages > 1 && (
-                        <div className="flex justify-center items-center gap-4 pt-4">
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setPage(p => Math.max(1, p - 1))}
-                                disabled={page === 1}
-                            >
-                                <ChevronLeft className="h-4 w-4 mr-1" /> Prev
-                            </Button>
-                            <span className="text-sm font-medium text-slate-600">
-                                Page {page} of {totalPages}
-                            </span>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                                disabled={page === totalPages}
-                            >
-                                Next <ChevronRight className="h-4 w-4 ml-1" />
-                            </Button>
+                                                {isExpanded && (
+                                                    <TableRow className="bg-slate-50/50 hover:bg-slate-50/50">
+                                                        <TableCell colSpan={8} className="p-0 border-b">
+                                                            <div className="p-6 px-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 border-t border-slate-100 shadow-inner">
+                                                                {profile.address && (
+                                                                    <div className="flex items-start gap-3 text-sm">
+                                                                        <MapPin className="h-4 w-4 text-slate-400 mt-0.5 shrink-0" />
+                                                                        <div>
+                                                                            <span className="text-slate-900 block font-medium mb-1">Residential Address</span>
+                                                                            <span className="text-slate-600">{profile.address}</span>
+                                                                        </div>
+                                                                    </div>
+                                                                )}
+                                                                {profile.nic_number && (
+                                                                    <div className="flex items-start gap-3 text-sm">
+                                                                        <IdCard className="h-4 w-4 text-slate-400 mt-0.5 shrink-0" />
+                                                                        <div>
+                                                                            <span className="text-slate-900 block font-medium mb-1">National Identity Card (NIC)</span>
+                                                                            <span className="text-slate-600">{profile.nic_number}</span>
+                                                                        </div>
+                                                                    </div>
+                                                                )}
+                                                                {profile.date_of_birth && (
+                                                                    <div className="flex items-start gap-3 text-sm">
+                                                                        <Calendar className="h-4 w-4 text-slate-400 mt-0.5 shrink-0" />
+                                                                        <div>
+                                                                            <span className="text-slate-900 block font-medium mb-1">Date of Birth</span>
+                                                                            <span className="text-slate-600">{format(new Date(profile.date_of_birth), 'MMMM d, yyyy')}</span>
+                                                                        </div>
+                                                                    </div>
+                                                                )}
+                                                                {!profile.address && !profile.nic_number && !profile.date_of_birth && (
+                                                                    <div className="text-slate-500 italic text-sm py-2">No additional personal details available.</div>
+                                                                )}
+                                                            </div>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                )}
+                                            </Fragment>
+                                        )
+                                    })}
+                                </TableBody>
+                            </Table>
                         </div>
-                    )}
-                </>
-            ) : (
-                <div className="text-center py-20 bg-slate-50 border border-dashed border-slate-200 rounded-xl min-h-[300px] flex flex-col justify-center items-center">
-                    <p className="text-slate-500 font-medium pb-2">No employees match your criteria.</p>
-                    <Button variant="outline" size="sm" onClick={resetFilters}>Clear Filters</Button>
-                </div>
-            )}
-        </div>
+
+                        {/* Mobile Card List View */}
+                        <div className="md:hidden space-y-3">
+                            {profiles.map(profile => {
+                                const Initials = profile.full_name?.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || '?'
+
+                                return (
+                                    <div key={profile.id} className="rounded-xl border border-slate-200 bg-white p-4 space-y-3 shadow-sm">
+                                        <div className="flex items-center gap-3">
+                                            <Avatar className="h-10 w-10 border border-slate-200 shrink-0">
+                                                <AvatarFallback className="bg-indigo-100 text-indigo-700 font-semibold text-xs">
+                                                    {Initials}
+                                                </AvatarFallback>
+                                            </Avatar>
+                                            <div className="min-w-0 flex-1">
+                                                <p className="font-medium text-slate-900 truncate">{profile.full_name}</p>
+                                                <p className="text-xs text-slate-500 truncate">{profile.designation?.title || "No Designation"}</p>
+                                            </div>
+                                            {profile.is_active ? (
+                                                <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 font-medium whitespace-nowrap shrink-0">Active</Badge>
+                                            ) : (
+                                                <Badge variant="secondary" className="bg-rose-50 text-rose-700 font-medium border-rose-200 whitespace-nowrap shrink-0">Inactive</Badge>
+                                            )}
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-2 text-xs text-slate-600">
+                                            <div className="flex flex-col">
+                                                <span className="text-slate-400 font-medium mb-0.5">Role</span>
+                                                <span className="capitalize">{profile.role}</span>
+                                            </div>
+                                            <div className="flex flex-col">
+                                                <span className="text-slate-400 font-medium mb-0.5">Department</span>
+                                                <span className="truncate">{profile.department?.name || 'Unassigned'}</span>
+                                            </div>
+                                        </div>
+                                        <div className="pt-3 border-t border-slate-100 flex flex-col gap-1.5 text-xs text-slate-600">
+                                            {profile.email && <div className="flex items-center gap-2 text-slate-500"><Search className="h-3.5 w-3.5" /> <span className="truncate">{profile.email}</span></div>}
+                                            {profile.phone && <div className="flex items-center gap-2 text-slate-500"><Search className="h-3.5 w-3.5" /> <span className="truncate">{profile.phone}</span></div>}
+                                        </div>
+                                    </div>
+                                )
+                            })}
+                        </div>
+
+                        {/* Pagination */}
+                        {totalPages > 1 && (
+                            <div className="flex justify-center items-center gap-4 pt-4">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setPage(p => Math.max(1, p - 1))}
+                                    disabled={page === 1}
+                                >
+                                    <ChevronLeft className="h-4 w-4 mr-1" /> Prev
+                                </Button>
+                                <span className="text-sm font-medium text-slate-600">
+                                    Page {page} of {totalPages}
+                                </span>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                                    disabled={page === totalPages}
+                                >
+                                    Next <ChevronRight className="h-4 w-4 ml-1" />
+                                </Button>
+                            </div>
+                        )}
+                    </>
+                ) : (
+                    <div className="text-center py-20 bg-slate-50 border border-dashed border-slate-200 rounded-xl min-h-[300px] flex flex-col justify-center items-center">
+                        <p className="text-slate-500 font-medium pb-2">No employees match your criteria.</p>
+                        <Button variant="outline" size="sm" onClick={resetFilters}>Clear Filters</Button>
+                    </div>
+                )
+            }
+        </div >
     )
 }

@@ -155,25 +155,29 @@ export function PaymentHistory({ projects, employees }: PaymentHistoryProps) {
                             <FilterX className="h-4 w-4" />
                         </Button>
                     </div>
-                </div>
-            </div>
+                </div >
+            </div >
 
             {/* Employee Payment Summary (Only shows when a specific employee is selected) */}
-            {employeeId !== 'all' && (
-                <div className="mb-6">
-                    <PaymentSummaryCard
-                        employeeId={employeeId}
-                        employeeName={employees.find(e => e.id === employeeId)?.full_name || 'Selected Employee'}
-                    />
-                </div>
-            )}
+            {
+                employeeId !== 'all' && (
+                    <div className="mb-6">
+                        <PaymentSummaryCard
+                            employeeId={employeeId}
+                            employeeName={employees.find(e => e.id === employeeId)?.full_name || 'Selected Employee'}
+                        />
+                    </div>
+                )
+            }
 
             {/* Results Table */}
-            {error && (
-                <div className="p-4 bg-rose-50 text-rose-600 rounded-xl border border-rose-100 text-sm">
-                    {error}
-                </div>
-            )}
+            {
+                error && (
+                    <div className="p-4 bg-rose-50 text-rose-600 rounded-xl border border-rose-100 text-sm">
+                        {error}
+                    </div>
+                )
+            }
 
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
                 <Table>
@@ -269,6 +273,6 @@ export function PaymentHistory({ projects, employees }: PaymentHistoryProps) {
                     </div>
                 )}
             </div>
-        </div>
+        </div >
     )
 }

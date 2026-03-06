@@ -214,7 +214,7 @@ export default async function ProjectLayout({
       </div>
 
       {/* Content Area */}
-      <div className="flex-1 bg-slate-50 p-4 md:p-6 lg:p-8">
+      <div className="flex-1 bg-gray-100 p-4 md:p-6 lg:p-8">
         {children}
       </div>
     </div>

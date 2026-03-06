@@ -162,7 +162,7 @@ export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false }
       <div className="w-full space-y-4">
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           {/* Calendar Header */}
-          <div className="flex items-center justify-between p-4 sm:p-6 border-b border-slate-100 bg-slate-50/50">
+          <div className="flex items-center justify-between p-4 sm:p-6 border-b border-slate-100 bg-white">
             <h2 className="text-lg sm:text-xl font-semibold text-slate-900">
               {format(currentMonth, 'MMMM yyyy')}
             </h2>
