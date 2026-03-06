@@ -44,6 +44,7 @@ export function initializeStagingRows(rows: BOQRow[]): StagingRow[] {
 export function generatePaths(rows: StagingRow[]): (StagingRow & { path: string; sort_order: number })[] {
     const pathCounters: Record<string, number> = {};
     const currentPathStack: string[] = [];
+    const usedPaths = new Set<string>();
 
     return rows.map((row, index) => {
         // Ensure the stack is the right length for the current depth
@@ -65,7 +66,17 @@ export function generatePaths(rows: StagingRow[]): (StagingRow & { path: string;
             nodeKey = `${prefix}${pathCounters[parentPath].toString().padStart(3, '0')}`;
         }
 
-        const newPath = parentPath ? `${parentPath}.${nodeKey}` : nodeKey;
+        let newPath = parentPath ? `${parentPath}.${nodeKey}` : nodeKey;
+
+        // Deduplicate path if we have seen it before in this transaction
+        let suffix = 1;
+        const originalPath = newPath;
+        while (usedPaths.has(newPath)) {
+            newPath = `${originalPath}_${suffix}`;
+            suffix++;
+        }
+
+        usedPaths.add(newPath);
 
         // Push this path to the stack for subsequent children
         currentPathStack[row.depth] = newPath;
