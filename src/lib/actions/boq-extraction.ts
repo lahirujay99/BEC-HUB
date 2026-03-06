@@ -26,7 +26,7 @@ export async function extractBOQPageAction(
         const genAI = new GoogleGenerativeAI(apiKey);
 
         // Default to gemini-2.5-flash-lite for cost-efficiency, fallback to flash if not set
-        const modelName = process.env.GEMINI_MODEL_BOQ || "gemini-2.5-flash-lite";
+        const modelName = process.env.GEMINI_MODEL_BOQ || "gemini-3.1-flash-lite";
 
         const model = genAI.getGenerativeModel({
             model: modelName,

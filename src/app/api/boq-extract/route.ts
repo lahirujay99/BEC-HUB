@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
         }
 
         const genAI = new GoogleGenerativeAI(apiKey);
-        const modelName = process.env.GEMINI_MODEL_BOQ || "gemini-2.5-flash-lite";
+        const modelName = process.env.GEMINI_MODEL_BOQ || "gemini-3.1-flash-lite";
 
         const model = genAI.getGenerativeModel({
             model: modelName,
