@@ -1,6 +1,8 @@
 "use server";
 
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { getGeminiModel, cleanAIJsonResponse, createAIError, generateContentWithResilience } from "@/lib/ai/gemini-client";
+import { computeContentHash, getCachedResult, setCachedResult } from "@/lib/ai/ai-cache";
+import { logAIUsage } from "@/lib/ai/ai-audit";
 import {
     MinExtractionSchema,
     type MinExtractionResponse,
@@ -85,13 +87,6 @@ export async function extractMinData(
             return { success: false, error: err.message };
         }
 
-        // Check API Key
-        const apiKey = process.env.GEMINI_API_KEY;
-        if (!apiKey) {
-            console.error("❌ Config Error: GEMINI_API_KEY is missing");
-            return { success: false, error: "Server Configuration Error: API Key missing." };
-        }
-
         const file = formData.get("file") as File | null;
         if (!file) {
             return { success: false, error: "No file provided" };
@@ -113,16 +108,31 @@ export async function extractMinData(
         const mimeType = file.type || 'image/jpeg';
 
         // Initialize Gemini AI
-        const genAI = new GoogleGenerativeAI(apiKey);
-        const model = genAI.getGenerativeModel({
-            model: "gemini-2.5-flash",
-            generationConfig: { responseMimeType: "application/json" }
-        });
+        const model = getGeminiModel("min", { responseMimeType: "application/json" });
 
-        console.log(`📤 Sending MIN (${file.type}, ${(file.size / 1024).toFixed(1)}KB) to Gemini...`);
+        // --- CACHE CHECK ---
+        const contentHash = computeContentHash(base64Data, EXTRACTION_PROMPT, model.model);
+        const cachedData = await getCachedResult(contentHash);
+
+        if (cachedData) {
+            // Validate cached data just in case schema changed
+            const validationResult = MinExtractionSchema.safeParse(cachedData);
+            if (validationResult.success) {
+                // Async audit log for cache hit
+                void logAIUsage({
+                    purpose: "min", projectId: undefined,
+                    fileType: mimeType, fileSizeBytes: file.size,
+                    durationMs: 0, success: true, cached: true
+                });
+                return { success: true, data: validationResult.data };
+            }
+        }
+
+        console.log(`📤 Sending MIN (${file.type}, ${(file.size / 1024).toFixed(1)}KB) to AI service...`);
+        const startTime = Date.now();
 
         // Send to Gemini
-        const result = await model.generateContent([
+        const result = await generateContentWithResilience(model, [
             {
                 inlineData: {
                     mimeType: mimeType,
@@ -134,15 +144,12 @@ export async function extractMinData(
 
         const response = await result.response;
         const text = response.text();
+        const durationMs = Date.now() - startTime;
 
-        console.log("📥 MIN AI Response received (length: " + text.length + " chars)");
+        console.log(`📥 MIN AI Response received in ${durationMs}ms (length: ${text.length} chars)`);
 
         // Clean the response
-        let cleanedText = text.trim();
-        if (cleanedText.startsWith("```json")) cleanedText = cleanedText.slice(7);
-        if (cleanedText.startsWith("```")) cleanedText = cleanedText.slice(3);
-        if (cleanedText.endsWith("```")) cleanedText = cleanedText.slice(0, -3);
-        cleanedText = cleanedText.trim();
+        const cleanedText = cleanAIJsonResponse(text);
 
         // Parse JSON
         let parsedData;
@@ -150,6 +157,13 @@ export async function extractMinData(
             parsedData = JSON.parse(cleanedText);
         } catch {
             console.error("❌ Failed to parse MIN response:", text);
+
+            void logAIUsage({
+                purpose: "min", projectId: undefined,
+                fileType: mimeType, fileSizeBytes: file.size,
+                durationMs, success: false, errorMessage: "Failed to parse JSON response"
+            });
+
             return {
                 success: false,
                 error: "Failed to parse AI response. Please enter data manually.",
@@ -161,6 +175,13 @@ export async function extractMinData(
 
         if (!validationResult.success) {
             console.error("⚠️ MIN Zod validation failed:", validationResult.error);
+
+            void logAIUsage({
+                purpose: "min", projectId: undefined,
+                fileType: mimeType, fileSizeBytes: file.size,
+                durationMs, success: false, errorMessage: "Zod Schema Validation Failed"
+            });
+
             // Try to return partial data anyway (best effort)
             return {
                 success: false,
@@ -169,20 +190,29 @@ export async function extractMinData(
         }
 
         console.log(`✅ MIN data extracted: ${validationResult.data.min_number || 'Unknown'} with ${validationResult.data.line_items?.length || 0} items`);
+
+        // --- CACHE SET & AUDIT LOG ---
+        void setCachedResult(contentHash, "min", validationResult.data, file.size);
+        void logAIUsage({
+            purpose: "min", projectId: undefined,
+            fileType: mimeType, fileSizeBytes: file.size,
+            durationMs, success: true, cached: false
+        });
+
         return { success: true, data: validationResult.data };
 
     } catch (error: unknown) {
         console.error("❌ MIN extraction error:", error);
 
-        const err = error as { status?: number; message?: string };
-
-        if (err.status === 404) return { success: false, error: "AI Model not found (404). Please contact support." };
-        if (err.status === 429) return { success: false, error: "AI rate limit exceeded. Please wait a minute and try again." };
-        if (err.status === 403) return { success: false, error: "API access forbidden. Check API key permissions." };
+        void logAIUsage({
+            purpose: "min", projectId: undefined,
+            fileType: "unknown", fileSizeBytes: 0,
+            durationMs: 0, success: false, errorMessage: (error as Error).message
+        });
 
         return {
             success: false,
-            error: "AI extraction failed: " + (err.message || "Unknown error. Please enter data manually."),
+            error: createAIError(error),
         };
     }
 }

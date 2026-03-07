@@ -1,6 +1,8 @@
 "use server";
 
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { getGeminiModel, cleanAIJsonResponse, createAIError, generateContentWithResilience } from "@/lib/ai/gemini-client";
+import { computeContentHash, getCachedResult, setCachedResult } from "@/lib/ai/ai-cache";
+import { logAIUsage } from "@/lib/ai/ai-audit";
 import {
     ContractExtractionSchema,
     type ExtractionResponse,
@@ -97,19 +99,35 @@ export async function extractContractData(
         const arrayBuffer = await file.arrayBuffer();
         const base64Data = Buffer.from(arrayBuffer).toString("base64");
 
-        // Initialize Gemini AI inside function (ensures env vars are loaded at runtime)
-        const genAI = new GoogleGenerativeAI(apiKey);
+        const model = getGeminiModel("contract", { responseMimeType: "application/json" });
 
-        // --- MODEL: Using gemini-2.5-flash (has available quota) ---
-        const model = genAI.getGenerativeModel({
-            model: "gemini-2.5-flash",
-            generationConfig: { responseMimeType: "application/json" }
-        });
+        // --- CACHE CHECK ---
+        const contentHash = computeContentHash(base64Data, EXTRACTION_PROMPT, model.model);
+        const cachedData = await getCachedResult(contentHash);
 
-        console.log(`📤 Sending PDF (${file.size} bytes) to Gemini 2.5 Flash...`);
+        if (cachedData) {
+            // Validate cached data just in case schema changed
+            const validationResult = ContractExtractionSchema.safeParse(cachedData);
+            if (validationResult.success) {
+                // Async audit log for cache hit
+                void logAIUsage({
+                    purpose: "contract",
+                    projectId: undefined,
+                    fileType: file.type || "application/pdf",
+                    fileSizeBytes: file.size,
+                    durationMs: 0,
+                    success: true,
+                    cached: true
+                });
+                return { success: true, data: validationResult.data };
+            }
+        }
 
-        // Send to Gemini with the PDF
-        const result = await model.generateContent([
+        console.log(`📤 Sending PDF (${file.size} bytes) to AI service...`);
+        const startTime = Date.now();
+
+        // Send to AI service with the PDF
+        const result = await generateContentWithResilience(model, [
             {
                 inlineData: {
                     mimeType: "application/pdf",
@@ -121,21 +139,12 @@ export async function extractContractData(
 
         const response = await result.response;
         const text = response.text();
+        const durationMs = Date.now() - startTime;
 
-        console.log("📥 AI Response received (length: " + text.length + " chars)");
+        console.log(`📥 AI Response received in ${durationMs}ms (length: ${text.length} chars)`);
 
-        // Clean the response (remove markdown code blocks if present)
-        let cleanedText = text.trim();
-        if (cleanedText.startsWith("```json")) {
-            cleanedText = cleanedText.slice(7);
-        }
-        if (cleanedText.startsWith("```")) {
-            cleanedText = cleanedText.slice(3);
-        }
-        if (cleanedText.endsWith("```")) {
-            cleanedText = cleanedText.slice(0, -3);
-        }
-        cleanedText = cleanedText.trim();
+        // Clean the response
+        const cleanedText = cleanAIJsonResponse(text);
 
         // Parse JSON
         let parsedData;
@@ -143,6 +152,13 @@ export async function extractContractData(
             parsedData = JSON.parse(cleanedText);
         } catch {
             console.error("❌ Failed to parse Gemini response:", text);
+
+            void logAIUsage({
+                purpose: "contract", projectId: undefined,
+                fileType: file.type || "application/pdf", fileSizeBytes: file.size,
+                durationMs, success: false, errorMessage: "Failed to parse JSON response"
+            });
+
             return {
                 success: false,
                 error: "Failed to parse AI response. Please enter data manually.",
@@ -154,6 +170,13 @@ export async function extractContractData(
 
         if (!validationResult.success) {
             console.error("⚠️ Zod validation failed:", validationResult.error);
+
+            void logAIUsage({
+                purpose: "contract", projectId: undefined,
+                fileType: file.type || "application/pdf", fileSizeBytes: file.size,
+                durationMs, success: false, errorMessage: "Zod Schema Validation Failed"
+            });
+
             return {
                 success: false,
                 error: "Data validation failed. Please enter data manually.",
@@ -161,27 +184,29 @@ export async function extractContractData(
         }
 
         console.log("✅ Contract data extracted successfully!");
+
+        // --- CACHE SET & AUDIT LOG ---
+        void setCachedResult(contentHash, "contract", validationResult.data, file.size);
+        void logAIUsage({
+            purpose: "contract", projectId: undefined,
+            fileType: file.type || "application/pdf", fileSizeBytes: file.size,
+            durationMs, success: true, cached: false
+        });
+
         return { success: true, data: validationResult.data };
 
     } catch (error: unknown) {
         console.error("❌ Contract extraction error:", error);
 
-        // Handle specific API errors with user-friendly messages
-        const err = error as { status?: number; message?: string };
-
-        if (err.status === 404) {
-            return { success: false, error: "AI Model not found (404). Please contact support." };
-        }
-        if (err.status === 429) {
-            return { success: false, error: "AI rate limit exceeded (429). Please wait a minute and try again." };
-        }
-        if (err.status === 403) {
-            return { success: false, error: "API access forbidden (403). Check API key permissions." };
-        }
+        void logAIUsage({
+            purpose: "contract", projectId: undefined,
+            fileType: "application/pdf", fileSizeBytes: 0,
+            durationMs: 0, success: false, errorMessage: (error as Error).message
+        });
 
         return {
             success: false,
-            error: "AI extraction failed: " + (err.message || "Unknown error. Please enter data manually."),
+            error: createAIError(error),
         };
     }
 }

@@ -18,6 +18,8 @@ export interface PageSlot {
     rowCount: number
     confidence: number
     error: string | null
+    progressMessage?: string
+    progressPercent?: number
 }
 
 const CONFIDENCE_THRESHOLD = 0.80
@@ -75,7 +77,9 @@ export function BOQPageManager({ onComplete }: BOQPageManagerProps) {
             extractedRows: [],
             rowCount: 0,
             confidence: 0,
-            error: null
+            error: null,
+            progressMessage: '',
+            progressPercent: 0
         }))
         setPages(slots)
         setIsSetup(true)
@@ -91,7 +95,7 @@ export function BOQPageManager({ onComplete }: BOQPageManagerProps) {
         const url = URL.createObjectURL(file)
         setPages(prev => prev.map((slot, i) =>
             i === pageIndex
-                ? { ...slot, file, previewUrl: url, status: 'ready', error: null, extractedRows: [], rowCount: 0, confidence: 0 }
+                ? { ...slot, file, previewUrl: url, status: 'ready', error: null, extractedRows: [], rowCount: 0, confidence: 0, progressMessage: '', progressPercent: 0 }
                 : slot
         ))
     }
@@ -152,6 +156,20 @@ export function BOQPageManager({ onComplete }: BOQPageManagerProps) {
                 i === index ? { ...s, status: 'processing', error: null } : s
             ))
 
+            // Setup SSE for progress tracking BEFORE triggering the POST
+            // In a real system, we'd pass an extractionJobId.
+            const sse = new EventSource('/api/ai-extract/progress?jobId=' + Date.now())
+            sse.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data)
+                    setPages(prev => prev.map((s, i) =>
+                        i === index ? { ...s, progressMessage: data.message, progressPercent: data.progressPercent } : s
+                    ))
+                } catch (e) {
+                    // ignore malformed SSE
+                }
+            }
+
             try {
                 // Prepare FormData instead of dealing with base64 client-side
                 const formData = new FormData()
@@ -182,19 +200,24 @@ export function BOQPageManager({ onComplete }: BOQPageManagerProps) {
                             status: 'done',
                             extractedRows: rows,
                             rowCount: rows.length,
-                            confidence: avgConfidence
+                            confidence: avgConfidence,
+                            progressMessage: 'Completed',
+                            progressPercent: 100
                         } : s
                     ))
                     setExtractedCount(prev => prev + 1)
                 } else {
                     setPages(prev => prev.map((s, i) =>
-                        i === index ? { ...s, status: 'error', error: result.error || 'Unknown error from pipeline' } : s
+                        i === index ? { ...s, status: 'error', error: result.error || 'Unknown error from pipeline', progressMessage: 'Failed' } : s
                     ))
                 }
             } catch (err: any) {
                 setPages(prev => prev.map((s, i) =>
-                    i === index ? { ...s, status: 'error', error: err.message } : s
+                    i === index ? { ...s, status: 'error', error: err.message, progressMessage: 'Failed' } : s
                 ))
+            } finally {
+                // Always close the SSE connection
+                sse.close()
             }
 
             // 4-second delay ONLY if processing multiple (free-tier safety)
@@ -492,9 +515,12 @@ export function BOQPageManager({ onComplete }: BOQPageManagerProps) {
                                     <span className="text-xs font-medium bg-slate-100 text-slate-600 px-2 py-1 rounded">Ready to extract</span>
                                 )}
                                 {slot.status === 'processing' && (
-                                    <span className="text-xs font-medium bg-indigo-100 text-indigo-700 px-2 py-1 rounded flex items-center gap-1">
-                                        <Loader2 className="w-3 h-3 animate-spin" /> Extracting
-                                    </span>
+                                    <div className="flex bg-indigo-100 text-indigo-700 px-2 py-1 rounded items-center gap-1.5 min-w-0 max-w-[150px]">
+                                        <Loader2 className="w-3 h-3 animate-spin shrink-0" />
+                                        <div className="flex flex-col min-w-0">
+                                            <span className="text-[10px] font-bold leading-none truncate">{slot.progressPercent}%</span>
+                                        </div>
+                                    </div>
                                 )}
                                 {slot.status === 'error' && (
                                     <span className="text-xs font-medium bg-red-100 text-red-700 px-2 py-1 rounded">Failed</span>
@@ -531,6 +557,18 @@ export function BOQPageManager({ onComplete }: BOQPageManagerProps) {
                                                         <RefreshCw className="w-4 h-4" />
                                                     </button>
                                                 )}
+                                            </div>
+                                        )}
+
+                                        {/* Processing overlay text label */}
+                                        {slot.status === 'processing' && (
+                                            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-indigo-900/90 to-transparent p-3 pt-8 pb-4 z-10">
+                                                <p className="text-white text-[11px] font-medium truncate drop-shadow-md text-center">
+                                                    {slot.progressMessage || "Extracting data..."}
+                                                </p>
+                                                <div className="w-full bg-indigo-950/50 h-1.5 rounded-full mt-2 overflow-hidden border border-indigo-500/30">
+                                                    <div className="bg-indigo-400 h-full rounded-full transition-all duration-300" style={{ width: `${slot.progressPercent || 0}%` }} />
+                                                </div>
                                             </div>
                                         )}
                                     </>

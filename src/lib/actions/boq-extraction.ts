@@ -1,7 +1,10 @@
 "use server"
 
-import { GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
+import { SchemaType } from "@google/generative-ai";
 import { BOQExtractionResponseSchema, BOQExtractionResponse } from "@/lib/schemas/boq-extraction";
+import { getGeminiModel, generateContentWithResilience } from "@/lib/ai/gemini-client";
+import { computeContentHash, getCachedResult, setCachedResult } from "@/lib/ai/ai-cache";
+import { logAIUsage } from "@/lib/ai/ai-audit";
 
 export type ExtractionResult = {
     success: boolean;
@@ -18,43 +21,29 @@ export async function extractBOQPageAction(
     mimeType: string
 ): Promise<ExtractionResult> {
     try {
-        const apiKey = process.env.GEMINI_API_KEY;
-        if (!apiKey) {
-            throw new Error("GEMINI_API_KEY is not configured.");
-        }
-
-        const genAI = new GoogleGenerativeAI(apiKey);
-
-        // Default to gemini-2.5-flash-lite for cost-efficiency, fallback to flash if not set
-        const modelName = process.env.GEMINI_MODEL_BOQ || "gemini-3.1-flash-lite";
-
-        const model = genAI.getGenerativeModel({
-            model: modelName,
-            generationConfig: {
-                maxOutputTokens: 8192,
-                responseMimeType: "application/json",
-                responseSchema: {
-                    type: SchemaType.OBJECT,
-                    properties: {
-                        rows: {
-                            type: SchemaType.ARRAY,
-                            description: "Array of extracted BOQ rows from top to bottom",
-                            items: {
-                                type: SchemaType.OBJECT,
-                                properties: {
-                                    cesmm3_code: { type: SchemaType.STRING, description: "The item code (e.g., E324)" },
-                                    description: { type: SchemaType.STRING, description: "The full description of the work item or heading text" },
-                                    uom: { type: SchemaType.STRING, description: "Unit of measure (e.g., m, nr, sum, t)" },
-                                    qty: { type: SchemaType.NUMBER, description: "The billed quantity" },
-                                    rate: { type: SchemaType.NUMBER, description: "The unit rate" },
-                                    is_header: { type: SchemaType.BOOLEAN, description: "True if this row is a section heading or class title" },
-                                    confidence_score: { type: SchemaType.NUMBER, description: "Confidence in extraction accuracy (0.0 to 1.0)" }
-                                },
-                                required: ["description", "is_header", "confidence_score"]
-                            }
+        const model = getGeminiModel("boq", {
+            maxOutputTokens: 8192,
+            responseMimeType: "application/json",
+            responseSchema: {
+                type: SchemaType.OBJECT,
+                properties: {
+                    rows: {
+                        type: SchemaType.ARRAY,
+                        description: "Array of extracted BOQ rows from top to bottom",
+                        items: {
+                            type: SchemaType.OBJECT,
+                            properties: {
+                                cesmm3_code: { type: SchemaType.STRING, description: "The item code (e.g., E324)" },
+                                description: { type: SchemaType.STRING, description: "The full description of the work item or heading text" },
+                                uom: { type: SchemaType.STRING, description: "Unit of measure (e.g., m, nr, sum, t)" },
+                                qty: { type: SchemaType.NUMBER, description: "The billed quantity" },
+                                rate: { type: SchemaType.NUMBER, description: "The unit rate" },
+                                is_header: { type: SchemaType.BOOLEAN, description: "True if this row is a section heading or class title" },
+                                confidence_score: { type: SchemaType.NUMBER, description: "Confidence in extraction accuracy (0.0 to 1.0)" }
+                            },
+                            required: ["description", "is_header", "confidence_score"]
                         }
-                    },
-                    required: ["rows"]
+                    }
                 }
             }
         });
@@ -73,7 +62,25 @@ export async function extractBOQPageAction(
       6. Provide a confidence_score between 0.0 and 1.0 for each row depending on how legible it is. Give lower scores (< 0.8) for rows with handwriting, faded text, or merged/complex cells.
     `;
 
-        const result = await model.generateContent([
+        // --- CACHE CHECK ---
+        const contentHash = computeContentHash(base64Image, prompt, model.model);
+        const cachedData = await getCachedResult(contentHash);
+
+        if (cachedData) {
+            const validationResult = BOQExtractionResponseSchema.safeParse(cachedData);
+            if (validationResult.success) {
+                void logAIUsage({
+                    purpose: "boq", projectId: undefined,
+                    fileType: mimeType, fileSizeBytes: Math.round((base64Image.length * 3) / 4),
+                    durationMs: 0, success: true, cached: true
+                });
+                return { success: true, data: validationResult.data };
+            }
+        }
+
+        const startTime = Date.now();
+
+        const result = await generateContentWithResilience(model, [
             prompt,
             {
                 inlineData: {
@@ -84,6 +91,7 @@ export async function extractBOQPageAction(
         ]);
 
         const responseText = result.response.text();
+        const durationMs = Date.now() - startTime;
 
         if (!responseText) {
             throw new Error("Empty response received from Gemini.");
@@ -94,6 +102,15 @@ export async function extractBOQPageAction(
         // Validate the response against our Zod schema
         const validatedData = BOQExtractionResponseSchema.parse(parsedData);
 
+        // --- CACHE SET & AUDIT LOG ---
+        const estimatedSizeBytes = Math.round((base64Image.length * 3) / 4);
+        void setCachedResult(contentHash, "boq", validatedData, estimatedSizeBytes);
+        void logAIUsage({
+            purpose: "boq", projectId: undefined,
+            fileType: mimeType, fileSizeBytes: estimatedSizeBytes,
+            durationMs, success: true, cached: false
+        });
+
         return {
             success: true,
             data: validatedData
@@ -101,6 +118,12 @@ export async function extractBOQPageAction(
 
     } catch (error: any) {
         console.error("BOQ Extraction Error:", error);
+
+        void logAIUsage({
+            purpose: "boq", projectId: undefined,
+            fileType: mimeType, fileSizeBytes: 0,
+            durationMs: 0, success: false, errorMessage: error.message
+        });
 
         // Handle specific Gemini API errors
         if (error.status === 403) {
@@ -112,7 +135,7 @@ export async function extractBOQPageAction(
 
         return {
             success: false,
-            error: error.message || "Failed to extract BOQ data from image."
+            error: error.message || "Failed to process the BOQ image"
         };
     }
 }

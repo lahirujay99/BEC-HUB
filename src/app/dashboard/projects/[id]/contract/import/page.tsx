@@ -106,7 +106,7 @@ export default function BOQImportPage() {
             </div>
             <h3 className="text-xl font-bold text-slate-800 mb-2 z-10">Scan printed BOQ</h3>
             <p className="text-slate-500 text-sm leading-relaxed z-10">
-              Upload photos or scanned images. Our AI (Gemini 2.5) will automatically read the table structure and extract the quantities and rates.
+              Upload photos or scanned images. Our AI will automatically read the table structure and extract the quantities and rates.
             </p>
           </button>
 
