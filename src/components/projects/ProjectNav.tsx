@@ -64,7 +64,7 @@ export function ProjectNav({ projectId, isAuditor = false }: { projectId: string
 
       <div
         ref={scrollRef}
-        className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide py-1"
+        className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide py-2 px-4 md:px-6"
       >
         {visibleTabs.map((tab) => {
           const isActive = tab.href === baseUrl
@@ -78,14 +78,14 @@ export function ProjectNav({ projectId, isAuditor = false }: { projectId: string
               key={tab.name}
               href={tab.href}
               className={cn(
-                "flex items-center gap-2 px-4 py-2.5 md:py-2 text-sm font-medium transition-all duration-200 rounded-full whitespace-nowrap",
+                "flex items-center gap-2 px-4 py-2 text-sm font-medium transition-all duration-200 rounded-md whitespace-nowrap",
                 isActive
-                  ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/25"
-                  : "text-slate-500 hover:text-slate-800 hover:bg-slate-100"
+                  ? "bg-indigo-600 text-white shadow-sm hover:bg-indigo-700"
+                  : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
               )}
             >
               <Icon className={cn(
-                "h-4 w-4 transition-colors",
+                "h-4 w-4 shrink-0 transition-colors",
                 isActive ? "text-white" : "text-slate-400"
               )} />
               {tab.name}
