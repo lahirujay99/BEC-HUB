@@ -1,6 +1,9 @@
 import { createAdminClient } from "@/utils/supabase/admin";
 import crypto from "crypto";
 import { AIModelPurpose, getGeminiModel } from "./gemini-client";
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger('ai-cache');
 
 /**
  * Computes a deterministic SHA-256 hash for exact-match caching.
@@ -32,16 +35,16 @@ export async function getCachedResult(hash: string): Promise<any | null> {
         .maybeSingle();
 
     if (error) {
-        console.error("Cache Read Error:", error);
+        logger.error({ err: error, hash }, "Cache Read Error");
         return null;
     }
 
     if (data) {
-        console.log(`🟢 Cache HIT for hash: ${hash.substring(0, 8)}...`);
+        logger.debug({ hash }, "🟢 Cache HIT");
         return data.result;
     }
 
-    console.log(`🟡 Cache MISS for hash: ${hash.substring(0, 8)}...`);
+    logger.debug({ hash }, "🟡 Cache MISS");
     return null;
 }
 
@@ -77,8 +80,8 @@ export async function setCachedResult(
         }, { onConflict: 'content_hash' });
 
     if (error) {
-        console.error("Cache Write Error:", error);
+        logger.error({ err: error, hash }, "Cache Write Error");
     } else {
-        console.log(`💾 Cache SAVED for hash: ${hash.substring(0, 8)}...`);
+        logger.debug({ hash }, "💾 Cache SAVED");
     }
 }

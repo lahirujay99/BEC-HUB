@@ -1,5 +1,6 @@
 'use client' // Error components must be Client Components
 
+import * as Sentry from '@sentry/nextjs'
 import { useEffect } from 'react'
 import { AlertCircle, RefreshCw, Layers } from 'lucide-react'
 import Link from 'next/link'
@@ -13,6 +14,7 @@ export default function ProjectError({
 }) {
     useEffect(() => {
         console.error('Project Level Error:', error)
+        Sentry.captureException(error)
     }, [error])
 
     return (

@@ -33,6 +33,8 @@ export async function logAIUsage(input: AIUsageLogInput) {
         });
     } catch (error) {
         // We log locally but don't fail the parent request if auditing fails
-        console.error("Failed to write AI usage audit log:", error);
+        const { createLogger } = await import("@/lib/logger");
+        const logger = createLogger('ai-audit');
+        logger.error({ err: error }, "Failed to write AI usage audit log");
     }
 }

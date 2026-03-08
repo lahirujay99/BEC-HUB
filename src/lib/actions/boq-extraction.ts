@@ -5,6 +5,9 @@ import { BOQExtractionResponseSchema, BOQExtractionResponse } from "@/lib/schema
 import { getGeminiModel, generateContentWithResilience } from "@/lib/ai/gemini-client";
 import { computeContentHash, getCachedResult, setCachedResult } from "@/lib/ai/ai-cache";
 import { logAIUsage } from "@/lib/ai/ai-audit";
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger('boq-extraction');
 
 export type ExtractionResult = {
     success: boolean;
@@ -117,7 +120,7 @@ export async function extractBOQPageAction(
         };
 
     } catch (error: any) {
-        console.error("BOQ Extraction Error:", error);
+        logger.error({ err: error, mimeType }, "BOQ Extraction Error");
 
         void logAIUsage({
             purpose: "boq", projectId: undefined,

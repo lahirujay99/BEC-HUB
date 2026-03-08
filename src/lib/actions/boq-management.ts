@@ -2,6 +2,9 @@
 
 import { createClient } from "@/utils/supabase/server"
 import { revalidatePath } from "next/cache"
+import { createLogger } from "@/lib/logger"
+
+const logger = createLogger('boq-management')
 
 /**
  * Commits the validated BOQ hierarchy into the immutable `contract_boq_nodes` table.
@@ -42,7 +45,7 @@ export async function commitBOQAction(projectId: string, rows: any[]) {
         .insert(formattedNodes)
 
     if (insertError) {
-        console.error("BOQ Commit Error:", insertError)
+        logger.error({ err: insertError, projectId, rowsCount: rows.length }, "BOQ Commit Error");
 
         // Handle uniqueness error (e.g., trying to insert when there's already a BOQ)
         if (insertError.code === '23505') {
@@ -80,7 +83,7 @@ export async function lockBOQBaselineAction(projectId: string) {
         .eq('is_locked', false) // Only lock unlocked ones
 
     if (error) {
-        console.error("Lock Baseline Error:", error)
+        logger.error({ err: error, projectId }, "Lock Baseline Error");
         return { success: false, error: "Failed to lock baseline" }
     }
 

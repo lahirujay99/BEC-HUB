@@ -2,6 +2,7 @@ import { createClient } from "@/utils/supabase/server"
 import { notFound } from "next/navigation"
 import { ProjectNav } from "@/components/projects/ProjectNav"
 import { requireProjectAccess } from "@/lib/auth-check"
+import { addSentryTag } from "@/lib/sentry-utils"
 
 import Link from "next/link"
 import {
@@ -74,6 +75,9 @@ export default async function ProjectLayout({
 
   // Enforce Auditor Silo Security Check
   await requireProjectAccess(id)
+
+  // Attach Project Context to Sentry Errors
+  addSentryTag('project_id', id)
 
   const { data: project } = await supabase
     .from('projects')

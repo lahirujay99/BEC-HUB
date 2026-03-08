@@ -3,6 +3,7 @@ import { Header } from "@/components/layout/Header"
 import { redirect } from "next/navigation"
 import { createClient } from "@/utils/supabase/server"
 import { BottomNav } from "@/components/layout/BottomNav"
+import { setSentryUser, clearSentryUser } from "@/lib/sentry-utils"
 
 export default async function DashboardLayout({
   children,
@@ -23,11 +24,19 @@ export default async function DashboardLayout({
     .eq('id', user.id)
     .single()
 
+  // 2. Attach User Context to Sentry
+  setSentryUser({
+    id: user.id,
+    email: user.email,
+    role: profile?.role
+  });
+
   // Helper for Logout (server action)
   async function signOut() {
     'use server'
     const supabase = await createClient()
     await supabase.auth.signOut()
+    clearSentryUser()
     redirect('/login')
   }
 

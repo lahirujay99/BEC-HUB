@@ -1,3 +1,5 @@
+'use client'
+
 import { useState } from 'react'
 import { DocLibraryDocument, DocLibraryCategory } from "@/types/doc-library"
 import { incrementDownloadCount, deleteTemplate, updateTemplate } from "@/app/dashboard/documents/actions"

@@ -1,5 +1,8 @@
 import { GoogleGenerativeAI, GenerationConfig, GenerativeModel, GenerateContentRequest } from "@google/generative-ai";
 import { withRetry } from "@/lib/ai/retry";
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger('gemini-client');
 
 export type AIModelPurpose = "boq" | "contract" | "min";
 
@@ -27,7 +30,7 @@ function getModelNameForPurpose(purpose: AIModelPurpose): string {
 export function getGeminiModel(purpose: AIModelPurpose, generationConfig?: GenerationConfig) {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
-        console.error("❌ Config Error: GEMINI_API_KEY is missing in environment variables.");
+        logger.error({ error: 'Config Error' }, "❌ Config Error: GEMINI_API_KEY is missing in environment variables.");
         throw new Error("Server Configuration Error: AI service is currently unavailable.");
     }
 
@@ -101,9 +104,9 @@ export async function generateContentWithResilience(
         if (timeSinceFailure > CB_RESET_TIMEOUT_MS) {
             // Transition to HALF-OPEN to test the waters
             circuitState = "HALF-OPEN";
-            console.log("🔄 AI Circuit Breaker is HALF-OPEN. Testing next request...");
+            logger.info({ circuitState }, "🔄 AI Circuit Breaker is HALF-OPEN. Testing next request...");
         } else {
-            console.warn("🚫 AI Circuit Breaker is OPEN. Request rejected instantly.");
+            logger.warn({ circuitState }, "🚫 AI Circuit Breaker is OPEN. Request rejected instantly.");
             throw { status: 503, message: "AI service temporarily unavailable (Circuit Breaker OPEN)" };
         }
     }
@@ -117,7 +120,7 @@ export async function generateContentWithResilience(
 
         // 3. On success, reset Circuit Breaker
         if (circuitState === "HALF-OPEN" || consecutiveFailures > 0) {
-            console.log("✅ AI service recovered. Circuit Breaker CLOSED.");
+            logger.info({ previousState: circuitState }, "✅ AI service recovered. Circuit Breaker CLOSED.");
             consecutiveFailures = 0;
             circuitState = "CLOSED";
         }
@@ -129,11 +132,11 @@ export async function generateContentWithResilience(
         consecutiveFailures++;
         lastFailureTime = Date.now();
 
-        console.error(`❌ AI request failed (Failure ${consecutiveFailures}/${CB_THRESHOLD})`);
+        console.error(`❌ AI request failed (Failure ${consecutiveFailures}/${CB_THRESHOLD}):`, error);
 
         if (consecutiveFailures >= CB_THRESHOLD && circuitState === "CLOSED") {
             circuitState = "OPEN";
-            console.error("🔥 AI Circuit Breaker Tripped! Changing state to OPEN.");
+            logger.error({ err: error, circuitState }, "🔥 AI Circuit Breaker Tripped! Changing state to OPEN.");
         }
 
         throw error; // Re-throw for downstream handling

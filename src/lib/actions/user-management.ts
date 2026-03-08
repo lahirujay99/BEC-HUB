@@ -5,6 +5,9 @@ import { createClient } from "@supabase/supabase-js"
 import { requireEditor } from "@/lib/auth-check"
 import { logAuditAction } from "@/lib/audit"
 import { UserSchema } from "@/lib/validations/user"
+import { createLogger } from "@/lib/logger"
+
+const logger = createLogger('user-management')
 
 // Initialize Supabase Admin Client using the Service Role Key
 // This bypasses RLS, so it MUST ONLY be used in secure server actions
@@ -58,7 +61,7 @@ export async function createSystemUser(data: SystemUserData) {
             )
 
             if (authError || !authData.user) {
-                console.error("Auth Invite Error:", authError)
+                logger.error({ err: authError, email: data.email, role: data.role }, "Auth Invite Error");
                 if (authError?.message?.includes('already been registered')) {
                     throw new Error("A user with this email already exists. Please use a different email or delete the existing account first.")
                 }
@@ -78,7 +81,7 @@ export async function createSystemUser(data: SystemUserData) {
             })
 
             if (authError || !authData.user) {
-                console.error("Auth Create Error:", authError)
+                logger.error({ err: authError, email: data.email, role: data.role }, "Auth Create Error");
                 if (authError?.message?.includes('already been registered')) {
                     throw new Error("A user with this email already exists. Please use a different email or delete the existing account first.")
                 }
@@ -111,7 +114,7 @@ export async function createSystemUser(data: SystemUserData) {
                 ...profileData
             })
             if (insertError) {
-                console.error("Profile insert error", insertError)
+                logger.error({ err: insertError, profileData }, "Profile insert error");
                 throw new Error("User auth created, but profile update failed.")
             }
         }
@@ -128,7 +131,7 @@ export async function createSystemUser(data: SystemUserData) {
 
             const { error: permError } = await supabaseAdmin.from('employee_project_assignments').insert(permissions)
             if (permError) {
-                console.error("Perm error", permError)
+                logger.error({ err: permError, permissions }, "Perm error");
                 throw new Error("User created, but project permissions failed.")
             }
         }
@@ -143,7 +146,7 @@ export async function createSystemUser(data: SystemUserData) {
         return { success: true }
     } catch (error: unknown) {
         const err = error as Error
-        console.error("Failed to create user:", err)
+        logger.error({ err, data }, "Failed to create user");
         return { success: false, error: err.message }
     }
 }

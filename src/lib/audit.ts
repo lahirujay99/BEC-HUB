@@ -1,5 +1,8 @@
 import { createClient as createServerClient } from "@/utils/supabase/server"
 import { createAdminClient } from "@/utils/supabase/admin"
+import { createLogger } from "@/lib/logger"
+
+const logger = createLogger('audit')
 
 type AuditLogInput = {
     action: 'CREATE' | 'UPDATE' | 'DELETE' | 'LOGIN' | 'LOGIN_SUCCESS' | 'LOGIN_FAILURE' | 'PASSWORD_RESET_REQUEST' | 'PASSWORD_CHANGED' | 'INVITED_AUDITOR' | string
@@ -18,7 +21,7 @@ export async function logAuditAction(input: AuditLogInput) {
         const performedById = user?.id || (input.changes?.user_id as string | undefined);
 
         if (!performedById) {
-            console.warn("Audit Log: No associated user context found. Skipping log.")
+            logger.warn({ input }, "Audit Log: No associated user context found. Skipping log.")
             return
         }
 
@@ -45,9 +48,9 @@ export async function logAuditAction(input: AuditLogInput) {
             })
 
         if (error) {
-            console.error("Failed to insert audit log:", error)
+            logger.error({ err: error, input }, "Failed to insert audit log")
         }
     } catch (error) {
-        console.error("Audit log exception:", error)
+        logger.error({ err: error, input }, "Audit log exception")
     }
 }

@@ -1,5 +1,6 @@
 'use client' // Error components must be Client Components
 
+import * as Sentry from '@sentry/nextjs'
 import { useEffect } from 'react'
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react'
 import Link from 'next/link'
@@ -13,6 +14,7 @@ export default function DashboardError({
 }) {
     useEffect(() => {
         console.error('Dashboard Error:', error)
+        Sentry.captureException(error)
     }, [error])
 
     return (

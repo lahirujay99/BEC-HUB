@@ -1,5 +1,6 @@
 'use client' // Error components must be Client Components
 
+import * as Sentry from '@sentry/nextjs'
 import { useEffect } from 'react'
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react'
 import Link from 'next/link'
@@ -14,6 +15,7 @@ export default function GlobalError({
     useEffect(() => {
         // Log the error to an error reporting service
         console.error('Global Application Error:', error)
+        Sentry.captureException(error)
     }, [error])
 
     return (

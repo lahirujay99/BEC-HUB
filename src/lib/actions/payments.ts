@@ -5,6 +5,9 @@ import { revalidatePath } from "next/cache"
 import { logAuditAction } from "@/lib/audit"
 import { PaymentSchema } from "@/lib/validations/user"
 import { createNotification } from "@/lib/actions/notifications"
+import { createLogger } from "@/lib/logger"
+
+const logger = createLogger('payments')
 
 export async function recordPayment(formData: FormData) {
     const supabase = await createServerClient()
@@ -75,7 +78,7 @@ export async function recordPayment(formData: FormData) {
         revalidatePath('/dashboard/hr')
         return { success: true }
     } catch (error: any) {
-        console.error("Record payment error:", error)
+        logger.error({ err: error, formData: Object.fromEntries(formData.entries()) }, "Record payment error");
         return { success: false, error: error.message || "Failed to record payment" }
     }
 }

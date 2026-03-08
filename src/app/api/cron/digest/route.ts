@@ -1,5 +1,8 @@
 import { generateWeeklyDigest } from '@/lib/actions/digest'
 import { NextResponse } from 'next/server'
+import { createLogger } from '@/lib/logger'
+
+const logger = createLogger('cron-digest')
 
 export const runtime = 'nodejs'
 
@@ -14,7 +17,7 @@ export async function GET(request: Request) {
         const result = await generateWeeklyDigest()
         return NextResponse.json(result)
     } catch (error: any) {
-        console.error('Digest Cron Error:', error)
+        logger.error({ err: error }, 'Digest Cron Error')
         return NextResponse.json({ error: error.message }, { status: 500 })
     }
 }

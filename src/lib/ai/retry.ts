@@ -1,3 +1,7 @@
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger('retry');
+
 export interface RetryOptions {
     maxAttempts?: number;
     baseDelayMs?: number;
@@ -47,7 +51,7 @@ export async function withRetry<T>(
                 delay = delay + (Math.random() * (jitterMs * 2) - jitterMs);
             }
 
-            console.warn(`[Retry] Attempt ${attempt}/${config.maxAttempts} failed. Retrying in ${Math.round(delay)}ms...`);
+            logger.warn({ attempt, maxAttempts: config.maxAttempts, delay }, `[Retry] Attempt ${attempt}/${config.maxAttempts} failed. Retrying in ${Math.round(delay)}ms...`);
             await wait(delay);
             attempt++;
         }

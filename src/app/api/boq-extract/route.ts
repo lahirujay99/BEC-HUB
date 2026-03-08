@@ -4,6 +4,9 @@ import { BOQExtractionResponseSchema } from "@/lib/schemas/boq-extraction";
 import { getGeminiModel, generateContentWithResilience } from "@/lib/ai/gemini-client";
 import { computeContentHash, getCachedResult, setCachedResult } from "@/lib/ai/ai-cache";
 import { logAIUsage } from "@/lib/ai/ai-audit";
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger('boq-extract-api');
 
 // Ensure this route can process large requests
 export const maxDuration = 60; // Allow up to 60 seconds for AI processing
@@ -123,7 +126,7 @@ export async function POST(req: NextRequest) {
         });
 
     } catch (error: any) {
-        console.error("BOQ Extraction API Error:", error);
+        logger.error({ err: error }, "BOQ Extraction API Error");
 
         void logAIUsage({
             purpose: "boq", projectId: undefined,
