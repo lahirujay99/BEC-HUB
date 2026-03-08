@@ -76,7 +76,7 @@ export function RecordPaymentDialog({ employees, projects }: RecordPaymentDialog
                     Record Payment
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px]">
+            <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>Record a Payment</DialogTitle>
                     <DialogDescription>
@@ -95,13 +95,15 @@ export function RecordPaymentDialog({ employees, projects }: RecordPaymentDialog
                         <div className="space-y-2 col-span-2">
                             <Label htmlFor="employee">Employee <span className="text-rose-500">*</span></Label>
                             <Select name="employee_id" required>
-                                <SelectTrigger id="employee">
+                                <SelectTrigger id="employee" className="w-full">
                                     <SelectValue placeholder="Select an employee" />
                                 </SelectTrigger>
-                                <SelectContent className="max-h-[200px]">
+                                <SelectContent className="max-h-[200px] w-[--radix-select-trigger-width]">
                                     {activeEmployees.map((emp) => (
-                                        <SelectItem key={emp.id} value={emp.id}>
-                                            {emp.full_name || "Unknown"} ({emp.role})
+                                        <SelectItem key={emp.id} value={emp.id} className="w-full">
+                                            <span className="block truncate w-full max-w-[400px]">
+                                                {emp.full_name || "Unknown"} ({emp.role})
+                                            </span>
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
@@ -111,14 +113,16 @@ export function RecordPaymentDialog({ employees, projects }: RecordPaymentDialog
                         <div className="space-y-2 col-span-2">
                             <Label htmlFor="project">Project (Optional)</Label>
                             <Select name="project_id">
-                                <SelectTrigger id="project">
+                                <SelectTrigger id="project" className="w-full">
                                     <SelectValue placeholder="Select a project" />
                                 </SelectTrigger>
-                                <SelectContent>
+                                <SelectContent className="w-[--radix-select-trigger-width]">
                                     <SelectItem value="none">None / Office</SelectItem>
                                     {projects.map((proj) => (
-                                        <SelectItem key={proj.id} value={proj.id}>
-                                            {proj.name}
+                                        <SelectItem key={proj.id} value={proj.id} className="w-full">
+                                            <span className="block truncate w-full max-w-[400px]" title={proj.name}>
+                                                {proj.name}
+                                            </span>
                                         </SelectItem>
                                     ))}
                                 </SelectContent>

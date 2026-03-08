@@ -81,30 +81,44 @@ export async function upsertAttendance(records: AttendanceUpsertData[]) {
             return { success: false, error: "Unauthorized" }
         }
 
-        const recordsToInsert = records.map(r => ({
+        const recordsToUpsert = records.filter(r => r.status !== ('none' as any)).map(r => ({
             ...r,
             recorded_by: user.id,
             updated_at: new Date().toISOString()
         }))
+        const recordsToDelete = records.filter(r => r.status === ('none' as any))
 
-        // Upsert uses unique constraint (employee_id, attendance_date) to update if exists
-        const { error } = await supabase
-            .from('attendance_records')
-            .upsert(recordsToInsert, {
-                onConflict: 'employee_id,attendance_date',
-                ignoreDuplicates: false
-            })
+        // Process deletions first
+        for (const record of recordsToDelete) {
+            const { error: deleteError } = await supabase
+                .from('attendance_records')
+                .delete()
+                .eq('employee_id', record.employee_id)
+                .eq('attendance_date', record.attendance_date)
 
-        if (error) throw new Error(error.message)
+            if (deleteError) throw new Error(`Failed to clear attendance: ${deleteError.message}`)
+        }
+
+        // Process upserts next
+        if (recordsToUpsert.length > 0) {
+            const { error: upsertError } = await supabase
+                .from('attendance_records')
+                .upsert(recordsToUpsert, {
+                    onConflict: 'employee_id,attendance_date',
+                    ignoreDuplicates: false
+                })
+
+            if (upsertError) throw new Error(`Failed to save attendance: ${upsertError.message}`)
+        }
 
         await logAuditAction({
             action: 'UPSERT',
             entityType: 'attendance',
-            changes: { count: recordsToInsert.length }
+            changes: { count: records.length }
         })
 
         // Only notify if more than 5 records were submitted (bulk update = worth notifying)
-        if (recordsToInsert.length >= 5) {
+        if (records.length >= 5) {
             const { data: execs } = await supabase
                 .from('profiles')
                 .select('id')
@@ -117,7 +131,7 @@ export async function upsertAttendance(records: AttendanceUpsertData[]) {
                         .map(e => createNotification(
                             e.id,
                             'Attendance Updated',
-                            `${recordsToInsert.length} attendance records were recorded.`,
+                            `${records.length} attendance records were recorded.`,
                             'attendance',
                             undefined,
                             '/dashboard/hr/attendance'
