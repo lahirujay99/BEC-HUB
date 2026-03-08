@@ -18,7 +18,8 @@ export async function recordPayment(formData: FormData) {
     }
 
     const employee_id = formData.get('employee_id') as string
-    const project_id = formData.get('project_id') as string || null
+    let project_id = formData.get('project_id') as string | null
+    if (project_id === 'none') project_id = null
     const amount = parseFloat(formData.get('amount') as string)
     const payment_type = formData.get('payment_type') as string
     const payment_method = formData.get('payment_method') as string

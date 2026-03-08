@@ -115,7 +115,7 @@ export function RecordPaymentDialog({ employees, projects }: RecordPaymentDialog
                                     <SelectValue placeholder="Select a project" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="">None / Office</SelectItem>
+                                    <SelectItem value="none">None / Office</SelectItem>
                                     {projects.map((proj) => (
                                         <SelectItem key={proj.id} value={proj.id}>
                                             {proj.name}
