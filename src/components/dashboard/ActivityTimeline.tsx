@@ -148,7 +148,7 @@ export function ActivityTimeline({ activities, userProjectIds = [], className }:
                                         <div className="flex items-center gap-1 mt-0.5">
                                             <p className="text-xs text-slate-500 truncate">By {activity.user_name}</p>
                                             <span className="text-xs text-slate-400">•</span>
-                                            <span className="text-xs text-slate-400">{timeAgo}</span>
+                                            <span className="text-xs text-slate-400" suppressHydrationWarning>{timeAgo}</span>
                                         </div>
                                     </div>
 

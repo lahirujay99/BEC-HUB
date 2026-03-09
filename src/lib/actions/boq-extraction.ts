@@ -17,7 +17,7 @@ export type ExtractionResult = {
 
 /**
  * Extracts BOQ table data from a single image (a page of a BOQ document)
- * using Gemini 2.5 Flash-Lite.
+ * using Gemini 3.1 Flash-Lite.
  */
 export async function extractBOQPageAction(
     base64Image: string,

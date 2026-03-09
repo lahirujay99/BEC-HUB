@@ -8,18 +8,18 @@ export type AIModelPurpose = "boq" | "contract" | "min";
 
 /**
  * Maps a specific extraction purpose to the correct environment variable model.
- * Falls back to "gemini-2.5-flash" if the env var is not set.
+ * Falls back to "gemini-3.1-flash-lite-preview" if the env var is not set.
  */
 function getModelNameForPurpose(purpose: AIModelPurpose): string {
     switch (purpose) {
         case "boq":
-            return process.env.GEMINI_MODEL_BOQ || "gemini-2.5-flash";
+            return process.env.GEMINI_MODEL_BOQ || "gemini-3.1-flash-lite-preview";
         case "contract":
-            return process.env.GEMINI_MODEL_CONTRACT || "gemini-2.5-flash";
+            return process.env.GEMINI_MODEL_CONTRACT || "gemini-3.1-flash-lite-preview";
         case "min":
-            return process.env.GEMINI_MODEL_MIN || "gemini-2.5-flash";
+            return process.env.GEMINI_MODEL_MIN || "gemini-3.1-flash-lite-preview";
         default:
-            return "gemini-2.5-flash";
+            return "gemini-3.1-flash-lite-preview";
     }
 }
 
