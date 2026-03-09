@@ -12,6 +12,7 @@ import { ActivityTimeline, ActivityItem } from "@/components/dashboard/ActivityT
 import { ClipboardList, Construction, Clock, CheckCircle2 } from "lucide-react"
 
 import { WelcomeHeader } from "@/components/dashboard/WelcomeHeader"
+import { getProjectBOQProgressAction } from "@/lib/actions/boq-queries"
 
 export default async function DashboardRoot() {
   const supabase = await createClient()
@@ -63,7 +64,7 @@ async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
     adminClient.from('admin_audit_logs').select('id, action, entity_type, entity_id, changes, created_at, profiles:performed_by(full_name)').order('created_at', { ascending: false }).limit(6),
     supabase.from('employee_project_assignments').select('project_id').eq('is_active', true),
     supabase.from('leave_requests').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
-    supabase.from('bill_requests').select('*', { count: 'exact', head: true }).eq('status', 'draft'),
+    supabase.from('ipc_headers').select('*', { count: 'exact', head: true }).eq('status', 'Draft'),
     adminClient.from('daily_logs').select('id, date, created_at, project_id, created_by').order('created_at', { ascending: false }).limit(6),
     adminClient.from('projects').select('id, name').is('deleted_at', null),
     adminClient.from('profiles').select('id, full_name'),
@@ -163,6 +164,16 @@ async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     .slice(0, 6)
 
+  // Fetch BOQ progress for the top 4 projects
+  const topProjects = projects?.slice(0, 4) || []
+  const boqProgressPromises = topProjects.map(p => getProjectBOQProgressAction(p.id))
+  const boqProgressResults = await Promise.all(boqProgressPromises)
+
+  const progressLookup: Record<string, number> = {}
+  topProjects.forEach((p, idx) => {
+    progressLookup[p.id] = boqProgressResults[idx].data?.physicalProgress || 0
+  })
+
   return (
     <div className="space-y-8 pb-8">
       {/* SECTION 1: HEADER */}
@@ -221,11 +232,9 @@ async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
 
           {projects && projects.length > 0 ? (
             <div className="grid gap-5 md:grid-cols-2">
-              {projects.slice(0, 4).map((project) => {
-                // Calculate average progress of all tasks
-                const avgProgress = project.project_tasks?.length > 0
-                  ? Math.round((project.project_tasks as any[]).reduce((s, t) => s + (t.progress || 0), 0) / project.project_tasks.length)
-                  : 0
+              {topProjects.map((project) => {
+                // Use BOQ physical progress instead of task average
+                const avgProgress = Math.round(progressLookup[project.id] || 0)
 
                 return (
                   <ProjectCard

@@ -86,6 +86,7 @@ export async function createItem(formData: FormData, projectId: string) {
     const quantity = Number(formData.get('quantity'))
     const minLevel = Number(formData.get('reorder_level') || 10)
     const categoryId = formData.get('category_id') as string | null
+    const boqNodeId = formData.get('boq_node_id') as string | null
 
     if (!itemName) return { success: false, message: "Item name required" }
 
@@ -102,6 +103,7 @@ export async function createItem(formData: FormData, projectId: string) {
         quantity_in_stock: 0,
         reorder_level: minLevel,
         category_id: categoryId || null,
+        boq_node_id: boqNodeId || null,
       })
       .select()
       .single()

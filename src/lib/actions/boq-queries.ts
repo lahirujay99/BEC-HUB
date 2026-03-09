@@ -68,3 +68,119 @@ export async function getProjectBOQAction(projectId: string): Promise<{ data?: B
 
     return { data: processedData }
 }
+
+export type BOQProgress = {
+    revisedContractValue: number
+    totalCertifiedValue: number
+    physicalProgress: number
+    totalNetPaid: number
+    financialProgress: number
+    earnedValue: number
+    plannedValue: number
+    costVariance: number
+    scheduleVariance: number
+    cpi: number
+    spi: number
+    ipcCount: number
+    boqItemCount: number
+}
+
+export async function getProjectBOQProgressAction(
+    projectId: string
+): Promise<{ data?: BOQProgress, error?: string }> {
+    const supabase = await createClient()
+
+    // 1. Query v_revised_boq for all leaf nodes
+    const { data: boqNodes, error: boqError } = await supabase
+        .from('v_revised_boq')
+        .select('revised_qty, effective_rate, total_certified_qty')
+        .eq('project_id', projectId)
+        .eq('is_leaf', true)
+
+    if (boqError) return { error: "Failed to load BOQ data for progress computation." }
+
+    let revisedContractValue = 0
+    let totalCertifiedValue = 0
+    let boqItemCount = boqNodes?.length || 0
+
+    if (boqNodes) {
+        boqNodes.forEach((n: any) => {
+            const rq = Number(n.revised_qty) || 0
+            const er = Number(n.effective_rate) || 0
+            const cq = Number(n.total_certified_qty) || 0
+            revisedContractValue += (rq * er)
+            totalCertifiedValue += (cq * er)
+        })
+    }
+
+    // 2. Query ipc_headers WHERE status IN ('Certified', 'Paid')
+    const { data: ipcs, error: ipcsError } = await supabase
+        .from('ipc_headers')
+        .select('net_payment_due')
+        .eq('project_id', projectId)
+        .in('status', ['Certified', 'Paid'])
+
+    if (ipcsError) return { error: "Failed to load IPC data." }
+
+    let totalNetPaid = 0
+    let ipcCount = ipcs?.length || 0
+    if (ipcs) {
+        ipcs.forEach((ipc: any) => {
+            totalNetPaid += (Number(ipc.net_payment_due) || 0)
+        })
+    }
+
+    // 3. Query project for duration info to calc PV
+    const { data: project } = await supabase
+        .from('projects')
+        .select('award_date, duration_days, contract_value')
+        .eq('id', projectId)
+        .single()
+
+    let plannedValue = 0
+    if (project) {
+        const awardDate = project.award_date ? new Date(project.award_date) : new Date()
+        const today = new Date()
+        const daysElapsed = Math.max(0, Math.floor((today.getTime() - awardDate.getTime()) / (1000 * 60 * 60 * 24)))
+        const totalDays = Number(project.duration_days) || 1
+        const scheduleFraction = Math.min(1, daysElapsed / totalDays)
+        plannedValue = scheduleFraction * revisedContractValue
+    }
+
+    // Compute EVM metrics
+    const earnedValue = totalCertifiedValue
+    const actualCost = totalNetPaid
+
+    // Physical & Financial Progress %
+    const physicalProgress = revisedContractValue > 0 ? (totalCertifiedValue / revisedContractValue) * 100 : 0
+
+    // Fall back to original contract_value if revised_qty is not fully established yet
+    const contractValueBase = Number(project?.contract_value) || revisedContractValue
+    const financialProgress = contractValueBase > 0 ? (totalNetPaid / contractValueBase) * 100 : 0
+
+    // Variances and Indices
+    const costVariance = earnedValue - actualCost
+    const scheduleVariance = earnedValue - plannedValue
+
+    // Guard against / 0
+    const cpi = actualCost > 0 ? earnedValue / actualCost : (earnedValue > 0 ? 1 : 0)
+    const spi = plannedValue > 0 ? earnedValue / plannedValue : (earnedValue > 0 ? 1 : 0)
+
+    return {
+        data: {
+            revisedContractValue,
+            totalCertifiedValue,
+            physicalProgress,
+            totalNetPaid,
+            financialProgress,
+            earnedValue,
+            plannedValue,
+            costVariance,
+            scheduleVariance,
+            cpi,
+            spi,
+            ipcCount,
+            boqItemCount
+        }
+    }
+}

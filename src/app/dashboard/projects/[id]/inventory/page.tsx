@@ -1,6 +1,7 @@
 import { createClient } from "@/utils/supabase/server"
 import { InventoryTable, type InventoryItem } from "@/components/inventory/InventoryTable"
 import { AddStockDialog } from "@/components/inventory/AddStockDialog"
+import { MaterialReconciliationCard } from "@/components/inventory/MaterialReconciliationCard"
 import { getCategories } from "@/app/dashboard/projects/[id]/inventory/category-actions"
 import { Package, AlertTriangle, FileText, IndianRupee } from "lucide-react"
 
@@ -40,6 +41,19 @@ export default async function InventoryPage({
 
   const categories = await getCategories(id)
 
+  const { data: boqNodes } = await supabase
+    .from('contract_boq_nodes')
+    .select('id, cesmm3_code, description')
+    .eq('project_id', id)
+    .eq('is_leaf', true)
+    .order('cesmm3_code')
+
+  const { data: reconciliationData } = await supabase
+    .from('v_material_reconciliation')
+    .select('*')
+    .eq('project_id', id)
+    .order('consumption_pct', { ascending: false })
+
   const items = inventory || []
   const lowStockCount = items.filter(i => i.quantity_in_stock <= i.reorder_level).length
   const totalValue = items.reduce((sum: number, i: { quantity_in_stock?: number; last_unit_rate?: number }) => sum + ((i.quantity_in_stock || 0) * (i.last_unit_rate || 0)), 0)
@@ -63,11 +77,16 @@ export default async function InventoryPage({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div></div>
         <div className="w-full sm:w-auto [&>button]:w-full">
-          <AddStockDialog projectId={id} categories={categories} isReadOnly={isReadOnly} />
+          <AddStockDialog projectId={id} categories={categories} boqNodes={boqNodes || []} isReadOnly={isReadOnly} />
         </div>
       </div>
 
       <InventoryTable data={items as unknown as InventoryItem[]} projectId={id} categories={categories} isReadOnly={isReadOnly} />
+
+      {/* Material Reconciliation (BOQ vs Actual) */}
+      {reconciliationData && reconciliationData.length > 0 && (
+        <MaterialReconciliationCard data={reconciliationData} />
+      )}
     </div>
   )
 }

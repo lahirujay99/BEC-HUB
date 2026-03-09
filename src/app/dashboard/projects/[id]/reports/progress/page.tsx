@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
-import { ArrowLeft, CalendarDays, ClipboardList, HardHat, Printer, Sun, CloudRain, Cloud, Hammer, Milestone, Info } from "lucide-react"
+import { ArrowLeft, CalendarDays, ClipboardList, HardHat, Printer, Sun, CloudRain, Cloud, Hammer, Milestone, Info, TrendingUp } from "lucide-react"
 import Link from "next/link"
 import { format, parse } from "date-fns"
 import { PrintButton } from "../components/PrintButton"
@@ -88,7 +88,7 @@ export default async function MonthlyProgressReportPage({
             ) : (
                 <>
                     {/* KPI Cards */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
                         <Card className="bg-gradient-to-br from-white to-slate-50/50">
                             <CardContent className="p-5">
                                 <div className="flex items-center gap-3 text-slate-500 mb-2">
@@ -100,16 +100,42 @@ export default async function MonthlyProgressReportPage({
                             </CardContent>
                         </Card>
 
+                        <Card className="bg-gradient-to-br from-white to-emerald-50/30">
+                            <CardContent className="p-5">
+                                <div className="flex items-center gap-3 text-emerald-600 mb-2">
+                                    <ClipboardList className="h-4 w-4" />
+                                    <span className="text-sm font-medium">Total Logs</span>
+                                </div>
+                                <div className="text-3xl font-bold text-emerald-700">{report.totalLogs}</div>
+                                <p className="text-xs text-emerald-400/80 mt-1">total entries recorded</p>
+                            </CardContent>
+                        </Card>
+
+                        {/* BOQ Certified Value */}
+                        <Card className="bg-gradient-to-br from-white to-amber-50/30">
+                            <CardContent className="p-5">
+                                <div className="flex items-center gap-3 text-amber-600 mb-2">
+                                    <TrendingUp className="h-4 w-4" />
+                                    <span className="text-sm font-medium truncate">BOQ Certified</span>
+                                </div>
+                                <div className="text-2xl font-bold text-amber-700 truncate">
+                                    LKR {report.boqCertifiedThisMonth?.toLocaleString(undefined, { maximumFractionDigits: 0 }) || 0}
+                                </div>
+                                <p className="text-xs text-amber-400/80 mt-1">value this month</p>
+                            </CardContent>
+                        </Card>
+
+                        {/* BOQ Cumulative Progress */}
                         <Card className="bg-gradient-to-br from-white to-indigo-50/30">
                             <CardContent className="p-5">
                                 <div className="flex items-center gap-3 text-indigo-600 mb-2">
                                     <Milestone className="h-4 w-4" />
-                                    <span className="text-sm font-medium">Total Pipe Laid</span>
+                                    <span className="text-sm font-medium truncate">Total Progress</span>
                                 </div>
-                                <div className="text-3xl font-bold text-indigo-700">
-                                    {report.totalPipeLaidMeters.toLocaleString(undefined, { maximumFractionDigits: 1 })}m
+                                <div className="text-2xl font-bold text-indigo-700">
+                                    {Math.round(report.boqCumulativeProgress || 0)}%
                                 </div>
-                                <p className="text-xs text-indigo-400/80 mt-1">calculated from materials</p>
+                                <p className="text-xs text-indigo-400/80 mt-1">SPI: {(report.spi || 0).toFixed(2)}</p>
                             </CardContent>
                         </Card>
 
@@ -119,7 +145,6 @@ export default async function MonthlyProgressReportPage({
                                     <HardHat className="h-4 w-4" />
                                     <span className="text-sm font-medium">Total Labour</span>
                                 </div>
-                                {/* Calculate total man days */}
                                 <div className="text-3xl font-bold text-blue-700">
                                     {report.labourSummary?.reduce((sum, item) => sum + item.totalManDays, 0) || 0}
                                 </div>
@@ -127,14 +152,16 @@ export default async function MonthlyProgressReportPage({
                             </CardContent>
                         </Card>
 
-                        <Card className="bg-gradient-to-br from-white to-emerald-50/30">
+                        <Card className="bg-gradient-to-br from-white to-cyan-50/30">
                             <CardContent className="p-5">
-                                <div className="flex items-center gap-3 text-emerald-600 mb-2">
-                                    <ClipboardList className="h-4 w-4" />
-                                    <span className="text-sm font-medium">Total Logs</span>
+                                <div className="flex items-center gap-3 text-cyan-600 mb-2">
+                                    <Milestone className="h-4 w-4" />
+                                    <span className="text-sm font-medium">Pipe Laid</span>
                                 </div>
-                                <div className="text-3xl font-bold text-emerald-700">{report.totalLogs}</div>
-                                <p className="text-xs text-emerald-400/80 mt-1">total entries recorded</p>
+                                <div className="text-3xl font-bold text-cyan-700">
+                                    {report.totalPipeLaidMeters.toLocaleString(undefined, { maximumFractionDigits: 0 })}m
+                                </div>
+                                <p className="text-xs text-cyan-400/80 mt-1">from materials</p>
                             </CardContent>
                         </Card>
                     </div>

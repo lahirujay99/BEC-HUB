@@ -276,6 +276,7 @@ export function IpcDetailView({
                         projectId={projectId}
                         totalContractValue={lineItems.reduce((sum, item) =>
                             sum + (item.contract_boq_nodes.baseline_qty * item.contract_boq_nodes.baseline_rate_lkr), 0)}
+                        previousRetentionTotal={header.previous_retention_total || 0}
                     />
                 </div>
             </div>

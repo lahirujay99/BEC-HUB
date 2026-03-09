@@ -22,12 +22,14 @@ export function IpcFinancialsSettings({
     header,
     grossCertifiedAmount,
     projectId,
-    totalContractValue
+    totalContractValue,
+    previousRetentionTotal
 }: {
     header: any,
     grossCertifiedAmount: number,
     projectId: string,
-    totalContractValue: number
+    totalContractValue: number,
+    previousRetentionTotal: number
 }) {
     const isLocked = header.status === 'Certified' || header.status === 'Paid'
 
@@ -119,12 +121,27 @@ export function IpcFinancialsSettings({
                             />
                         </div>
                     </div>
-                    {retAmt > totalContractValue * 0.05 && (
-                        <div className="flex items-center text-xs text-amber-700 bg-amber-50 p-2 rounded border border-amber-200">
-                            <AlertCircle className="w-3 h-3 mr-1.5 shrink-0" />
-                            Warning: Retention exceeds the 5% ceiling of LKR {formatLKR(totalContractValue * 0.05)}
-                        </div>
-                    )}
+                    {(() => {
+                        const maxRetention = totalContractValue * 0.05
+                        const remainingAllowable = Math.max(0, maxRetention - previousRetentionTotal)
+
+                        if (retAmt > remainingAllowable) {
+                            return (
+                                <div className="flex items-start text-xs text-amber-700 bg-amber-50 p-3 rounded-md border border-amber-200 col-span-2">
+                                    <AlertCircle className="w-4 h-4 mr-2 shrink-0 mt-0.5" />
+                                    <div>
+                                        <p className="font-semibold mb-1">Retention Ceiling Exceeded</p>
+                                        <p>You can only hold LKR {formatLKR(remainingAllowable)} for this IPC.</p>
+                                        <p className="text-amber-600/80 mt-1 flex flex-col gap-0.5">
+                                            <span>• Maximum limit (5%): LKR {formatLKR(maxRetention)}</span>
+                                            <span>• Already held in prior IPCs: LKR {formatLKR(previousRetentionTotal)}</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            )
+                        }
+                        return null
+                    })()}
 
                     <div className="grid grid-cols-2 gap-4 items-center">
                         <Label className="text-slate-600 text-sm font-normal">Other Deductions</Label>

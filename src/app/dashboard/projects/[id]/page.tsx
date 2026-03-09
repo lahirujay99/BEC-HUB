@@ -13,6 +13,7 @@ import {
   TrendingUp
 } from "lucide-react"
 import { differenceInDays, parseISO } from "date-fns"
+import { getProjectBOQProgressAction } from "@/lib/actions/boq-queries"
 
 export default async function ProjectOverviewPage({
   params
@@ -29,15 +30,22 @@ export default async function ProjectOverviewPage({
     { data: logs },
     { data: docs },
     { data: tasks },
-    { data: bills }
+    { data: boqProgressRes }
   ] = await Promise.all([
     supabase.from('projects').select('*').eq('id', id).single(),
     supabase.from('inventory').select('*').eq('project_id', id),
     supabase.from('daily_logs').select('*').eq('project_id', id).order('date', { ascending: false }),
     supabase.from('project_docs').select('*').eq('project_id', id).order('created_at', { ascending: false }),
     supabase.from('project_tasks').select('*').eq('project_id', id),
-    supabase.from('bill_requests').select('*').eq('project_id', id)
+    getProjectBOQProgressAction(id)
   ])
+
+  const boqProgress = boqProgressRes || {
+    physicalProgress: 0,
+    financialProgress: 0,
+    totalNetPaid: 0,
+    ipcCount: 0
+  }
 
   // Calculate timeline stats
   const today = new Date()
@@ -59,17 +67,9 @@ export default async function ProjectOverviewPage({
     return logDate >= weekAgo
   }).length || 0
 
-  // Calculate task stats
+  // Task stats
   const totalTasks = tasks?.length || 0
   const completedTasks = tasks?.filter(t => t.progress === 100).length || 0
-  const avgTaskProgress = totalTasks > 0
-    ? Math.round(tasks!.reduce((sum, t) => sum + (t.progress || 0), 0) / totalTasks)
-    : 0
-
-  // Calculate bill stats
-  const totalBills = bills?.length || 0
-  const totalBillAmount = bills?.reduce((sum, b) => sum + Number(b.total_amount || 0), 0) || 0
-  const certifiedAmount = bills?.reduce((sum, b) => sum + Number(b.certified_amount || 0), 0) || 0
 
   // Build activity timeline
   const activities = [
@@ -166,51 +166,51 @@ export default async function ProjectOverviewPage({
                   </p>
                 </div>
 
-                {/* Task Progress */}
+                {/* Physical Progress */}
                 <div className="flex flex-col items-center">
                   <ProjectProgressRing
-                    value={avgTaskProgress}
+                    value={Math.round(boqProgress.physicalProgress)}
                     max={100}
                     size={90}
                     strokeWidth={8}
-                    label={`${avgTaskProgress}%`}
-                    sublabel="Tasks"
+                    label={`${Math.round(boqProgress.physicalProgress)}%`}
+                    sublabel="Physical"
                     color="emerald"
                   />
                   <p className="text-[10px] md:text-xs text-slate-500 mt-2 font-medium text-center">
-                    {completedTasks} of {totalTasks} done
+                    BOQ Certified
                   </p>
                 </div>
 
-                {/* Documents */}
+                {/* Financial Progress */}
                 <div className="flex flex-col items-center">
                   <ProjectProgressRing
-                    value={docs?.length || 0}
-                    max={Math.max(docs?.length || 1, 10)}
+                    value={Math.round(boqProgress.financialProgress)}
+                    max={100}
                     size={90}
                     strokeWidth={8}
-                    label={`${docs?.length || 0}`}
-                    sublabel="Documents"
+                    label={`${Math.round(boqProgress.financialProgress)}%`}
+                    sublabel="Financial"
                     color="purple"
                   />
                   <p className="text-[10px] md:text-xs text-slate-500 mt-2 font-medium text-center">
-                    Files uploaded
+                    Total Paid
                   </p>
                 </div>
 
-                {/* Bill Progress */}
+                {/* IPC / Billing Progress */}
                 <div className="flex flex-col items-center">
                   <ProjectProgressRing
-                    value={certifiedAmount}
-                    max={Math.max(totalBillAmount, 1)}
+                    value={boqProgress.ipcCount}
+                    max={Math.max(boqProgress.ipcCount, 1)}
                     size={90}
                     strokeWidth={8}
-                    label={totalBills > 0 ? `${totalBills}` : '0'}
-                    sublabel="Bills"
+                    label={`${boqProgress.ipcCount}`}
+                    sublabel="IPCs"
                     color="cyan"
                   />
                   <p className="text-[10px] md:text-xs text-slate-500 mt-2 font-medium text-center">
-                    {totalBills > 0 ? formatShortLKR(certifiedAmount) : 'No bills yet'}
+                    {boqProgress.ipcCount > 0 ? formatShortLKR(boqProgress.totalNetPaid) : 'No IPCs yet'}
                   </p>
                 </div>
               </div>

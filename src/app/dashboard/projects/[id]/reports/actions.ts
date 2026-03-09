@@ -2,6 +2,7 @@
 
 import { createClient } from '@/utils/supabase/server'
 import { endOfMonth, format, parse } from 'date-fns'
+import { getProjectBOQProgressAction } from '@/lib/actions/boq-queries'
 
 export type ProgressReportResult = {
     hasData: boolean;
@@ -13,6 +14,9 @@ export type ProgressReportResult = {
     labourSummary: { category: string, totalManDays: number }[];
     equipmentSummary: { name: string, totalHours: number }[];
     highlights: { date: string, text: string }[];
+    boqCertifiedThisMonth?: number;
+    boqCumulativeProgress?: number;
+    spi?: number;
 }
 
 export async function getMonthlyProgressReport(projectId: string, year: string, month: string): Promise<ProgressReportResult> {
@@ -150,6 +154,21 @@ export async function getMonthlyProgressReport(projectId: string, year: string, 
         .slice(0, 8)
         .map(l => ({ date: l.date, text: l.work_description }))
 
+    // 9. Extra Enterprise Metrics (BOQ)
+    const { data: monthIpcs } = await supabase
+        .from('ipc_headers')
+        .select('net_payment_due')
+        .eq('project_id', projectId)
+        .gte('period_end', startDateStr)
+        .lte('period_end', endDateStr + 'T23:59:59')
+        .in('status', ['Certified', 'Paid'])
+
+    const boqCertifiedThisMonth = (monthIpcs || []).reduce((sum, ipc) => sum + (Number(ipc.net_payment_due) || 0), 0)
+
+    const boqRes = await getProjectBOQProgressAction(projectId)
+    const boqCumulativeProgress = boqRes.data?.physicalProgress || 0
+    const spi = boqRes.data?.spi || 0
+
     return {
         hasData: true,
         totalLogs: logs.length,
@@ -161,7 +180,10 @@ export async function getMonthlyProgressReport(projectId: string, year: string, 
             .sort((a, b) => b.totalManDays - a.totalManDays),
         equipmentSummary: (Object.entries(equipmentSummary).map(([name, hours]) => ({ name, totalHours: Number(hours) })))
             .sort((a, b) => b.totalHours - a.totalHours),
-        highlights
+        highlights,
+        boqCertifiedThisMonth,
+        boqCumulativeProgress,
+        spi
     }
 }
 
@@ -312,21 +334,22 @@ export async function getMonthlyFinancialSummary(projectId: string, year: string
     const startDate = parse(startDateStr, 'yyyy-MM-dd', new Date())
     const endDateStr = format(endOfMonth(startDate), 'yyyy-MM-dd')
 
-    const { data: bills } = await supabase
-        .from('bill_requests')
+    const { data: ipcs } = await supabase
+        .from('ipc_headers')
         .select('*')
         .eq('project_id', projectId)
         .gte('created_at', startDateStr)
         .lte('created_at', endDateStr + 'T23:59:59')
 
-    if (!bills) return { totalAmount: 0, certifiedAmount: 0, bills: [] }
+    if (!ipcs) return { totalAmount: 0, certifiedAmount: 0, bills: [] }
 
-    const totalAmount = bills.reduce((sum, b) => sum + Number(b.total_amount || 0), 0)
-    const certifiedAmount = bills.reduce((sum, b) => sum + Number(b.certified_amount || 0), 0)
+    const totalAmount = ipcs.reduce((sum, b) => sum + Number(b.net_payment_due || 0), 0)
+    const certifiedAmount = ipcs.filter(b => ['Certified', 'Paid'].includes(b.status))
+        .reduce((sum, b) => sum + Number(b.net_payment_due || 0), 0)
 
     return {
         totalAmount,
         certifiedAmount,
-        bills: bills.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+        bills: ipcs.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     }
 }

@@ -13,8 +13,15 @@ import type { Category } from "@/app/dashboard/projects/[id]/inventory/category-
 import { toast } from "sonner"
 import { Plus, Loader2 } from "lucide-react"
 
+export type BOQNodeChoice = { id: string; cesmm3_code?: string; description: string }
 
-export function AddStockDialog({ projectId, categories, isReadOnly = false }: { projectId: string; categories?: Category[]; isReadOnly?: boolean }) {
+
+export function AddStockDialog({ projectId, categories, boqNodes, isReadOnly = false }: {
+  projectId: string;
+  categories?: Category[];
+  boqNodes?: BOQNodeChoice[];
+  isReadOnly?: boolean
+}) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [categoryId, setCategoryId] = useState<string | null>(null)
@@ -75,6 +82,24 @@ export function AddStockDialog({ projectId, categories, isReadOnly = false }: { 
               <Label>Category</Label>
               <CategorySelector categories={categories} value={categoryId} onChange={setCategoryId} />
               <input type="hidden" name="category_id" value={categoryId || ''} />
+            </div>
+          )}
+
+          {/* BOQ Link */}
+          {boqNodes && boqNodes.length > 0 && (
+            <div className="space-y-2">
+              <Label>Link to BOQ Item (Optional)</Label>
+              <select
+                name="boq_node_id"
+                className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <option value="">None</option>
+                {boqNodes.map((node) => (
+                  <option key={node.id} value={node.id}>
+                    {node.cesmm3_code ? `${node.cesmm3_code} - ` : ''}{node.description}
+                  </option>
+                ))}
+              </select>
             </div>
           )}
 

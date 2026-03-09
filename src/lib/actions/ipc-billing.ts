@@ -359,9 +359,21 @@ export async function getIpcDetailsAction(projectId: string, ipcId: string): Pro
         certifier = profile
     }
 
+    // Calculate previous retention total from other certified/paid IPCs
+    const { data: otherIpcs } = await supabase
+        .from('ipc_headers')
+        .select('retention_held_amount')
+        .eq('project_id', projectId)
+        .neq('id', ipcId)
+        .in('status', ['Certified', 'Paid'])
+
+    const previousRetentionTotal = (otherIpcs || [])
+        .reduce((sum, i) => sum + (Number(i.retention_held_amount) || 0), 0)
+
     const header = {
         ...headerData,
-        certifier
+        certifier,
+        previous_retention_total: previousRetentionTotal
     }
 
     return {
@@ -413,6 +425,40 @@ export async function updateIpcFinancialsAction(
     if (!header || ['Certified', 'Paid'].includes(header.status)) {
         return { success: false, error: "Cannot modify deductions on a Certified or Paid IPC." }
     }
+
+    // --- Retention Ceiling Check ---
+    if (validated.data.retention_held_amount > 0) {
+        const { data: project } = await supabase
+            .from('projects')
+            .select('contract_value')
+            .eq('id', projectId)
+            .single()
+
+        if (project) {
+            const contractValue = Number(project.contract_value) || 0
+            const maxRetention = contractValue * 0.05 // 5% ceiling
+
+            const { data: otherIpcs } = await supabase
+                .from('ipc_headers')
+                .select('retention_held_amount')
+                .eq('project_id', projectId)
+                .neq('id', ipcId) // Exclude current IPC
+                .in('status', ['Certified', 'Paid'])
+
+            const previousRetention = (otherIpcs || [])
+                .reduce((sum, i) => sum + (Number(i.retention_held_amount) || 0), 0)
+
+            const remainingAllowable = Math.max(0, maxRetention - previousRetention)
+
+            if (validated.data.retention_held_amount > remainingAllowable) {
+                return {
+                    success: false,
+                    error: `Retention ceiling exceeded. Maximum total retention is 5% of contract value (LKR ${maxRetention.toLocaleString('en-LK')}). Already held: LKR ${previousRetention.toLocaleString('en-LK')}. Remaining allowable: LKR ${remainingAllowable.toLocaleString('en-LK')}.`
+                }
+            }
+        }
+    }
+    // --------------------------------
 
     const { error } = await supabase
         .from('ipc_headers')
