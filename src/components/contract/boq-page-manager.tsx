@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useRef, useEffect } from "react"
-import { Upload, X, Loader2, AlertCircle, FileImage, Image as ImageIcon, Eye, RefreshCw, CheckCircle2 } from "lucide-react"
+import { Upload, X, Loader2, AlertCircle, FileImage, Image as ImageIcon, Eye, RefreshCw, CheckCircle2, ChevronLeft, ChevronRight, ChevronDown, Play } from "lucide-react"
 import { BOQRow } from "@/lib/schemas/boq-extraction"
 import { extractBOQPageAction } from "@/lib/actions/boq-extraction"
 import { toast } from "sonner"
@@ -46,20 +46,46 @@ export function BOQPageManager({ onComplete }: BOQPageManagerProps) {
     // 2. Extraction State
     const [isExtractingGlobal, setIsExtractingGlobal] = useState(false)
     const [extractedCount, setExtractedCount] = useState(0)
+    const abortControllerRef = useRef<AbortController | null>(null)
 
     // 3. Review State
     const [reviewingPage, setReviewingPage] = useState<number | null>(null)
 
+    // 4. Grouping State
+    const PAGE_GROUP_SIZE = 25
+    const [expandedGroup, setExpandedGroup] = useState<number>(0)
+
     const bulkInputRef = useRef<HTMLInputElement>(null)
+
+    const pagesRef = useRef(pages)
+    useEffect(() => {
+        pagesRef.current = pages
+    }, [pages])
 
     // Cleanup object URLs on unmount to prevent memory leaks
     useEffect(() => {
         return () => {
-            pages.forEach(p => {
+            pagesRef.current.forEach(p => {
                 if (p.previewUrl) URL.revokeObjectURL(p.previewUrl)
             })
         }
-    }, [pages])
+    }, [])
+
+    // Keyboard shortcuts (Escape to cancel/close)
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                if (reviewingPage !== null) {
+                    setReviewingPage(null)
+                } else if (isExtractingGlobal && abortControllerRef.current) {
+                    abortControllerRef.current.abort()
+                    setIsExtractingGlobal(false)
+                }
+            }
+        }
+        window.addEventListener('keydown', handleKeyDown)
+        return () => window.removeEventListener('keydown', handleKeyDown)
+    }, [reviewingPage, isExtractingGlobal])
 
     // --- STEP 1: SETUP --- //
     const handleSetupPages = (e: React.FormEvent) => {
@@ -140,16 +166,22 @@ export function BOQPageManager({ onComplete }: BOQPageManagerProps) {
 
     // --- STEP 3: EXTRACTION --- //
 
-    const startExtraction = async (specificPageIndex?: number) => {
+    const startExtraction = async (targetIndices?: number[]) => {
         setIsExtractingGlobal(true)
+        abortControllerRef.current = new AbortController()
 
-        // If specific index passed, just run that one (retry). Else run all ready/error ones.
-        const targets = specificPageIndex !== undefined
-            ? pages.filter((_, i) => i === specificPageIndex)
+        // If specific indices passed, just run those. Else run all ready/error ones.
+        const targets = targetIndices !== undefined
+            ? pages.filter((_, i) => targetIndices.includes(i))
             : pages.filter(p => p.status === 'ready' || p.status === 'error')
 
         for (const page of targets) {
             const index = page.pageNumber - 1
+
+            // Check if cancelled before starting this page
+            if (abortControllerRef.current?.signal.aborted) {
+                break;
+            }
 
             // Mark as processing
             setPages(prev => prev.map((s, i) =>
@@ -178,6 +210,7 @@ export function BOQPageManager({ onComplete }: BOQPageManagerProps) {
                 const response = await fetch('/api/boq-extract', {
                     method: 'POST',
                     body: formData,
+                    signal: abortControllerRef.current.signal,
                     // No Content-Type header needed - fetch sets it automatically for FormData with proper boundaries
                 })
 
@@ -212,12 +245,24 @@ export function BOQPageManager({ onComplete }: BOQPageManagerProps) {
                     ))
                 }
             } catch (err: any) {
-                setPages(prev => prev.map((s, i) =>
-                    i === index ? { ...s, status: 'error', error: err.message, progressMessage: 'Failed' } : s
-                ))
+                if (err.name === 'AbortError') {
+                    // Revert to ready if cancelled mid-flight
+                    setPages(prev => prev.map((s, i) =>
+                        i === index ? { ...s, status: 'ready', error: null, progressMessage: '', progressPercent: 0 } : s
+                    ))
+                } else {
+                    setPages(prev => prev.map((s, i) =>
+                        i === index ? { ...s, status: 'error', error: err.message, progressMessage: 'Failed' } : s
+                    ))
+                }
             } finally {
                 // Always close the SSE connection
                 sse.close()
+            }
+
+            // Check again if cancelled during the delay
+            if (abortControllerRef.current?.signal.aborted) {
+                break;
             }
 
             // 4-second delay ONLY if processing multiple (free-tier safety)
@@ -226,6 +271,14 @@ export function BOQPageManager({ onComplete }: BOQPageManagerProps) {
             }
         }
 
+        setIsExtractingGlobal(false)
+        abortControllerRef.current = null
+    }
+
+    const cancelExtraction = () => {
+        if (abortControllerRef.current) {
+            abortControllerRef.current.abort()
+        }
         setIsExtractingGlobal(false)
     }
 
@@ -313,10 +366,43 @@ export function BOQPageManager({ onComplete }: BOQPageManagerProps) {
                 <div className="bg-white rounded-2xl shadow-xl w-full max-w-7xl h-[90vh] flex flex-col overflow-hidden">
                     {/* Header */}
                     <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-                        <div>
-                            <h2 className="text-lg font-bold text-slate-800">Reviewing Page {page.pageNumber}</h2>
-                            <p className="text-sm text-amber-600 font-medium">Original extraction confidence: {(page.confidence * 100).toFixed(1)}%</p>
+                        <div className="flex items-center">
+                            <div>
+                                <h2 className="text-lg font-bold text-slate-800">Reviewing Page {page.pageNumber}</h2>
+                                <p className="text-sm text-amber-600 font-medium hidden sm:block">Original extraction confidence: {(page.confidence * 100).toFixed(1)}%</p>
+                            </div>
+
+                            {/* Page Navigation */}
+                            <div className="flex items-center gap-1 ml-6 pl-6 border-l border-slate-200">
+                                <button
+                                    onClick={() => setReviewingPage(prev => {
+                                        if (prev === null) return null;
+                                        let curr = prev - 1;
+                                        while (curr >= 0 && pages[curr].status !== 'done') curr--;
+                                        return curr >= 0 ? curr : prev;
+                                    })}
+                                    disabled={!pages.slice(0, reviewingPage).some(p => p.status === 'done')}
+                                    className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-200 rounded-md disabled:opacity-30 transition-colors"
+                                    title="Previous Extracted Page"
+                                >
+                                    <ChevronLeft className="w-5 h-5" />
+                                </button>
+                                <button
+                                    onClick={() => setReviewingPage(prev => {
+                                        if (prev === null) return null;
+                                        let curr = prev + 1;
+                                        while (curr < pages.length && pages[curr].status !== 'done') curr++;
+                                        return curr < pages.length ? curr : prev;
+                                    })}
+                                    disabled={!pages.slice(reviewingPage + 1).some(p => p.status === 'done')}
+                                    className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-200 rounded-md disabled:opacity-30 transition-colors"
+                                    title="Next Extracted Page"
+                                >
+                                    <ChevronRight className="w-5 h-5" />
+                                </button>
+                            </div>
                         </div>
+
                         <div className="flex gap-3">
                             <button
                                 onClick={() => setReviewingPage(null)}
@@ -445,17 +531,22 @@ export function BOQPageManager({ onComplete }: BOQPageManagerProps) {
                         </button>
                     )}
 
-                    <button
-                        onClick={() => startExtraction()}
-                        disabled={readyCount === 0 || isExtractingGlobal}
-                        className="flex items-center gap-2 px-6 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors flex-1 md:flex-initial justify-center shadow-sm"
-                    >
-                        {isExtractingGlobal ? (
-                            <><Loader2 className="w-4 h-4 animate-spin" /> Processing...</>
-                        ) : (
-                            <><RefreshCw className="w-4 h-4" /> Extract {readyCount || ''} Pages</>
-                        )}
-                    </button>
+                    {isExtractingGlobal ? (
+                        <button
+                            onClick={cancelExtraction}
+                            className="flex items-center gap-2 px-6 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors flex-1 md:flex-initial justify-center shadow-sm"
+                        >
+                            <X className="w-4 h-4" /> Stop Extraction
+                        </button>
+                    ) : (
+                        <button
+                            onClick={() => startExtraction()}
+                            disabled={readyCount === 0}
+                            className="flex items-center gap-2 px-6 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors flex-1 md:flex-initial justify-center shadow-sm"
+                        >
+                            <RefreshCw className="w-4 h-4" /> Extract {readyCount || ''} Pages
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -473,163 +564,238 @@ export function BOQPageManager({ onComplete }: BOQPageManagerProps) {
                 </div>
             )}
 
-            {/* Grid of Slots */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                {pages.map((slot, index) => {
-                    const badge = getConfidenceBadge(slot.confidence)
+            {/* Grouped Slots */}
+            <div className="space-y-4">
+                {Array.from({ length: Math.ceil(pages.length / PAGE_GROUP_SIZE) }).map((_, groupIndex) => {
+                    const groupStart = groupIndex * PAGE_GROUP_SIZE;
+                    const groupPages = pages.slice(groupStart, groupStart + PAGE_GROUP_SIZE);
+
+                    const gAssigned = groupPages.filter(p => p.file !== null).length;
+                    const gDone = groupPages.filter(p => p.status === 'done').length;
+                    const gReady = groupPages.filter(p => p.status === 'ready' || p.status === 'error').length;
+                    const isExpanded = expandedGroup === groupIndex;
 
                     return (
-                        <div
-                            key={index}
-                            className={`
-                                relative bg-white rounded-xl border-2 transition-all p-4 flex flex-col h-64
-                                ${slot.status === 'processing' ? 'border-indigo-400 bg-indigo-50/10' : ''}
-                                ${slot.status === 'error' ? 'border-red-300 bg-red-50/10' : ''}
-                                ${slot.status === 'done' ? 'border-slate-200' : ''}
-                                ${slot.status === 'empty' ? 'border-dashed border-slate-300 hover:border-indigo-300 cursor-pointer' : ''}
-                                ${slot.status === 'ready' ? 'border-slate-200 hover:border-indigo-300' : ''}
-                            `}
-                            onClick={() => {
-                                if (slot.status === 'empty') {
-                                    const input = document.createElement('input')
-                                    input.type = 'file'
-                                    input.accept = 'image/*'
-                                    input.onchange = (e) => {
-                                        const file = (e.target as HTMLInputElement).files?.[0]
-                                        if (file) assignFileToSlot(index, file)
-                                    }
-                                    input.click()
-                                }
-                            }}
-                        >
-                            {/* Header */}
-                            <div className="flex justify-between items-start mb-3">
-                                <span className={`font-bold text-lg ${slot.status === 'empty' ? 'text-slate-300' : 'text-slate-700'}`}>
-                                    Page {slot.pageNumber}
-                                </span>
-
-                                {slot.status === 'empty' && (
-                                    <span className="text-xs font-medium bg-slate-100 text-slate-500 px-2 py-1 rounded">Empty</span>
-                                )}
-                                {slot.status === 'ready' && (
-                                    <span className="text-xs font-medium bg-slate-100 text-slate-600 px-2 py-1 rounded">Ready to extract</span>
-                                )}
-                                {slot.status === 'processing' && (
-                                    <div className="flex bg-indigo-100 text-indigo-700 px-2 py-1 rounded items-center gap-1.5 min-w-0 max-w-[150px]">
-                                        <Loader2 className="w-3 h-3 animate-spin shrink-0" />
-                                        <div className="flex flex-col min-w-0">
-                                            <span className="text-[10px] font-bold leading-none truncate">{slot.progressPercent}%</span>
+                        <div key={groupIndex} className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                            {/* Group Header */}
+                            <div
+                                className="w-full flex items-center justify-between p-4 bg-slate-50 hover:bg-slate-100 transition-colors cursor-pointer select-none"
+                                onClick={() => setExpandedGroup(isExpanded ? -1 : groupIndex)}
+                            >
+                                <div className="flex items-center gap-6">
+                                    <div className="flex flex-col gap-1.5">
+                                        <h3 className="font-bold text-slate-800">
+                                            Pages {groupStart + 1} – {Math.min(groupStart + PAGE_GROUP_SIZE, pages.length)}
+                                        </h3>
+                                        <div className="w-32 h-1.5 bg-slate-200 rounded-full overflow-hidden opacity-80">
+                                            <div className="h-full bg-indigo-500 transition-all duration-300" style={{ width: `${(gDone / groupPages.length) * 100}%` }} />
                                         </div>
                                     </div>
-                                )}
-                                {slot.status === 'error' && (
-                                    <span className="text-xs font-medium bg-red-100 text-red-700 px-2 py-1 rounded">Failed</span>
-                                )}
-                                {slot.status === 'done' && badge && (
-                                    <span className={`text-xs font-medium px-2 py-1 rounded flex items-center gap-1 border ${badge.color}`}>
-                                        {badge.icon} {badge.label}
-                                    </span>
-                                )}
-                            </div>
-
-                            {/* Image Preview Area */}
-                            <div className="flex-1 bg-slate-50 rounded-lg border border-slate-100 flex items-center justify-center overflow-hidden relative group">
-                                {slot.previewUrl ? (
-                                    <>
-                                        <img src={slot.previewUrl} alt={`Page ${slot.pageNumber}`} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity" />
-
-                                        {/* Overlay Actions */}
-                                        {(slot.status === 'ready' || slot.status === 'error') && !isExtractingGlobal && (
-                                            <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 backdrop-blur-sm">
-                                                <button
-                                                    onClick={(e) => { e.stopPropagation(); removeSlotImage(index); }}
-                                                    className="p-2 bg-red-500 hover:bg-red-600 text-white rounded-full shadow-sm tooltip"
-                                                    title="Remove image"
-                                                >
-                                                    <X className="w-4 h-4" />
-                                                </button>
-                                                {slot.status === 'error' && (
-                                                    <button
-                                                        onClick={(e) => { e.stopPropagation(); startExtraction(index); }}
-                                                        className="p-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-full shadow-sm"
-                                                        title="Retry extraction"
-                                                    >
-                                                        <RefreshCw className="w-4 h-4" />
-                                                    </button>
-                                                )}
-                                            </div>
-                                        )}
-
-                                        {/* Processing overlay text label */}
-                                        {slot.status === 'processing' && (
-                                            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-indigo-900/90 to-transparent p-3 pt-8 pb-4 z-10">
-                                                <p className="text-white text-[11px] font-medium truncate drop-shadow-md text-center">
-                                                    {slot.progressMessage || "Extracting data..."}
-                                                </p>
-                                                <div className="w-full bg-indigo-950/50 h-1.5 rounded-full mt-2 overflow-hidden border border-indigo-500/30">
-                                                    <div className="bg-indigo-400 h-full rounded-full transition-all duration-300" style={{ width: `${slot.progressPercent || 0}%` }} />
-                                                </div>
-                                            </div>
-                                        )}
-                                    </>
-                                ) : (
-                                    <div className="text-center flex flex-col items-center justify-center text-slate-400 group-hover:text-indigo-500 transition-colors p-4">
-                                        <Upload className="w-6 h-6 mb-2" />
-                                        <span className="text-xs font-medium mb-1">Click to assign photo</span>
-                                        <span className="text-[10px]/tight text-slate-400 max-w-[120px]">
-                                            Or use Bulk Assign button above
+                                    <div className="flex gap-2 hidden sm:flex">
+                                        <span className="text-xs font-medium bg-white border px-2 py-0.5 rounded-full text-slate-600 shadow-sm">
+                                            {gAssigned}/{groupPages.length} Assigned
+                                        </span>
+                                        <span className={`text-xs font-medium border px-2 py-0.5 rounded-full shadow-sm ${gDone === groupPages.length ? 'bg-emerald-50 border-emerald-100 text-emerald-700' : 'bg-white text-slate-500'}`}>
+                                            {gDone}/{groupPages.length} Extracted
                                         </span>
                                     </div>
-                                )}
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    {gReady > 0 && !isExtractingGlobal && (
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setExpandedGroup(groupIndex);
+                                                const groupReadyIndices = groupPages
+                                                    .map((p, i) => (p.status === 'ready' || p.status === 'error' ? groupStart + i : -1))
+                                                    .filter(i => i !== -1);
+
+                                                if (groupReadyIndices.length > 0) {
+                                                    startExtraction(groupReadyIndices);
+                                                }
+                                            }}
+                                            className="px-3 py-1.5 text-xs font-medium bg-indigo-100 text-indigo-700 hover:bg-indigo-200 rounded-lg flex items-center gap-1.5 transition-colors shadow-sm"
+                                        >
+                                            <Play className="w-3.5 h-3.5" /> Extract Group
+                                        </button>
+                                    )}
+                                    <ChevronDown className={`w-5 h-5 text-slate-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                                </div>
                             </div>
 
-                            {/* Footer Status Area */}
-                            {slot.status === 'done' && (
-                                <div className="mt-3 text-xs flex justify-between items-center text-slate-500 bg-emerald-50/50 p-2 rounded border border-emerald-100">
-                                    <span className="font-semibold text-emerald-700">{slot.rowCount} rows extracted</span>
-                                    <span className="font-medium">{(slot.confidence * 100).toFixed(0)}% conf.</span>
-                                </div>
-                            )}
+                            {/* Group Body */}
+                            {isExpanded && (
+                                <div className="p-4 border-t border-slate-100 bg-slate-50/50">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                                        {groupPages.map((slot, localIndex) => {
+                                            const index = groupStart + localIndex;
+                                            const badge = getConfidenceBadge(slot.confidence)
 
-                            {slot.status === 'error' && (
-                                <div className="mt-3 text-[10px] leading-tight text-red-600 bg-red-50 p-2 rounded border border-red-100 truncate">
-                                    {slot.error}
-                                </div>
-                            )}
+                                            return (
+                                                <div
+                                                    key={index}
+                                                    className={`
+                                                        relative bg-white rounded-xl border-2 transition-all p-4 flex flex-col h-64
+                                                        ${slot.status === 'processing' ? 'border-indigo-400 bg-indigo-50/10' : ''}
+                                                        ${slot.status === 'error' ? 'border-red-300 bg-red-50/10' : ''}
+                                                        ${slot.status === 'done' ? 'border-slate-200 shadow-sm' : ''}
+                                                        ${slot.status === 'empty' ? 'border-dashed border-slate-300 hover:border-indigo-300 cursor-pointer' : ''}
+                                                        ${slot.status === 'ready' ? 'border-slate-200 hover:border-indigo-300 shadow-sm' : ''}
+                                                    `}
+                                                    onClick={() => {
+                                                        if (slot.status === 'empty') {
+                                                            const input = document.createElement('input')
+                                                            input.type = 'file'
+                                                            input.accept = 'image/*'
+                                                            input.onchange = (e) => {
+                                                                const file = (e.target as HTMLInputElement).files?.[0]
+                                                                if (file) assignFileToSlot(index, file)
+                                                            }
+                                                            input.click()
+                                                        }
+                                                    }}
+                                                >
+                                                    {/* Header */}
+                                                    <div className="flex justify-between items-start mb-3">
+                                                        <span className={`font-bold text-lg ${slot.status === 'empty' ? 'text-slate-300' : 'text-slate-700'}`}>
+                                                            Page {slot.pageNumber}
+                                                        </span>
 
-                            {/* Review Button Overlay for Flagged Pages */}
-                            {slot.status === 'done' && slot.confidence < CONFIDENCE_THRESHOLD && (
-                                <button
-                                    onClick={(e) => { e.stopPropagation(); setReviewingPage(index); }}
-                                    className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-4 py-1.5 rounded-full shadow-md shadow-amber-500/20 flex items-center gap-1 z-10 animate-pulse hover:animate-none border border-amber-600"
-                                >
-                                    <Eye className="w-3.5 h-3.5" /> Review Page
-                                </button>
-                            )}
+                                                        {slot.status === 'empty' && (
+                                                            <span className="text-xs font-medium bg-slate-100 text-slate-500 px-2 py-1 rounded">Empty</span>
+                                                        )}
+                                                        {slot.status === 'ready' && (
+                                                            <span className="text-xs font-medium bg-slate-100 text-slate-600 px-2 py-1 rounded">Ready</span>
+                                                        )}
+                                                        {slot.status === 'processing' && (
+                                                            <div className="flex bg-indigo-100 text-indigo-700 px-2 py-1 rounded items-center gap-1.5 min-w-0 max-w-[150px]">
+                                                                <Loader2 className="w-3 h-3 animate-spin shrink-0" />
+                                                                <div className="flex flex-col min-w-0">
+                                                                    <span className="text-[10px] font-bold leading-none truncate">{slot.progressPercent}%</span>
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                        {slot.status === 'error' && (
+                                                            <span className="text-xs font-medium bg-red-100 text-red-700 px-2 py-1 rounded">Failed</span>
+                                                        )}
+                                                        {slot.status === 'done' && badge && (
+                                                            <span className={`text-xs font-medium px-2 py-1 rounded flex items-center gap-1 border ${badge.color}`}>
+                                                                {badge.icon} {badge.label}
+                                                            </span>
+                                                        )}
+                                                    </div>
+
+                                                    {/* Image Preview Area */}
+                                                    <div className="flex-1 bg-slate-50 rounded-lg border border-slate-100 flex items-center justify-center overflow-hidden relative group">
+                                                        {slot.previewUrl ? (
+                                                            <>
+                                                                <img src={slot.previewUrl} alt={`Page ${slot.pageNumber}`} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity" />
+
+                                                                {/* Overlay Actions */}
+                                                                {(slot.status === 'ready' || slot.status === 'error') && !isExtractingGlobal && (
+                                                                    <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 backdrop-blur-sm">
+                                                                        <button
+                                                                            onClick={(e) => { e.stopPropagation(); removeSlotImage(index); }}
+                                                                            className="p-2 bg-red-500 hover:bg-red-600 text-white rounded-full shadow-sm tooltip"
+                                                                            title="Remove image"
+                                                                        >
+                                                                            <X className="w-4 h-4" />
+                                                                        </button>
+                                                                        {slot.status === 'error' && (
+                                                                            <button
+                                                                                onClick={(e) => { e.stopPropagation(); startExtraction([index]); }}
+                                                                                className="p-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-full shadow-sm"
+                                                                                title="Retry extraction"
+                                                                            >
+                                                                                <RefreshCw className="w-4 h-4" />
+                                                                            </button>
+                                                                        )}
+                                                                    </div>
+                                                                )}
+
+                                                                {/* Processing overlay text label */}
+                                                                {slot.status === 'processing' && (
+                                                                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-indigo-900/90 to-transparent p-3 pt-8 pb-4 z-10">
+                                                                        <p className="text-white text-[11px] font-medium truncate drop-shadow-md text-center">
+                                                                            {slot.progressMessage || "Extracting data..."}
+                                                                        </p>
+                                                                        <div className="w-full bg-indigo-950/50 h-1.5 rounded-full mt-2 overflow-hidden border border-indigo-500/30">
+                                                                            <div className="bg-indigo-400 h-full rounded-full transition-all duration-300" style={{ width: `${slot.progressPercent || 0}%` }} />
+                                                                        </div>
+                                                                    </div>
+                                                                )}
+                                                            </>
+                                                        ) : (
+                                                            <div className="text-center flex flex-col items-center justify-center text-slate-400 group-hover:text-indigo-500 transition-colors p-4">
+                                                                <Upload className="w-6 h-6 mb-2" />
+                                                                <span className="text-xs font-medium mb-1">Click to assign photo</span>
+                                                                <span className="text-[10px]/tight text-slate-400 max-w-[120px]">
+                                                                    Or use Bulk Assign button above
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                    </div>
+
+                                                    {/* Footer Status Area */}
+                                                    {slot.status === 'done' && (
+                                                        <div className="mt-3 text-xs flex justify-between items-center text-slate-500 bg-emerald-50/50 p-2 rounded border border-emerald-100">
+                                                            <span className="font-semibold text-emerald-700">{slot.rowCount} rows extracted</span>
+                                                            <span className="font-medium">{(slot.confidence * 100).toFixed(0)}% conf.</span>
+                                                        </div>
+                                                    )}
+
+                                                    {slot.status === 'error' && (
+                                                        <div className="mt-3 text-[10px] leading-tight text-red-600 bg-red-50 p-2 rounded border border-red-100 truncate">
+                                                            {slot.error}
+                                                        </div>
+                                                    )}
+
+                                                    {/* Review Button Overlay for ALL Done Pages */}
+                                                    {slot.status === 'done' && (
+                                                        <button
+                                                            onClick={(e) => { e.stopPropagation(); setReviewingPage(index); }}
+                                                            className={`absolute bottom-3 left-1/2 -translate-x-1/2 text-white text-xs font-bold px-4 py-1.5 rounded-full shadow-md flex items-center gap-1.5 z-10 border transition-all duration-300 ${slot.confidence < CONFIDENCE_THRESHOLD
+                                                                ? 'bg-amber-500 hover:bg-amber-600 shadow-amber-500/20 animate-pulse hover:animate-none border-amber-600'
+                                                                : 'bg-indigo-500 hover:bg-indigo-600 shadow-indigo-500/20 border-indigo-600 opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0'
+                                                                }`}
+                                                        >
+                                                            <Eye className="w-3.5 h-3.5" />
+                                                            {slot.confidence < CONFIDENCE_THRESHOLD ? 'Review Page' : 'View / Edit'}
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            )
+                                        })}
+                                    </div>
+                                </div>
+                            )
+                            }
                         </div>
                     )
                 })}
             </div>
 
             {/* Bottom Continue Bar */}
-            {pages.filter(p => p.status === 'done').length > 0 && (
-                <div className="bg-slate-800 p-6 rounded-xl flex flex-col sm:flex-row justify-between items-center gap-4 text-white shadow-xl mt-12 animate-in slide-in-from-bottom-4 zoom-in-95">
-                    <div>
-                        <h3 className="font-bold text-lg">Extraction Summary</h3>
-                        <p className="text-slate-300 text-sm mt-1">
-                            {pages.filter(p => p.status === 'done').reduce((sum, p) => sum + p.rowCount, 0)} total rows extracted across {pages.filter(p => p.status === 'done').length} successful pages.
-                        </p>
-                    </div>
+            {
+                pages.filter(p => p.status === 'done').length > 0 && (
+                    <div className="bg-slate-800 p-6 rounded-xl flex flex-col sm:flex-row justify-between items-center gap-4 text-white shadow-xl mt-12 animate-in slide-in-from-bottom-4 zoom-in-95">
+                        <div>
+                            <h3 className="font-bold text-lg">Extraction Summary</h3>
+                            <p className="text-slate-300 text-sm mt-1">
+                                {pages.filter(p => p.status === 'done').reduce((sum, p) => sum + p.rowCount, 0)} total rows extracted across {pages.filter(p => p.status === 'done').length} successful pages.
+                            </p>
+                        </div>
 
-                    <button
-                        onClick={handleLoadToGrid}
-                        disabled={isExtractingGlobal}
-                        className="px-6 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold rounded-lg transition-colors disabled:opacity-50 whitespace-nowrap shadow-sm"
-                    >
-                        Review Data in Staging Grid →
-                    </button>
-                </div>
-            )}
+                        <button
+                            onClick={handleLoadToGrid}
+                            disabled={isExtractingGlobal}
+                            className="px-6 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold rounded-lg transition-colors disabled:opacity-50 whitespace-nowrap shadow-sm"
+                        >
+                            Review Data in Staging Grid →
+                        </button>
+                    </div>
+                )
+            }
         </div>
     )
 }

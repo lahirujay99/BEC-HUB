@@ -4,6 +4,9 @@ import { createClient } from "@supabase/supabase-js"
 import { createClient as createServerClient } from "@/utils/supabase/server"
 import { revalidatePath } from "next/cache"
 import { createSystemUser } from '@/lib/actions/user-management'
+import { createLogger } from '@/lib/logger'
+
+const logger = createLogger('settings-actions')
 
 // Initialize Supabase Admin Client using the Service Role Key
 // This bypasses RLS, so it MUST ONLY be used in secure server actions
@@ -116,7 +119,7 @@ export async function updateUserProfile(
         return { success: true }
     } catch (error: unknown) {
         const err = error as Error
-        console.error("Failed to update user:", err)
+        logger.error({ err, userId }, "Failed to update user")
         return { success: false, error: err.message }
     }
 }
@@ -136,16 +139,37 @@ export async function deleteSystemUser(userId: string) {
             throw new Error("You cannot permanently delete your own account.")
         }
 
-        // 2. Clear out manual dependencies that lack ON DELETE CASCADE in the Postgres schema.
-        // The most common blockers for Auditor/recent accounts are assignments and logs.
+        // 2. Clear out dependencies that lack ON DELETE CASCADE in Postgres
+
+        // NULLIFICATIONS (Preserve the record, but detach the user as the actor)
+        await supabaseAdmin.from('daily_logs').update({ created_by: null }).eq('created_by', userId)
+        await supabaseAdmin.from('material_issue_notes').update({ created_by: null }).eq('created_by', userId)
+        await supabaseAdmin.from('doc_library').update({ uploaded_by: null }).eq('uploaded_by', userId)
+        await supabaseAdmin.from('doc_library_categories').update({ created_by: null }).eq('created_by', userId)
+        await supabaseAdmin.from('project_docs').update({ uploaded_by: null }).eq('uploaded_by', userId)
+        await supabaseAdmin.from('project_docs').update({ certified_by: null }).eq('certified_by', userId)
+        await supabaseAdmin.from('ipc_headers').update({ certified_by: null }).eq('certified_by', userId)
+        await supabaseAdmin.from('leave_requests').update({ approved_by: null }).eq('approved_by', userId)
+        await supabaseAdmin.from('payment_records').update({ recorded_by: null }).eq('recorded_by', userId)
+        await supabaseAdmin.from('attendance_records').update({ recorded_by: null }).eq('recorded_by', userId)
+        await supabaseAdmin.from('project_permissions').update({ granted_by: null }).eq('granted_by', userId)
+        await supabaseAdmin.from('inventory_transactions').update({ performed_by: null }).eq('performed_by', userId)
+        await supabaseAdmin.from('variation_ledger').update({ created_by: null }).eq('created_by', userId)
+        await supabaseAdmin.from('variation_ledger').update({ approved_by: null }).eq('approved_by', userId)
+
+        // DELETIONS (Destroy records where the user is the primary subject or a mandatory actor)
+        // These relations correspond to NOT NULL foreign keys to the users/profiles table
         await supabaseAdmin.from('employee_project_assignments').delete().eq('employee_id', userId)
         await supabaseAdmin.from('employee_project_assignments').delete().eq('assigned_by', userId)
         await supabaseAdmin.from('admin_audit_logs').delete().eq('performed_by', userId)
         await supabaseAdmin.from('notifications').delete().eq('profile_id', userId)
-
-        // Ensure to nullify references where the user created something (to keep the record)
-        await supabaseAdmin.from('daily_logs').update({ created_by: null }).eq('created_by', userId)
-        await supabaseAdmin.from('material_issue_notes').update({ created_by: null }).eq('created_by', userId)
+        await supabaseAdmin.from('attendance_records').delete().eq('employee_id', userId)
+        await supabaseAdmin.from('leave_requests').delete().eq('employee_id', userId)
+        await supabaseAdmin.from('payment_records').delete().eq('employee_id', userId)
+        await supabaseAdmin.from('salary_advances').delete().eq('user_id', userId)
+        await supabaseAdmin.from('salary_advances').delete().eq('approved_by', userId)
+        await supabaseAdmin.from('project_permissions').delete().eq('user_id', userId)
+        await supabaseAdmin.from('daily_dpr_documents').delete().eq('uploaded_by', userId)
 
         // 3. Delete the user from Supabase Auth
         // This will automatically wipe their basic `profiles` record via the auth trigger,
@@ -159,7 +183,16 @@ export async function deleteSystemUser(userId: string) {
         return { success: true }
     } catch (error: unknown) {
         const err = error as Error
-        console.error("Failed to delete user:", err)
+        logger.error({ err, userId }, "Failed to delete user")
+
+        // Provide a friendlier message for foreign key constraint failures
+        if (err.message.includes('Database error deleting user')) {
+            return {
+                success: false,
+                error: "Cannot delete user: They have existing attendance, payment, or log records. Please 'Deactivate' this user instead to preserve system history."
+            }
+        }
+
         return { success: false, error: err.message }
     }
 }
@@ -193,7 +226,7 @@ export async function resetUserPassword(userId: string, newPassword: string) {
         return { success: true }
     } catch (error: unknown) {
         const err = error as Error
-        console.error("Failed to reset password:", err)
+        logger.error({ err, userId }, "Failed to reset password")
         return { success: false, error: err.message }
     }
 }
@@ -224,7 +257,7 @@ export async function toggleUserStatus(userId: string, isActive: boolean) {
         return { success: true }
     } catch (error: unknown) {
         const err = error as Error
-        console.error("Failed to toggle status:", err)
+        logger.error({ err, userId }, "Failed to toggle status")
         return { success: false, error: err.message }
     }
 }
