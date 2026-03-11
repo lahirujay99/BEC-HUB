@@ -28,11 +28,32 @@ export async function manageStock(
     // First: Fetch current stock snapshot
     const { data: item } = await supabase
       .from('inventory')
-      .select('quantity_in_stock')
+      .select('quantity_in_stock, boq_node_id')
       .eq('id', inventoryId)
       .single()
 
     if (!item) throw new Error("Item not found")
+
+    // BOQ Threshold Check for manual Consumption
+    if (type === 'CONSUME' && item.boq_node_id) {
+       const { data: boq } = await supabase.from('v_revised_boq').select('effective_boq_limit').eq('id', item.boq_node_id).single()
+       if (boq) {
+           const { data: siblings } = await supabase.from('inventory').select('id').eq('boq_node_id', item.boq_node_id)
+           const siblingIds = siblings?.map(i => i.id) || [inventoryId]
+           
+           const { data: consumptions } = await supabase
+               .from('inventory_transactions')
+               .select('quantity')
+               .in('inventory_id', siblingIds)
+               .eq('type', 'CONSUME')
+               
+           const totalUsed = (consumptions || []).reduce((sum, row) => sum + Number(row.quantity), 0)
+           
+           if (totalUsed + quantity > boq.effective_boq_limit) {
+               throw new Error(`BOQ Limit Exceeded! Max allowed (with wastage): ${boq.effective_boq_limit}. Currently consumed: ${totalUsed}. Adding ${quantity} exceeds limit.`)
+           }
+       }
+    }
 
     // Determine New Stock Count
     let newQuantity = Number(item.quantity_in_stock)

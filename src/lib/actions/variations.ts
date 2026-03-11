@@ -34,7 +34,9 @@ export async function createVariationAction(
         ...validated.data,
         project_id: projectId,
         created_by: userAuth.user.id,
-        status: "Draft"
+        status: "Draft",
+        qty_delta: validated.data.qty_delta ?? 0,
+        amount_override_lkr: validated.data.amount_override_lkr ?? null
     }
 
     const { data, error } = await supabase

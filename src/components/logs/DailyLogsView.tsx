@@ -14,6 +14,9 @@ import {
   endOfWeek,
   isToday,
   isAfter,
+  isBefore,
+  addDays,
+  parseISO,
   startOfDay
 } from "date-fns"
 import {
@@ -51,13 +54,37 @@ interface DailyLogsViewProps {
   projectId: string
   inventory: InventoryItem[]
   isReadOnly?: boolean
+  awardDate?: string | null
+  durationDays?: number | null
 }
 
-export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false }: DailyLogsViewProps) {
+export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false, awardDate, durationDays }: DailyLogsViewProps) {
   const [currentMonth, setCurrentMonth] = useState(new Date())
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
+
+  // Contract period calculations
+  const contractStart = awardDate ? startOfDay(parseISO(awardDate)) : null;
+  const contractEnd = contractStart && durationDays ? addDays(contractStart, durationDays) : null;
+
+  // Function to check if a day is outside the allowed logging period
+  // Allowed period: between contract start and min(contract end, today)
+  const isOutsideContract = (date: Date) => {
+    const day = startOfDay(date);
+    const today = startOfDay(new Date());
+
+    // Future dates are always blocked
+    if (isAfter(day, today)) return true;
+
+    // Before contract start is blocked
+    if (contractStart && isBefore(day, contractStart)) return true;
+
+    // After contract end is blocked
+    if (contractEnd && isAfter(day, contractEnd)) return true;
+
+    return false;
+  };
 
   // Calendar grid
   const monthStart = startOfMonth(currentMonth)
@@ -203,6 +230,7 @@ export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false }
                 const isCurrentMonth = isSameMonth(day, currentMonth)
                 const log = getLogForDate(day)
                 const isTodayDate = isToday(day)
+                const isBlocked = isOutsideContract(day)
 
                 return (
                   <button
@@ -211,8 +239,8 @@ export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false }
                     className={`
                       relative min-h-[60px] sm:min-h-[120px] w-full flex flex-col items-start justify-start p-1.5 sm:p-3 transition-colors
                       ${log ? getWeatherCellBg(log.weather_condition) : 'bg-white'}
-                      ${!isCurrentMonth ? 'bg-slate-50/50 text-slate-400' : 'text-slate-700'}
-                      hover:bg-slate-100/80
+                      ${(!isCurrentMonth || isBlocked) ? 'bg-slate-50/50 text-slate-400' : 'text-slate-700'}
+                      ${isBlocked && !log ? 'opacity-50 cursor-not-allowed' : 'hover:bg-slate-100/80'}
                     `}
                   >
                     <div className={`
@@ -542,6 +570,16 @@ export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false }
                   ) : isAfter(startOfDay(selectedDate), startOfDay(new Date())) ? (
                     <div className="text-amber-600 bg-amber-50 px-6 py-3 rounded-lg text-sm font-medium border border-amber-100">
                       Cannot add logs for future dates
+                    </div>
+                  ) : (contractStart && isBefore(startOfDay(selectedDate), contractStart)) ? (
+                    <div className="text-amber-600 bg-amber-50 px-6 py-3 rounded-lg text-sm font-medium border border-amber-100 text-center">
+                      <p>Date is before contract start</p>
+                      <p className="text-xs font-normal mt-1 opacity-80">(Contract awarded: {format(contractStart, 'MMM do, yyyy')})</p>
+                    </div>
+                  ) : (contractEnd && isAfter(startOfDay(selectedDate), contractEnd)) ? (
+                    <div className="text-amber-600 bg-amber-50 px-6 py-3 rounded-lg text-sm font-medium border border-amber-100 text-center">
+                      <p>Date is after contract completion</p>
+                      <p className="text-xs font-normal mt-1 opacity-80">(Contract ended: {format(contractEnd, 'MMM do, yyyy')})</p>
                     </div>
                   ) : (
                     <div className="scale-110">

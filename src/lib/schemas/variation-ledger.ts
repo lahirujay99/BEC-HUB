@@ -12,8 +12,9 @@ export const VariationSchema = z.object({
     reference_no: z.string().min(1, "Reference number is required"),
     description: z.string().min(1, "Description is required"),
 
-    qty_delta: z.number(),
+    qty_delta: z.number().nullable().optional(),
     rate_override_lkr: z.number().nullable().optional(),
+    amount_override_lkr: z.number().nullable().optional(),
 
     status: VariationStatusEnum.default("Draft"),
 
@@ -25,7 +26,7 @@ export const VariationSchema = z.object({
     created_at: z.string().optional(),
     updated_at: z.string().optional()
 }).refine((data) => {
-    if (data.variation_type === "OMISSION" && data.qty_delta >= 0) {
+    if (data.variation_type === "OMISSION" && (data.qty_delta ?? 0) >= 0) {
         return false;
     }
     return true;

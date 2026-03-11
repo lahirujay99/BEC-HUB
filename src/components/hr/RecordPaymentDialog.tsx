@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useFormStatus } from "react-dom"
 import { CalendarIcon, CreditCard, Loader2 } from "lucide-react"
-import { format } from "date-fns"
+import { format, parseISO, addDays, isBefore, isAfter, startOfDay } from "date-fns"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -27,7 +27,7 @@ import { recordPayment } from "@/lib/actions/payments"
 
 interface RecordPaymentDialogProps {
     employees: { id: string, full_name: string | null, role: string }[]
-    projects: { id: string, name: string }[]
+    projects: { id: string, name: string, award_date?: string | null, duration_days?: number | null }[]
 }
 
 function SubmitButton() {
@@ -50,9 +50,15 @@ function SubmitButton() {
 export function RecordPaymentDialog({ employees, projects }: RecordPaymentDialogProps) {
     const [open, setOpen] = useState(false)
     const [date, setDate] = useState<Date>(new Date())
+    const [selectedProjectId, setSelectedProjectId] = useState<string>("none")
     const [error, setError] = useState<string | null>(null)
 
     const activeEmployees = employees.filter(e => e.role !== 'executive') // Filter out executives if needed
+
+    // Find the selected project to enforce date constraints
+    const selectedProject = projects.find(p => p.id === selectedProjectId)
+    const projectStart = selectedProject?.award_date ? startOfDay(parseISO(selectedProject.award_date)) : null
+    const projectEnd = projectStart && selectedProject?.duration_days ? addDays(projectStart, selectedProject.duration_days) : null
 
     async function action(formData: FormData) {
         setError(null)
@@ -112,7 +118,7 @@ export function RecordPaymentDialog({ employees, projects }: RecordPaymentDialog
 
                         <div className="space-y-2 col-span-2">
                             <Label htmlFor="project">Project (Optional)</Label>
-                            <Select name="project_id">
+                            <Select name="project_id" onValueChange={setSelectedProjectId} defaultValue="none">
                                 <SelectTrigger id="project" className="w-full">
                                     <SelectValue placeholder="Select a project" />
                                 </SelectTrigger>
@@ -154,6 +160,11 @@ export function RecordPaymentDialog({ employees, projects }: RecordPaymentDialog
                                         mode="single"
                                         selected={date}
                                         onSelect={(d: Date | undefined) => d && setDate(d)}
+                                        disabled={
+                                            projectStart && projectEnd
+                                                ? (day) => isBefore(startOfDay(day), projectStart) || isAfter(startOfDay(day), projectEnd)
+                                                : false
+                                        }
                                         initialFocus
                                     />
                                 </PopoverContent>

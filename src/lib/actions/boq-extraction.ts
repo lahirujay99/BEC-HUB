@@ -41,10 +41,13 @@ export async function extractBOQPageAction(
                                 uom: { type: SchemaType.STRING, description: "Unit of measure (e.g., m, nr, sum, t)" },
                                 qty: { type: SchemaType.NUMBER, description: "The billed quantity" },
                                 rate: { type: SchemaType.NUMBER, description: "The unit rate" },
+                                amount: { type: SchemaType.NUMBER, description: "Lump sum amount. Only extract if UOM is sum/p.sum or it's a provisional sum." },
                                 is_header: { type: SchemaType.BOOLEAN, description: "True if this row is a section heading or class title" },
+                                is_provisional: { type: SchemaType.BOOLEAN, description: "True if this row represents a provisional sum (e.g. UOM is sum or p.sum)" },
+                                depth_hint: { type: SchemaType.INTEGER, description: "Hint for nesting depth. 0=Top-level Bill, 1=Class, 2=Sub-section, 3=Item group, 4=Leaf item" },
                                 confidence_score: { type: SchemaType.NUMBER, description: "Confidence in extraction accuracy (0.0 to 1.0)" }
                             },
-                            required: ["description", "is_header", "confidence_score"]
+                            required: ["description", "is_header", "is_provisional", "confidence_score"]
                         }
                     }
                 }
@@ -60,9 +63,10 @@ export async function extractBOQPageAction(
       1. Maintain the exact order of items as they appear on the page from top to bottom.
       2. If a row is a heading (like 'Bill No. 1' or 'Class E - Earthworks'), set is_header to true, and leave uom, qty, and rate empty.
       3. If a row is a priced item, set is_header to false, and extract its code, description, unit (uom), quantity (qty), and rate.
-      4. DO NOT extract the total amount column, we will calculate that ourselves (qty * rate).
-      5. Fix any obvious OCR issues (e.g., seeing 'm3' as 'rn3').
-      6. Provide a confidence_score between 0.0 and 1.0 for each row depending on how legible it is. Give lower scores (< 0.8) for rows with handwriting, faded text, or merged/complex cells.
+      4. Note the unit carefully. If the unit is 'sum', 'p.sum', or 'Provisional Sum', set is_provisional to true and extract the total amount into 'amount' instead of qty and rate.
+      5. Estimate a 'depth_hint' (0-5) based on visual indentation, font size, and formatting hierarchy. Bill titles are 0, Classes are 1, Sub-sections 2, Item groups 3, Leaf items 4.
+      6. Fix any obvious OCR issues (e.g., seeing 'm3' as 'rn3').
+      7. Provide a confidence_score between 0.0 and 1.0 for each row depending on how legible it is. Give lower scores (< 0.8) for rows with handwriting or faded text.
     `;
 
         // --- CACHE CHECK ---

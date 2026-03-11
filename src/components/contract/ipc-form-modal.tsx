@@ -14,9 +14,11 @@ interface IpcFormModalProps {
     onClose: () => void;
     projectId: string;
     nextIpcNumber: number;
+    contractStartDate?: string | null;
+    contractEndDate?: string | null;
 }
 
-export function IpcFormModal({ isOpen, onClose, projectId, nextIpcNumber }: IpcFormModalProps) {
+export function IpcFormModal({ isOpen, onClose, projectId, nextIpcNumber, contractStartDate, contractEndDate }: IpcFormModalProps) {
     const [isSubmitting, setIsSubmitting] = useState(false)
 
     const [ipcNumber, setIpcNumber] = useState(nextIpcNumber.toString())
@@ -97,6 +99,8 @@ export function IpcFormModal({ isOpen, onClose, projectId, nextIpcNumber }: IpcF
                                 required
                                 value={periodStart}
                                 onChange={e => setPeriodStart(e.target.value)}
+                                min={contractStartDate || undefined}
+                                max={contractEndDate || undefined}
                             />
                         </div>
                         <div className="space-y-2">
@@ -106,6 +110,8 @@ export function IpcFormModal({ isOpen, onClose, projectId, nextIpcNumber }: IpcF
                                 required
                                 value={periodEnd}
                                 onChange={e => setPeriodEnd(e.target.value)}
+                                min={contractStartDate || undefined}
+                                max={contractEndDate || undefined}
                             />
                         </div>
                     </div>

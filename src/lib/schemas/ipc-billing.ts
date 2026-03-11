@@ -17,13 +17,15 @@ export const CreateIpcSchema = z.object({
 export type CreateIpcInput = z.infer<typeof CreateIpcSchema>;
 
 export const UpdateIpcLineItemSchema = z.object({
-    claimed_qty: z.number().min(0, "Claimed quantity cannot be negative")
+    claimed_qty: z.number().min(0, "Claimed quantity cannot be negative"),
+    claimed_amount: z.number().min(0, "Claimed amount cannot be negative").optional()
 });
 
 export type UpdateIpcLineItemInput = z.infer<typeof UpdateIpcLineItemSchema>;
 
 export const CertifyIpcLineItemSchema = z.object({
-    certified_qty: z.number().min(0, "Certified quantity cannot be negative")
+    certified_qty: z.number().min(0, "Certified quantity cannot be negative"),
+    certified_amount: z.number().min(0, "Certified amount cannot be negative").optional()
 });
 
 export type CertifyIpcLineItemInput = z.infer<typeof CertifyIpcLineItemSchema>;

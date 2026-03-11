@@ -128,7 +128,7 @@ export function VariationList({
                             <th className="p-3 text-slate-600 font-semibold w-24">Type</th>
                             <th className="p-3 text-slate-600 font-semibold">Description & Target Item</th>
                             <th className="p-3 text-slate-600 font-semibold text-right">Qty +/-</th>
-                            <th className="p-3 text-slate-600 font-semibold text-right">Rate Effect</th>
+                            <th className="p-3 text-slate-600 font-semibold text-right">Financial Effect</th>
                             <th className="p-3 text-slate-600 font-semibold text-center w-32">Status</th>
                             <th className="p-3 text-slate-600 font-semibold text-right w-16"></th>
                         </tr>
@@ -159,11 +159,31 @@ export function VariationList({
                                     </span>
                                 </td>
                                 <td className="p-3 text-right">
-                                    {variation.variation_type === 'SSR' && variation.rate_override_lkr !== null ? (
-                                        <span className="font-semibold text-amber-700">LKR {formatLKR(variation.rate_override_lkr)}</span>
-                                    ) : variation.boq_node ? (
-                                        <span className="text-slate-500 text-xs">Base: LKR {formatLKR(variation.boq_node.baseline_rate_lkr)}</span>
-                                    ) : '-'}
+                                    {(() => {
+                                        if (variation.amount_override_lkr != null) {
+                                            return <span className="font-semibold text-slate-900">LKR {formatLKR(variation.amount_override_lkr)}</span>;
+                                        }
+                                        
+                                        const rate = variation.variation_type === 'SSR' 
+                                            ? variation.rate_override_lkr 
+                                            : variation.boq_node?.baseline_rate_lkr;
+                                            
+                                        if (rate != null) {
+                                            const effect = variation.qty_delta * rate;
+                                            return (
+                                                <div className="flex flex-col items-end">
+                                                    <span className={`font-semibold ${effect > 0 ? 'text-indigo-700' : effect < 0 ? 'text-rose-700' : 'text-slate-900'}`}>
+                                                        {effect > 0 ? '+' : ''}LKR {formatLKR(effect)}
+                                                    </span>
+                                                    <span className="text-[10px] text-slate-400">
+                                                        @ LKR {formatLKR(rate)}/u
+                                                    </span>
+                                                </div>
+                                            );
+                                        }
+                                        
+                                        return <span className="text-slate-400 text-xs italic">Missing BOQ target</span>;
+                                    })()}
                                 </td>
                                 <td className="p-3 text-center">
                                     {getStatusBadge(variation.status)}

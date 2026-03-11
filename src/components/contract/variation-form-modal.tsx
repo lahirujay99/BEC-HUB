@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { BOQNodePicker } from "./boq-node-picker"
 import { toast } from "sonner"
 import { Loader2 } from "lucide-react"
 import { createVariationAction } from "@/lib/actions/variations"
@@ -80,7 +81,7 @@ export function VariationFormModal({ isOpen, onClose, projectId, boqNodes }: Var
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && !isSubmitting && onClose()}>
-            <DialogContent className="sm:max-w-[500px]">
+            <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto w-[95vw]">
                 <DialogHeader>
                     <DialogTitle>New Variation Order</DialogTitle>
                     <DialogDescription>
@@ -88,7 +89,7 @@ export function VariationFormModal({ isOpen, onClose, projectId, boqNodes }: Var
                     </DialogDescription>
                 </DialogHeader>
 
-                <form onSubmit={handleSubmit} className="space-y-4 py-4">
+                <form onSubmit={handleSubmit} className="space-y-4 py-4 pr-1">
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Label>Variation Type</Label>
@@ -116,23 +117,11 @@ export function VariationFormModal({ isOpen, onClose, projectId, boqNodes }: Var
 
                     <div className="space-y-2">
                         <Label>Target BOQ Item</Label>
-                        <Select value={boqNodeId} onValueChange={setBoqNodeId}>
-                            <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Select BOQ item to vary" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {boqNodes.map((node) => (
-                                    <SelectItem key={node.id} value={node.id} className="text-sm">
-                                        {node.cesmm3_code ? `${node.cesmm3_code} - ` : ''}{node.description}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        {selectedNode && (
-                            <p className="text-xs text-slate-500">
-                                Base Qty: {selectedNode.baseline_qty} {selectedNode.uom} | Base Rate: LKR {selectedNode.baseline_rate_lkr}
-                            </p>
-                        )}
+                        <BOQNodePicker 
+                            nodes={boqNodes}
+                            value={boqNodeId}
+                            onChange={setBoqNodeId}
+                        />
                     </div>
 
                     <div className="space-y-2">

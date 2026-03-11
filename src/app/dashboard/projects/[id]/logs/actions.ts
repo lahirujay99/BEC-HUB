@@ -268,16 +268,49 @@ export async function recordMaterialUsage(logId: string, projectId: string, form
 
   if (!qtyUsed || qtyUsed <= 0) return { success: false, message: "Invalid quantity" }
 
-  // A. Check Stock
+  // A. Check Stock & BOQ Limits
   const { data: item } = await supabase
     .from('inventory')
-    .select('quantity_in_stock')
+    .select('quantity_in_stock, boq_node_id, item_name')
     .eq('id', inventoryId)
     .single()
 
   if (!item) return { success: false, message: "Item not found" }
   if (item.quantity_in_stock < qtyUsed) {
     return { success: false, message: `Not enough stock! Available: ${item.quantity_in_stock}` }
+  }
+
+  // A.2 Check BOQ Threshold if linked
+  if (item.boq_node_id) {
+    const { data: boq } = await supabase
+      .from('v_revised_boq')
+      .select('effective_boq_limit')
+      .eq('id', item.boq_node_id)
+      .single()
+
+    if (boq) {
+      const { data: siblingInventory } = await supabase
+        .from('inventory')
+        .select('id')
+        .eq('boq_node_id', item.boq_node_id)
+        
+      const siblingIds = siblingInventory?.map(i => i.id) || [inventoryId]
+      
+      const { data: usages } = await supabase
+        .from('inventory_transactions')
+        .select('quantity')
+        .in('inventory_id', siblingIds)
+        .eq('type', 'CONSUME')
+        
+      const totalUsed = (usages || []).reduce((sum, row) => sum + Number(row.quantity), 0)
+      
+      if ((totalUsed + qtyUsed) > boq.effective_boq_limit) {
+         return { 
+           success: false, 
+           message: `BOQ Limit Exceeded! Max allowed (with wastage): ${boq.effective_boq_limit}. Currently used: ${totalUsed}. Adding ${qtyUsed} exceeds limit.` 
+         }
+      }
+    }
   }
 
   // B. Deduct Stock

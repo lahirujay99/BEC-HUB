@@ -12,7 +12,7 @@ export default async function DailyLogsPage({ params }: { params: Promise<{ id: 
 
   const { data: project } = await supabase
     .from('projects')
-    .select('status')
+    .select('status, award_date, duration_days')
     .eq('id', id)
     .single()
 
@@ -83,6 +83,8 @@ export default async function DailyLogsPage({ params }: { params: Promise<{ id: 
         projectId={id}
         inventory={inventory || []}
         isReadOnly={isReadOnly}
+        awardDate={project?.award_date}
+        durationDays={project?.duration_days}
       />
     </div>
   )

@@ -32,9 +32,10 @@ export function IpcDetailView({
     // Local state to track editing values before saving
     const [editableLines, setEditableLines] = useState<Record<string, { claims: string, certs: string }>>(
         lineItems.reduce((acc, curr) => {
+            const isProv = curr.contract_boq_nodes?.is_provisional;
             acc[curr.id] = {
-                claims: curr.claimed_qty.toString(),
-                certs: curr.certified_qty.toString()
+                claims: (isProv ? curr.claimed_amount : curr.claimed_qty)?.toString() || "0",
+                certs: (isProv ? curr.certified_amount : curr.certified_qty)?.toString() || "0"
             }
             return acc
         }, {} as Record<string, { claims: string, certs: string }>)
@@ -47,7 +48,10 @@ export function IpcDetailView({
     const isLocked = header.status === 'Certified' || header.status === 'Paid'
 
     const grossCertifiedAmount = lineItems.reduce((sum, item) => {
-        return sum + ((parseFloat(editableLines[item.id]?.certs) || 0) * item.contract_boq_nodes.baseline_rate_lkr)
+        const node = item.contract_boq_nodes;
+        const certVal = parseFloat(editableLines[item.id]?.certs) || 0;
+        if (node.is_provisional) return sum + certVal;
+        return sum + (certVal * node.baseline_rate_lkr)
     }, 0)
 
     const handleLineChange = (lineId: string, field: 'claims' | 'certs', value: string) => {
@@ -61,8 +65,10 @@ export function IpcDetailView({
     }
 
     const saveClaim = async (lineId: string) => {
-        const val = parseFloat(editableLines[lineId].claims) || 0
-        const result = await updateIpcClaimAction(projectId, lineId, { claimed_qty: val })
+        const item = lineItems.find(l => l.id === lineId);
+        const val = parseFloat(editableLines[lineId].claims) || 0;
+        const payload = item.contract_boq_nodes.is_provisional ? { claimed_amount: val, claimed_qty: 0 } : { claimed_qty: val };
+        const result = await updateIpcClaimAction(projectId, lineId, payload)
         if (result.success) {
             toast.success("Claimed quantity saved.")
         } else {
@@ -71,17 +77,23 @@ export function IpcDetailView({
     }
 
     const saveCert = async (lineId: string) => {
-        const val = parseFloat(editableLines[lineId].certs) || 0
-        const result = await certifyIpcLineItemAction(projectId, lineId, { certified_qty: val })
+        const item = lineItems.find(l => l.id === lineId);
+        const val = parseFloat(editableLines[lineId].certs) || 0;
+        const payload = item.contract_boq_nodes.is_provisional ? { certified_amount: val, certified_qty: 0 } : { certified_qty: val };
+        const result = await certifyIpcLineItemAction(projectId, lineId, payload)
         if (result.success) {
             toast.success("Certified quantity saved.")
         } else {
             toast.error(result.error)
             // Revert on error
-            setEditableLines(prev => ({
-                ...prev,
-                [lineId]: { ...prev[lineId], certs: lineItems.find(l => l.id === lineId).certified_qty.toString() }
-            }))
+            setEditableLines(prev => {
+                const item = lineItems.find(l => l.id === lineId);
+                const prevVal = item.contract_boq_nodes.is_provisional ? item.certified_amount : item.certified_qty;
+                return {
+                    ...prev,
+                    [lineId]: { ...prev[lineId], certs: prevVal?.toString() || "0" }
+                }
+            })
         }
     }
 
@@ -134,7 +146,10 @@ export function IpcDetailView({
                         <div>
                             <p className="text-sm text-slate-500 mb-1">Total Base Value</p>
                             <p className="font-semibold text-slate-900">
-                                LKR {formatLKR(lineItems.reduce((sum, item) => sum + (item.contract_boq_nodes.baseline_qty * item.contract_boq_nodes.baseline_rate_lkr), 0))}
+                                LKR {formatLKR(lineItems.reduce((sum, item) => {
+                                    const node = item.contract_boq_nodes;
+                                    return sum + (node.is_provisional ? (node.provisional_amount || 0) : (node.baseline_qty * node.baseline_rate_lkr));
+                                }, 0))}
                             </p>
                         </div>
                     </CardContent>
@@ -189,24 +204,29 @@ export function IpcDetailView({
                             <th className="p-3 text-slate-600 font-semibold">Description</th>
                             <th className="p-3 text-slate-600 font-semibold text-center w-20">UoM</th>
                             <th className="p-3 text-slate-600 font-semibold text-right w-24">Unit Rate</th>
-                            <th className="p-3 text-slate-600 font-semibold text-right w-32 border-l border-slate-200 bg-slate-100">Claimed Qty</th>
-                            <th className="p-3 text-slate-600 font-semibold text-right w-32 border-l border-slate-200 bg-indigo-50">Certified Qty</th>
+                            <th className="p-3 text-slate-600 font-semibold text-right w-32 border-l border-slate-200 bg-slate-100">Claim (Qty/Amt)</th>
+                            <th className="p-3 text-slate-600 font-semibold text-right w-32 border-l border-slate-200 bg-indigo-50">Cert (Qty/Amt)</th>
                             <th className="p-3 text-slate-600 font-semibold text-right w-32">Cert. Value</th>
                         </tr>
                     </thead>
                     <tbody>
                         {lineItems.map(item => {
                             const node = item.contract_boq_nodes
-                            const certValue = (parseFloat(editableLines[item.id]?.certs) || 0) * node.baseline_rate_lkr
+                            const certValue = node.is_provisional
+                                ? (parseFloat(editableLines[item.id]?.certs) || 0)
+                                : (parseFloat(editableLines[item.id]?.certs) || 0) * node.baseline_rate_lkr
 
                             return (
                                 <tr key={item.id} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
-                                    <td className="p-3 font-medium text-slate-900">{node.cesmm3_code || '-'}</td>
+                                    <td className="p-3 font-medium text-slate-900">
+                                        {node.cesmm3_code || '-'}
+                                        {node.is_provisional && <Badge variant="secondary" className="ml-2 text-[10px] uppercase">Prov</Badge>}
+                                    </td>
                                     <td className="p-3 text-slate-700 max-w-[300px] truncate" title={node.description}>
                                         {node.description}
                                     </td>
-                                    <td className="p-3 text-center text-slate-500">{node.uom}</td>
-                                    <td className="p-3 text-right text-slate-700">{formatLKR(node.baseline_rate_lkr)}</td>
+                                    <td className="p-3 text-center text-slate-500">{node.is_provisional ? 'Sum' : node.uom}</td>
+                                    <td className="p-3 text-right text-slate-700">{node.is_provisional ? '-' : formatLKR(node.baseline_rate_lkr)}</td>
 
                                     {/* Claim Column (Editable in Draft) */}
                                     <td className="p-3 border-l border-slate-200 bg-slate-50/50">
@@ -216,14 +236,16 @@ export function IpcDetailView({
                                                     <Input
                                                         type="number"
                                                         step="any"
-                                                        className="w-20 h-8 text-right px-2"
+                                                        className="w-24 h-8 text-right px-2"
                                                         value={editableLines[item.id]?.claims ?? ''}
                                                         onChange={e => handleLineChange(item.id, 'claims', e.target.value)}
                                                         onBlur={() => saveClaim(item.id)}
                                                     />
                                                 </>
                                             ) : (
-                                                <span className="font-medium text-slate-700 pr-2">{item.claimed_qty}</span>
+                                                <span className="font-medium text-slate-700 pr-2">
+                                                    {node.is_provisional ? formatLKR(item.claimed_amount || 0) : item.claimed_qty}
+                                                </span>
                                             )}
                                         </div>
                                     </td>
@@ -236,15 +258,15 @@ export function IpcDetailView({
                                                     <Input
                                                         type="number"
                                                         step="any"
-                                                        className="w-20 h-8 text-right px-2 border-indigo-200 focus-visible:ring-indigo-500"
+                                                        className="w-24 h-8 text-right px-2 border-indigo-200 focus-visible:ring-indigo-500"
                                                         value={editableLines[item.id]?.certs ?? ''}
                                                         onChange={e => handleLineChange(item.id, 'certs', e.target.value)}
                                                         onBlur={() => saveCert(item.id)}
                                                     />
                                                 </>
                                             ) : (
-                                                <span className={`font-semibold pr-2 ${item.certified_qty > 0 ? 'text-indigo-700' : 'text-slate-400'}`}>
-                                                    {item.certified_qty}
+                                                <span className={`font-semibold pr-2 ${certValue > 0 ? 'text-indigo-700' : 'text-slate-400'}`}>
+                                                    {node.is_provisional ? formatLKR(item.certified_amount || 0) : item.certified_qty}
                                                 </span>
                                             )}
                                         </div>
@@ -274,8 +296,10 @@ export function IpcDetailView({
                         header={header}
                         grossCertifiedAmount={grossCertifiedAmount}
                         projectId={projectId}
-                        totalContractValue={lineItems.reduce((sum, item) =>
-                            sum + (item.contract_boq_nodes.baseline_qty * item.contract_boq_nodes.baseline_rate_lkr), 0)}
+                        totalContractValue={lineItems.reduce((sum, item) => {
+                            const node = item.contract_boq_nodes;
+                            return sum + (node.is_provisional ? (node.provisional_amount || 0) : (node.baseline_qty * node.baseline_rate_lkr));
+                        }, 0)}
                         previousRetentionTotal={header.previous_retention_total || 0}
                     />
                 </div>

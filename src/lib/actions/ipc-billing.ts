@@ -128,9 +128,14 @@ export async function updateIpcClaimAction(
         return { success: false, error: validated.error.issues[0].message }
     }
 
+    const updateData: any = { claimed_qty: validated.data.claimed_qty };
+    if (validated.data.claimed_amount !== undefined) {
+        updateData.claimed_amount = validated.data.claimed_amount;
+    }
+
     const { error } = await supabase
         .from('ipc_line_items')
-        .update({ claimed_qty: validated.data.claimed_qty })
+        .update(updateData)
         .eq('id', lineItemId)
 
     if (error) {
@@ -172,10 +177,15 @@ export async function certifyIpcLineItemAction(
         return { success: false, error: validated.error.issues[0].message }
     }
 
+    const updateData: any = { certified_qty: validated.data.certified_qty };
+    if (validated.data.certified_amount !== undefined) {
+        updateData.certified_amount = validated.data.certified_amount;
+    }
+
     // Try updating. The database trigger check_overbilling() will RAISE EXCEPTION if limits exceeded.
     const { error } = await supabase
         .from('ipc_line_items')
-        .update({ certified_qty: validated.data.certified_qty })
+        .update(updateData)
         .eq('id', lineItemId)
 
     if (error) {
@@ -234,14 +244,19 @@ export async function updateIpcStatusAction(
             .from('ipc_line_items')
             .select(`
                 certified_qty,
-                contract_boq_nodes ( baseline_rate_lkr )
+                certified_amount,
+                contract_boq_nodes ( baseline_rate_lkr, is_provisional )
             `)
             .eq('ipc_header_id', ipcId)
 
         let grossCertified = 0
         if (lines) {
             grossCertified = lines.reduce((sum, item: any) => {
-                return sum + (item.certified_qty * (item.contract_boq_nodes?.baseline_rate_lkr || 0))
+                const node = item.contract_boq_nodes;
+                if (node?.is_provisional) {
+                    return sum + (Number(item.certified_amount) || 0);
+                }
+                return sum + (Number(item.certified_qty) * (Number(node?.baseline_rate_lkr) || 0));
             }, 0)
         }
 
@@ -322,7 +337,9 @@ export async function getIpcDetailsAction(projectId: string, ipcId: string): Pro
         .select(`
             id,
             claimed_qty,
+            claimed_amount,
             certified_qty,
+            certified_amount,
             contract_boq_nodes (
                 id,
                 cesmm3_code,
@@ -331,7 +348,9 @@ export async function getIpcDetailsAction(projectId: string, ipcId: string): Pro
                 baseline_qty,
                 baseline_rate_lkr,
                 sort_order,
-                path
+                path,
+                is_provisional,
+                provisional_amount
             )
         `)
         .eq('ipc_header_id', ipcId)

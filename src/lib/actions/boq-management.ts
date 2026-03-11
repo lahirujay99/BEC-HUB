@@ -7,6 +7,16 @@ import { createLogger } from "@/lib/logger"
 const logger = createLogger('boq-management')
 
 /**
+ * Safely parses string numbers with commas into floats
+ */
+function sanitizeNumeric(val: any): number {
+    if (val == null) return 0;
+    const cleanStr = String(val).replace(/,/g, '');
+    const num = Number(cleanStr);
+    return isNaN(num) ? 0 : num;
+}
+
+/**
  * Commits the validated BOQ hierarchy into the immutable `contract_boq_nodes` table.
  */
 export async function commitBOQAction(projectId: string, rows: any[]) {
@@ -33,26 +43,33 @@ export async function commitBOQAction(projectId: string, rows: any[]) {
         cesmm3_code: row.cesmm3_code || null,
         description: row.description,
         uom: row.uom || null,
-        baseline_qty: row.qty || 0,
-        baseline_rate_lkr: row.rate || 0,
-        is_provisional: false, // Defaulting to false, can be toggled later if needed
+        baseline_qty: sanitizeNumeric(row.qty),
+        baseline_rate_lkr: sanitizeNumeric(row.rate),
+        is_provisional: row.is_provisional ?? false,
+        provisional_amount: row.is_provisional ? sanitizeNumeric(row.amount) : 0,
         version: 1,            // Initial baseline
         is_locked: false       // Starts unlocked until intentionally locked
     }))
 
-    const { error: insertError } = await supabase
-        .from('contract_boq_nodes')
-        .insert(formattedNodes)
+    // 3. Chunking to avoid Vercel payload limits/timeouts on 5,000+ row BOQs
+    const chunkSize = 500;
+    for (let i = 0; i < formattedNodes.length; i += chunkSize) {
+        const chunk = formattedNodes.slice(i, i + chunkSize);
+        
+        const { error: insertError } = await supabase
+            .from('contract_boq_nodes')
+            .insert(chunk)
 
-    if (insertError) {
-        logger.error({ err: insertError, projectId, rowsCount: rows.length }, "BOQ Commit Error");
+        if (insertError) {
+            logger.error({ err: insertError, projectId, chunkStart: i, chunkSize }, "BOQ Commit Chunk Error");
 
-        // Handle uniqueness error (e.g., trying to insert when there's already a BOQ)
-        if (insertError.code === '23505') {
-            return { success: false, error: "A BOQ path conflict occurred. Has this BOQ already been imported?" }
+            // Handle uniqueness error (e.g., trying to insert when there's already a BOQ path conflict)
+            if (insertError.code === '23505') {
+                return { success: false, error: "A BOQ path conflict occurred. Has this BOQ already been imported?" }
+            }
+
+            return { success: false, error: `Failed to save BOQ chunk [${i} to ${i + chunkSize}]: ` + insertError.message }
         }
-
-        return { success: false, error: "Failed to save BOQ to database: " + insertError.message }
     }
 
     revalidatePath(`/dashboard/projects/${projectId}/contract`)
