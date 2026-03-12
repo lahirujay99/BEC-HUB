@@ -156,6 +156,16 @@ export async function updateVariationStatusAction(
         }
     }
 
+    const { data: variation, error: fetchError } = await supabase
+        .from('variation_ledger')
+        .select('*')
+        .eq('id', variationId)
+        .single()
+
+    if (fetchError || !variation) {
+        return { success: false, error: "Variation not found." }
+    }
+
     const updates: any = {
         status: validated.data.status,
         updated_at: new Date().toISOString()
@@ -169,7 +179,7 @@ export async function updateVariationStatusAction(
         updates.rejection_reason = validated.data.rejection_reason
     }
 
-    const { data, error } = await supabase
+    const { data: updatedVariation, error: updateError } = await supabase
         .from('variation_ledger')
         .update(updates)
         .eq('id', variationId)
@@ -177,14 +187,60 @@ export async function updateVariationStatusAction(
         .select()
         .single()
 
-    if (error) {
-        console.error("Update Variation Status Error:", error)
+    if (updateError) {
+        console.error("Update Variation Status Error:", updateError)
         return { success: false, error: "Failed to update variation status." }
+    }
+
+    // SSR AUTO-CREATION LOGIC
+    if (validated.data.status === 'Approved' && variation.variation_type === 'SSR' && !variation.boq_node_id) {
+        try {
+            // 1. Generate a path for the new SSR item
+            // We'll put them in a dedicated 'SSR' root or just at the top level
+            // To keep it simple and clean, let's use a count-based suffix
+            const { count } = await supabase
+                .from('contract_boq_nodes')
+                .select('*', { count: 'exact', head: true })
+                .eq('project_id', projectId)
+                .ilike('path', 'SSR%')
+
+            const ssrIndex = (count || 0) + 1
+            const ssrPath = `SSR_${String(ssrIndex).padStart(3, '0')}`
+
+            // 2. Create the node
+            const { data: newNode, error: nodeError } = await supabase
+                .from('contract_boq_nodes')
+                .insert({
+                    project_id: projectId,
+                    path: ssrPath,
+                    sort_order: 9000 + ssrIndex, // High number to keep them grouped at bottom
+                    is_leaf: true,
+                    description: variation.description,
+                    uom: variation.uom,
+                    baseline_qty: 0,
+                    baseline_rate_lkr: 0 // View will pick up the override rate from the variation
+                })
+                .select()
+                .single()
+
+            if (nodeError) throw nodeError
+
+            // 3. Link the variation to the new node so it appears in v_revised_boq
+            await supabase
+                .from('variation_ledger')
+                .update({ boq_node_id: newNode.id })
+                .eq('id', variationId)
+
+        } catch (err) {
+            console.error("SSR BOQ Node Creation Error:", err)
+            // We don't fail the whole action here because the status is already updated
+            // but we might want to log this specifically.
+        }
     }
 
     revalidatePath(`/dashboard/projects/${projectId}/contract`)
     revalidatePath(`/dashboard/projects/${projectId}/variations`)
-    return { success: true, data }
+    return { success: true, data: updatedVariation }
 }
 
 /**

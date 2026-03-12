@@ -8,8 +8,10 @@ import {
     getExpandedRowModel,
     useReactTable,
     ColumnDef,
+    getFilteredRowModel,
 } from "@tanstack/react-table"
-import { ChevronRight, ChevronDown, PackageOpen } from "lucide-react"
+import { ChevronRight, ChevronDown, PackageOpen, Search, Star } from "lucide-react"
+import { Input } from "@/components/ui/input"
 import Link from "next/link"
 
 const formatLKR = (amount: number) => {
@@ -35,7 +37,8 @@ export function BOQTreeGrid({
     data: BOQNodeView[];
     projectId: string
 }) {
-    const [expanded, setExpanded] = useState({})
+    const [expanded, setExpanded] = useState<Record<string, boolean>>({ "true": true }) // Expand all by default initially
+    const [globalFilter, setGlobalFilter] = useState("")
 
     // Convert flat parent-child ordered list to a tree structure required by TanStack React Table
     // Since we sorted by ltree path (e.g., A, A.B, A.C, A.C.D), we can build the tree sequentially.
@@ -43,23 +46,48 @@ export function BOQTreeGrid({
         const rootNodes: (BOQNodeView & { subRows?: any[] })[] = []
         const nodeMap: Record<string, any> = {}
 
+        // 1. Build the full map
         data.forEach(node => {
-            const parentPath = node.path.includes('.') ? node.path.substring(0, node.path.lastIndexOf('.')) : null
-
             const treeNode = { ...node, subRows: [] }
             nodeMap[node.path] = treeNode
+        })
+
+        // 2. Build Hierarchy
+        data.forEach(node => {
+            const parentPath = node.path.includes('.') ? node.path.substring(0, node.path.lastIndexOf('.')) : null
+            const treeNode = nodeMap[node.path]
 
             if (parentPath && nodeMap[parentPath]) {
-                // Child node
                 nodeMap[parentPath].subRows.push(treeNode)
             } else {
-                // Root node
                 rootNodes.push(treeNode)
             }
         })
 
+        // 3. Filter if search exists
+        if (globalFilter.trim()) {
+            const filterTerm = globalFilter.toLowerCase()
+            
+            const filterNodes = (nodes: any[]): any[] => {
+                return nodes.map(node => {
+                    const matches = 
+                        node.description.toLowerCase().includes(filterTerm) || 
+                        (node.cesmm3_code && node.cesmm3_code.toLowerCase().includes(filterTerm))
+                    
+                    const filteredSubRows = node.subRows ? filterNodes(node.subRows) : []
+                    
+                    if (matches || filteredSubRows.length > 0) {
+                        return { ...node, subRows: filteredSubRows }
+                    }
+                    return null
+                }).filter(Boolean) as any[]
+            }
+            
+            return filterNodes(rootNodes)
+        }
+
         return rootNodes
-    }, [data])
+    }, [data, globalFilter])
 
     const summary = useMemo(() => {
         let baseTotal = 0
@@ -99,9 +127,17 @@ export function BOQTreeGrid({
                             <div className="w-[14px] flex-shrink-0"></div>
                         )}
                         <div>
-                            <span className={`text-sm ${isHeader ? 'font-bold text-slate-800' : 'text-slate-600'}`}>
-                                {getValue<string>()}
-                            </span>
+                            <div className="flex items-center gap-2">
+                                <span className={`text-sm ${isHeader ? 'font-bold text-slate-800' : 'text-slate-600'}`}>
+                                    {getValue<string>()}
+                                </span>
+                                {row.original.path.startsWith('SSR') && (
+                                    <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold uppercase tracking-wider border border-amber-200 flex items-center gap-1">
+                                        <Star size={8} fill="currentColor" />
+                                        Star Rate
+                                    </span>
+                                )}
+                            </div>
                             {row.original.cesmm3_code && (
                                 <span className="block text-xs font-mono text-slate-400 mt-0.5">
                                     {row.original.cesmm3_code}
@@ -189,6 +225,7 @@ export function BOQTreeGrid({
         getSubRows: row => row.subRows,
         getCoreRowModel: getCoreRowModel(),
         getExpandedRowModel: getExpandedRowModel(),
+        getFilteredRowModel: getFilteredRowModel(),
         // Expand top level by default
         initialState: {
             expanded: true,
@@ -231,6 +268,31 @@ export function BOQTreeGrid({
                     <p className="text-sm text-emerald-600 font-medium mb-1">Total Certified</p>
                     <p className="text-xl font-bold text-emerald-700">LKR {formatLKR(summary.certifiedTotal)}</p>
                     <p className="text-xs text-emerald-500 mt-1">{(summary.certifiedTotal / summary.revisedTotal * 100 || 0).toFixed(1)}% of Revised Value</p>
+                </div>
+            </div>
+
+            <div className="flex items-center gap-4 py-2">
+                <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 size-4" />
+                    <Input 
+                        placeholder="Filter items by code or description..."
+                        className="pl-10 bg-white border-slate-200 h-10 ring-offset-indigo-500"
+                        value={globalFilter}
+                        onChange={(e) => {
+                            setGlobalFilter(e.target.value)
+                            if (e.target.value.trim() !== '') {
+                                setExpanded(true)
+                            }
+                        }}
+                    />
+                </div>
+                <div className="text-xs text-slate-400 font-medium">
+                    {globalFilter.trim() ? `${data.length - data.length} items hidden` : ''}
+                    {globalFilter.trim() && (
+                        <span className="bg-slate-100 px-2 py-1 rounded-full text-slate-600">
+                            Showing filtered results
+                        </span>
+                    )}
                 </div>
             </div>
 

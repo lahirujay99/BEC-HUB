@@ -6,11 +6,12 @@ export const VariationStatusEnum = z.enum(["Draft", "Pending", "Approved", "Reje
 export const VariationSchema = z.object({
     id: z.string().uuid().optional(),
     project_id: z.string().uuid(),
-    boq_node_id: z.string().uuid(),
+    boq_node_id: z.string().uuid().nullable().optional(), // made nullable for SSR
 
     variation_type: VariationTypeEnum,
     reference_no: z.string().min(1, "Reference number is required"),
     description: z.string().min(1, "Description is required"),
+    uom: z.string().nullable().optional(), // added for SSR
 
     qty_delta: z.number().nullable().optional(),
     rate_override_lkr: z.number().nullable().optional(),
@@ -25,22 +26,40 @@ export const VariationSchema = z.object({
 
     created_at: z.string().optional(),
     updated_at: z.string().optional()
-}).refine((data) => {
+}).superRefine((data, ctx) => {
     if (data.variation_type === "OMISSION" && (data.qty_delta ?? 0) >= 0) {
-        return false;
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Omission variations must have a negative quantity delta.",
+            path: ["qty_delta"]
+        });
     }
-    return true;
-}, {
-    message: "Omission variations must have a negative quantity delta.",
-    path: ["qty_delta"]
-}).refine((data) => {
-    if (data.variation_type === "SSR" && (data.rate_override_lkr === null || data.rate_override_lkr === undefined)) {
-        return false;
+
+    if (data.variation_type === "SSR") {
+        if (data.rate_override_lkr == null) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: "SSR variations require an agreed rate.",
+                path: ["rate_override_lkr"]
+            });
+        }
+        if ((data.qty_delta ?? 0) <= 0) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: "SSR variations require a positive quantity.",
+                path: ["qty_delta"]
+            });
+        }
+    } else {
+        // EWO or OMISSION requires an existing target BOQ item
+        if (!data.boq_node_id) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: "EWO and OMISSION variations require a target BOQ item.",
+                path: ["boq_node_id"]
+            });
+        }
     }
-    return true;
-}, {
-    message: "SSR variations require a new rate override.",
-    path: ["rate_override_lkr"]
 });
 
 export type Variation = z.infer<typeof VariationSchema>;

@@ -82,7 +82,7 @@ export function BOQNodePicker({
                     </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-[500px] p-0 shadow-xl pointer-events-auto" align="start" side="top" sideOffset={8} collisionPadding={16}>
-                    <Command className="border border-slate-200" shouldFilter={false}>
+                    <Command className="border border-slate-200">
                         <CommandInput placeholder="Search by code, description..." className="border-none" />
                         <CommandList className="max-h-[250px] overflow-y-auto overscroll-contain">
                             <CommandEmpty className="py-6 text-center text-sm text-slate-500">

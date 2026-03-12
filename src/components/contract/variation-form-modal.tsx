@@ -24,14 +24,15 @@ export function VariationFormModal({ isOpen, onClose, projectId, boqNodes }: Var
     const [type, setType] = useState("EWO")
     const [refNo, setRefNo] = useState("")
     const [description, setDescription] = useState("")
-    const [boqNodeId, setBoqNodeId] = useState("")
+    const [boqNodeId, setBoqNodeId] = useState<string | undefined>(undefined)
     const [qtyDelta, setQtyDelta] = useState("")
     const [rateOverride, setRateOverride] = useState("")
+    const [uom, setUom] = useState("")
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
 
-        if (!boqNodeId) {
+        if (type !== 'SSR' && !boqNodeId) {
             toast.error("Please select a target BOQ item.")
             return
         }
@@ -42,10 +43,11 @@ export function VariationFormModal({ isOpen, onClose, projectId, boqNodes }: Var
             variation_type: type as any,
             reference_no: refNo,
             description: description,
-            boq_node_id: boqNodeId,
+            boq_node_id: type === 'SSR' ? null : boqNodeId,
             project_id: projectId,
             qty_delta: parseFloat(qtyDelta) || 0,
-            rate_override_lkr: type === 'SSR' ? (parseFloat(rateOverride) || null) : null
+            rate_override_lkr: type === 'SSR' ? (parseFloat(rateOverride) || null) : null,
+            uom: type === 'SSR' ? uom : null,
         }
 
         // Auto-correct qty sign for omission
@@ -63,7 +65,8 @@ export function VariationFormModal({ isOpen, onClose, projectId, boqNodes }: Var
                 setDescription("")
                 setQtyDelta("")
                 setRateOverride("")
-                setBoqNodeId("")
+                setUom("")
+                setBoqNodeId(undefined)
 
                 onClose()
             } else {
@@ -115,28 +118,52 @@ export function VariationFormModal({ isOpen, onClose, projectId, boqNodes }: Var
                         </div>
                     </div>
 
-                    <div className="space-y-2">
-                        <Label>Target BOQ Item</Label>
-                        <BOQNodePicker 
-                            nodes={boqNodes}
-                            value={boqNodeId}
-                            onChange={setBoqNodeId}
-                        />
-                    </div>
+                    {type !== 'SSR' ? (
+                        <div className="space-y-2">
+                            <Label>Target BOQ Item</Label>
+                            <BOQNodePicker 
+                                nodes={boqNodes}
+                                value={boqNodeId || ""}
+                                onChange={setBoqNodeId}
+                            />
+                        </div>
+                    ) : (
+                        <div className="bg-indigo-50/80 p-3 rounded-lg border border-indigo-100 mb-2">
+                            <h4 className="text-xs font-semibold text-indigo-800 mb-1 flex items-center">
+                                ℹ️ Making a new BOQ Item
+                            </h4>
+                            <p className="text-xs text-indigo-700/80 leading-relaxed">
+                                SSR items are for new work not in the original BOQ. A new BOQ line item will be created when approved.
+                            </p>
+                        </div>
+                    )}
 
-                    <div className="space-y-2">
-                        <Label>Description of Change</Label>
-                        <Input
-                            required
-                            placeholder="Reason for variation..."
-                            value={description}
-                            onChange={e => setDescription(e.target.value)}
-                        />
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className={`space-y-2 ${type === 'SSR' ? 'md:col-span-2' : 'col-span-full'}`}>
+                            <Label>{type === 'SSR' ? 'New Item Description' : 'Description of Change'}</Label>
+                            <Input
+                                required
+                                placeholder={type === 'SSR' ? "E.g. Extra concrete casing..." : "Reason for variation..."}
+                                value={description}
+                                onChange={e => setDescription(e.target.value)}
+                            />
+                        </div>
+                        {type === 'SSR' && (
+                            <div className="space-y-2">
+                                <Label>UOM</Label>
+                                <Input
+                                    required
+                                    placeholder="e.g. m3"
+                                    value={uom}
+                                    onChange={e => setUom(e.target.value)}
+                                />
+                            </div>
+                        )}
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
-                            <Label>Quantity {type === 'OMISSION' ? 'Reduction' : 'Addition'}</Label>
+                            <Label>{type === 'SSR' ? 'Quantity' : `Quantity ${type === 'OMISSION' ? 'Reduction' : 'Addition'}`}</Label>
                             <Input
                                 type="number"
                                 step="any"
@@ -148,7 +175,7 @@ export function VariationFormModal({ isOpen, onClose, projectId, boqNodes }: Var
                         </div>
                         {type === 'SSR' && (
                             <div className="space-y-2">
-                                <Label>New Rate Override (LKR)</Label>
+                                <Label>Agreed Rate (LKR)</Label>
                                 <Input
                                     type="number"
                                     step="any"

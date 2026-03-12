@@ -146,10 +146,25 @@ export function VariationList({
                                 <td className="p-3 font-medium text-slate-900">{variation.reference_no}</td>
                                 <td className="p-3">{getTypeBadge(variation.variation_type)}</td>
                                 <td className="p-3">
-                                    <p className="font-medium text-slate-800">{variation.description}</p>
-                                    {variation.boq_node && (
+                                    <div className="flex items-center gap-2">
+                                        <p className="font-medium text-slate-800">{variation.description}</p>
+                                        {variation.variation_type === 'SSR' && (
+                                            <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold uppercase tracking-wide">
+                                                New Item
+                                            </span>
+                                        )}
+                                    </div>
+                                    {variation.variation_type === 'SSR' ? (
+                                        <p className="text-xs text-slate-500 mt-0.5" title="Unit of Measure">
+                                            UOM: <span className="font-semibold text-slate-700">{variation.uom || '-'}</span>
+                                        </p>
+                                    ) : variation.boq_node ? (
                                         <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
                                             Target: {variation.boq_node.description}
+                                        </p>
+                                    ) : (
+                                        <p className="text-[10px] text-slate-400 mt-0.5 italic">
+                                            Missing target link
                                         </p>
                                     )}
                                 </td>
@@ -229,7 +244,7 @@ export function VariationList({
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
                 projectId={projectId}
-                boqNodes={boqNodes.filter(n => n.is_leaf)}
+                boqNodes={boqNodes.map(n => ({ ...n, is_header: !n.is_leaf }))}
             />
         </div>
     )

@@ -44,11 +44,8 @@ export function IpcFinancialsSettings({
     const othAmt = parseFloat(otherDeductions) || 0
 
     const totalDeductions = advAmt + retAmt + othAmt
-
-    // Net = (Gross - Deductions) + VAT. (Assuming standard 18% on Taxable Amount)
-    const taxableAmount = grossCertifiedAmount - totalDeductions
-    const pVat = taxableAmount * 0.18
-    const pNet = taxableAmount + pVat
+    const pVat = grossCertifiedAmount * 0.18
+    const pNet = (grossCertifiedAmount + pVat) - totalDeductions
 
     const isDirty = (
         parseFloat(advanceRecovery) !== (header.advance_recovery_amount || 0) ||
