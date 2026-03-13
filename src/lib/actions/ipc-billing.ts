@@ -1,7 +1,7 @@
 "use server"
 
 import { createClient } from "@/utils/supabase/server"
-import { CreateIpcInput, CreateIpcSchema, UpdateIpcLineItemInput, UpdateIpcLineItemSchema, UpdateIpcStatusInput, UpdateIpcStatusSchema, CertifyIpcLineItemInput, CertifyIpcLineItemSchema, UpdateIpcFinancialsInput, UpdateIpcFinancialsSchema } from "@/lib/schemas/ipc-billing"
+import { CreateIpcInput, CreateIpcSchema, UpdateIpcLineItemInput, UpdateIpcLineItemSchema, UpdateIpcStatusInput, UpdateIpcStatusSchema, CertifyIpcLineItemInput, CertifyIpcLineItemSchema, UpdateIpcFinancialsInput, UpdateIpcFinancialsSchema, UpdateProjectFinancialSettingsSchema } from "@/lib/schemas/ipc-billing"
 import { revalidatePath } from "next/cache"
 
 export type ActionResponse<T = any> = {
@@ -39,7 +39,8 @@ export async function createIpcAction(
             ipc_number: validated.data.ipc_number,
             period_start: validated.data.period_start,
             period_end: validated.data.period_end,
-            status: 'Draft'
+            status: 'Draft',
+            idempotency_key: validated.data.idempotency_key || null
         })
         .select()
         .single()
@@ -47,6 +48,14 @@ export async function createIpcAction(
     if (headerError) {
         console.error("Create IPC Error:", headerError)
         if (headerError.code === '23505') {
+            if (validated.data.idempotency_key && headerError.message.includes('idempotency_key')) {
+                const { data: existing } = await supabase
+                    .from('ipc_headers')
+                    .select('*')
+                    .eq('idempotency_key', validated.data.idempotency_key)
+                    .single()
+                if (existing) return { success: true, data: existing }
+            }
             return { success: false, error: "An IPC with this number already exists for this project." }
         }
         return { success: false, error: "Failed to create IPC header." }
@@ -80,10 +89,10 @@ export async function createIpcAction(
 
         if (linesError) {
             console.error("Failed to insert IPC line items:", linesError)
-            // Rollback: delete the orphaned header
+            // Rollback: soft-delete the orphaned header
             await supabase
                 .from('ipc_headers')
-                .delete()
+                .update({ deleted_at: new Date().toISOString() })
                 .eq('id', header.id)
             return { success: false, error: "Failed to populate BOQ line items. IPC was not created." }
         }
@@ -103,6 +112,7 @@ export async function getProjectIpcsAction(projectId: string): Promise<ActionRes
         .from('ipc_headers')
         .select('*')
         .eq('project_id', projectId)
+        .is('deleted_at', null)
         .order('ipc_number', { ascending: false })
 
     if (error) {
@@ -220,9 +230,21 @@ export async function updateIpcStatusAction(
         return { success: false, error: "Authentication required" }
     }
 
+    // Fetch current version for optimistic locking
+    const { data: currentIpc, error: fetchError } = await supabase
+        .from('ipc_headers')
+        .select('version')
+        .eq('id', ipcId)
+        .single()
+
+    if (fetchError || !currentIpc) {
+        return { success: false, error: "IPC not found." }
+    }
+
     const updates: any = {
         status: validated.data.status,
-        updated_at: new Date().toISOString()
+        updated_at: new Date().toISOString(),
+        version: currentIpc.version + 1
     }
 
     if (validated.data.status === 'Certified') {
@@ -245,18 +267,31 @@ export async function updateIpcStatusAction(
             .select(`
                 certified_qty,
                 certified_amount,
-                contract_boq_nodes ( baseline_rate_lkr, is_provisional )
+                boq_node_id,
+                contract_boq_nodes ( is_provisional )
             `)
             .eq('ipc_header_id', ipcId)
 
         let grossCertified = 0
         if (lines) {
+            // Fetch effective rates from v_revised_boq (includes variation rate overrides for SSR)
+            const boqNodeIds = lines.map((l: any) => l.boq_node_id).filter(Boolean)
+            const { data: revisedNodes } = await supabase
+                .from('v_revised_boq')
+                .select('id, effective_rate')
+                .in('id', boqNodeIds)
+
+            const rateMap = new Map(
+                (revisedNodes || []).map((n: any) => [n.id, Number(n.effective_rate) || 0])
+            )
+
             grossCertified = lines.reduce((sum, item: any) => {
                 const node = item.contract_boq_nodes;
                 if (node?.is_provisional) {
                     return sum + (Number(item.certified_amount) || 0);
                 }
-                return sum + (Number(item.certified_qty) * (Number(node?.baseline_rate_lkr) || 0));
+                const rate = rateMap.get(item.boq_node_id) || 0;
+                return sum + (Number(item.certified_qty) * rate);
             }, 0)
         }
 
@@ -273,16 +308,25 @@ export async function updateIpcStatusAction(
 
         const totalDeductions = adv + ret + oth
 
-        // VAT calculation (18% on the Gross Certified) 
-        // Note: VAT calculation standard usually applies to Gross, sometimes Net. Assuming Gross for typical BOQ.
-        const vat = grossCertified * 0.18
+        // Fetch project VAT settings (configurable, not hardcoded)
+        const { data: projectSettings } = await supabase
+            .from('projects')
+            .select('has_vat, vat_rate')
+            .eq('id', projectId)
+            .single()
 
-        // Net Payment Due = Gross - Deductions + VAT
-        const netPayment = (grossCertified - totalDeductions) + vat
+        // VAT on NET after deductions (per FIDIC Clause 14.1 standard)
+        const netBeforeVat = grossCertified - totalDeductions
+        const vatRatePct = projectSettings?.has_vat ? (Number(projectSettings.vat_rate) || 18) : 0
+        const vat = netBeforeVat * (vatRatePct / 100)
+
+        // Net Payment Due = (Gross - Deductions) + VAT
+        const netPayment = netBeforeVat + vat
 
         updates.gross_certified_amount = grossCertified
         updates.vat_amount = vat
         updates.net_payment_due = netPayment
+        updates.vat_withheld_amount = 0 // Default; override via Edit Financials if needed // FIX: Populating column
     }
 
     if (validated.data.status === 'Paid') {
@@ -297,15 +341,21 @@ export async function updateIpcStatusAction(
         }
     }
 
-    const { error } = await supabase
+    const { error, data: updatedData } = await supabase
         .from('ipc_headers')
         .update(updates)
         .eq('id', ipcId)
         .eq('project_id', projectId)
+        .eq('version', currentIpc.version) // Optimistic lock check
+        .select()
 
     if (error) {
         console.error("Update IPC Status Error:", error)
         return { success: false, error: "Failed to update IPC status." }
+    }
+
+    if (!updatedData || updatedData.length === 0) {
+        return { success: false, error: "The IPC has been modified by another user. Please refresh and try again." }
     }
 
     revalidatePath(`/dashboard/projects/${projectId}/contract`)
@@ -384,6 +434,7 @@ export async function getIpcDetailsAction(projectId: string, ipcId: string): Pro
         .select('retention_held_amount')
         .eq('project_id', projectId)
         .neq('id', ipcId)
+        .is('deleted_at', null)
         .in('status', ['Certified', 'Paid'])
 
     const previousRetentionTotal = (otherIpcs || [])
@@ -462,6 +513,7 @@ export async function updateIpcFinancialsAction(
                 .select('retention_held_amount')
                 .eq('project_id', projectId)
                 .neq('id', ipcId) // Exclude current IPC
+                .is('deleted_at', null)
                 .in('status', ['Certified', 'Paid'])
 
             const previousRetention = (otherIpcs || [])
@@ -497,5 +549,45 @@ export async function updateIpcFinancialsAction(
 
     revalidatePath(`/dashboard/projects/${projectId}/contract`)
     revalidatePath(`/dashboard/projects/${projectId}/contract/ipc/${ipcId}`)
+    return { success: true }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// Update Project Financial Settings (VAT, Retention)
+// ══════════════════════════════════════════════════════════════════
+export async function updateProjectFinancialSettingsAction(
+    projectId: string,
+    input: { vat_rate?: number; retention_rate_per_ipc?: number; retention_ceiling_pct?: number }
+) {
+    const supabase = await createClient()
+
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) {
+        return { success: false, error: "Authentication required" }
+    }
+
+    // Validate with Zod schema
+    const validated = UpdateProjectFinancialSettingsSchema.safeParse(input)
+    if (!validated.success) {
+        return { success: false, error: validated.error.issues.map((e: { message: string }) => e.message).join(', ') }
+    }
+
+    // Build update payload (only include fields that were provided)
+    const updates: Record<string, any> = { updated_at: new Date().toISOString() }
+    if (validated.data.vat_rate !== undefined) updates.vat_rate = validated.data.vat_rate
+    if (validated.data.retention_rate_per_ipc !== undefined) updates.retention_rate_per_ipc = validated.data.retention_rate_per_ipc
+    if (validated.data.retention_ceiling_pct !== undefined) updates.retention_ceiling_pct = validated.data.retention_ceiling_pct
+
+    const { error } = await supabase
+        .from('projects')
+        .update(updates)
+        .eq('id', projectId)
+
+    if (error) {
+        console.error("Update Project Financial Settings Error:", error)
+        return { success: false, error: "Failed to update project financial settings." }
+    }
+
+    revalidatePath(`/dashboard/projects/${projectId}/contract`)
     return { success: true }
 }

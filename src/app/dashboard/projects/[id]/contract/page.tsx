@@ -10,6 +10,7 @@ import { VariationList } from "@/components/contract/variation-list"
 import { getProjectIpcsAction } from "@/lib/actions/ipc-billing"
 import { IpcList } from "@/components/contract/ipc-list"
 import { ProjectFinancialDashboard } from "@/components/contract/project-financial-dashboard"
+import { EditFinancialSettingsModal } from "@/components/contract/edit-financials-modal"
 import {
     FileText,
     Calendar,
@@ -62,6 +63,9 @@ export default async function ContractDataPage({
       contract_value,
       contingency_rate,
       has_vat,
+      vat_rate,
+      retention_rate_per_ipc,
+      retention_ceiling_pct,
       variation_notes
     `)
         .eq('id', id)
@@ -87,9 +91,14 @@ export default async function ContractDataPage({
     const baseValue = Number(project.contract_value) || 0
     const contingencyRate = Number(project.contingency_rate) || 10
     const contingencyAmount = baseValue * (contingencyRate / 100)
-    const vatRate = project.has_vat ? 18 : 0 // Assuming 18% VAT (Updated Jan 2024)
+    
+    // Configurable parameters with fallbacks
+    const vatRate = project.has_vat ? (Number(project.vat_rate) || 18) : 0 
     const vatAmount = project.has_vat ? baseValue * (vatRate / 100) : 0
     const totalValue = baseValue + contingencyAmount + vatAmount
+    
+    const retPerIpc = Number(project.retention_rate_per_ipc) || 10
+    const retCeiling = Number(project.retention_ceiling_pct) || 5
 
     // Fetch BOQ Data for the BOQ Tab
     const boqResponse = await getProjectBOQAction(id)
@@ -276,11 +285,19 @@ export default async function ContractDataPage({
                         {/* Financials Card */}
                         <Card className="border-slate-200">
                             <CardHeader className="pb-3">
-                                <CardTitle className="text-base font-semibold text-slate-700 flex items-center gap-2">
-                                    <div className="p-2 rounded-lg bg-emerald-50">
-                                        <Banknote className="h-4 w-4 text-emerald-600" />
+                                <CardTitle className="text-base font-semibold text-slate-700 flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                        <div className="p-2 rounded-lg bg-emerald-50">
+                                            <Banknote className="h-4 w-4 text-emerald-600" />
+                                        </div>
+                                        Financials
                                     </div>
-                                    Financials
+                                    <EditFinancialSettingsModal 
+                                        projectId={id}
+                                        currentVatRate={vatRate}
+                                        currentRetentionRate={retPerIpc}
+                                        currentRetentionCeiling={retCeiling}
+                                    />
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4">
@@ -391,7 +408,14 @@ export default async function ContractDataPage({
                 </TabsContent>
 
                 <TabsContent value="ipcs" className="mt-0">
-                    <IpcList ipcs={ipcsData} projectId={id} />
+                    <IpcList 
+                        ipcs={ipcsData} 
+                        projectId={id}
+                        totalContractValue={totalValue}
+                        vatRatePct={vatRate}
+                        retentionRatePerIpc={retPerIpc}
+                        retentionCeilingPct={retCeiling}
+                    />
                 </TabsContent>
             </Tabs>
         </div>

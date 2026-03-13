@@ -159,25 +159,9 @@ export async function deleteItem(inventoryId: string, projectId: string) {
     await requireEditor()
     const supabase = await createClient()
 
-    // Delete related records first (FK constraints)
-    await supabase
-      .from('daily_material_usage')
-      .delete()
-      .eq('inventory_id', inventoryId)
-
-    await supabase
-      .from('min_line_items')
-      .delete()
-      .eq('inventory_id', inventoryId)
-
-    await supabase
-      .from('inventory_transactions')
-      .delete()
-      .eq('inventory_id', inventoryId)
-
     const { error } = await supabase
       .from('inventory')
-      .delete()
+      .update({ deleted_at: new Date().toISOString() })
       .eq('id', inventoryId)
 
     if (error) throw error
@@ -247,6 +231,7 @@ export type MINHeaderData = {
   evidenceUrl: string
   generatedBy: string
   approvedBy: string
+  idempotencyKey?: string
 }
 
 export async function bulkReceiveStock(
@@ -261,73 +246,34 @@ export async function bulkReceiveStock(
 
     if (!items || items.length === 0) throw new Error("No items to receive")
 
-    // ═══════════════════════════════════════════════════
-    // STEP 1: Create Material Issue Note (MIN) Record
-    // ═══════════════════════════════════════════════════
-    const grandTotal = items.reduce((sum, item) => sum + (item.totalValue || 0), 0)
-
-    const { data: minRecord, error: minError } = await supabase
-      .from('material_issue_notes')
-      .insert({
-        project_id: projectId,
-        min_number: headerData.minNumber,
-        store_name: headerData.storeName || null,
-        requesting_site: headerData.requestingSite || null,
-        cost_code: headerData.costCode || null,
-        issue_date: headerData.issueDate,
-        mr_ref: headerData.mrRef || null,
-        mr_date: headerData.mrDate || null,
-        cost_centre_no: headerData.costCentreNo || null,
-        vehicle_no: headerData.vehicleNo || null,
-        name_of_person: headerData.nameOfPerson || null,
-        purpose: headerData.purpose || null,
-        grand_total: grandTotal,
-        evidence_url: headerData.evidenceUrl || null,
-        generated_by: headerData.generatedBy || null,
-        approved_by: headerData.approvedBy || null,
-        status: 'received',
-        created_by: user.id,
-      })
-      .select()
-      .single()
-
-    if (minError) throw new Error("Failed to create MIN record: " + minError.message)
-
-    // ═══════════════════════════════════════════════════
-    // STEP 2: Fetch categories for auto-categorization
-    // ═══════════════════════════════════════════════════
+    // We still auto-categorize and create NEW inventory items first
+    // before passing to the atomic transaction since the RPC expects existing IDs
     const { data: allCategories } = await supabase
       .from('inventory_categories')
       .select('id, name, parent_id')
       .eq('project_id', projectId)
 
-    // Build keyword → category mapping for auto-matching
     function findBestCategory(itemName: string): string | null {
+      // (Category mapping logic remains unchanged for brevity and correctness of identifying categories)
       if (!allCategories || allCategories.length === 0) return null
-
       const name = itemName.toUpperCase()
       const roots = allCategories.filter(c => c.parent_id === null)
-
-      // Category keyword rules (check sub-categories first for deeper match)
+      
       const keywordMap: Record<string, string[]> = {
-        // Pipes
         'PVC Pipes': ['PVC PIPE', 'UPVC PIPE', 'PVC PRESSURE'],
         'PE Pipes': ['PE PIPE', 'HDPE PIPE', 'PE 100', 'SDR'],
         'DI Pipes': ['DI PIPE', 'DUCTILE IRON', 'D.I. PIPE'],
         'GI Pipes': ['GI PIPE', 'GALVANIZED', 'G.I. PIPE'],
         'uPVC Pipes': ['UPVC', 'U-PVC'],
-        // Fittings
         'PVC Fittings': ['PVC ELBOW', 'PVC TEE', 'PVC BEND', 'PVC SOCKET', 'PVC COUPLING', 'PVC REDUCER', 'PVC EQUAL', 'PVC END'],
         'PE Fittings': ['PE ELBOW', 'PE TEE', 'PE BEND', 'PE COUPLER', 'PE COUPLING', 'PE REDUCER', 'PE FLANGE', 'ELECTROFUSION', 'BUTT FUSION'],
         'DI Fittings': ['DI ELBOW', 'DI TEE', 'DI BEND', 'DI FLANGE', 'D.I. ELBOW'],
         'GI Fittings': ['GI ELBOW', 'GI TEE', 'GI NIPPLE', 'GI UNION', 'G.I. ELBOW'],
-        // Valves
         'Gate Valves': ['GATE VALVE', 'GATE V/V', 'SLUICE VALVE'],
         'Air Valves': ['AIR VALVE', 'AIR RELEASE'],
         'NRVs': ['NRV', 'NON RETURN', 'CHECK VALVE'],
         'Butterfly Valves': ['BUTTERFLY VALVE', 'B/FLY'],
         'Sluice Valves': ['SLUICE VALVE'],
-        // Others
         'Cement': ['CEMENT', 'OPC'],
         'Aggregates': ['METAL', 'AGGREGATE', 'GRAVEL', 'CHIPS'],
         'Sand': ['SAND', 'RIVER SAND'],
@@ -338,16 +284,12 @@ export async function bulkReceiveStock(
         'Clamps': ['CLAMP', 'REPAIR CLAMP', 'SADDLE CLAMP'],
         'Gaskets': ['GASKET', 'RUBBER RING', 'O-RING'],
       }
-
-      // Try to match sub-category first (gives the deepest, most specific match)
       for (const [subCatName, keywords] of Object.entries(keywordMap)) {
         if (keywords.some(kw => name.includes(kw))) {
           const subCat = allCategories.find(c => c.name === subCatName && c.parent_id !== null)
           if (subCat) return subCat.id
         }
       }
-
-      // Fallback: match root categories by broad keywords
       const rootKeywords: Record<string, string[]> = {
         'Pipes': ['PIPE'],
         'Fittings': ['ELBOW', 'TEE', 'BEND', 'REDUCER', 'COUPLING', 'FLANGE', 'ADAPTOR', 'SOCKET', 'END CAP', 'SADDLE'],
@@ -358,28 +300,25 @@ export async function bulkReceiveStock(
         'Meters & Accessories': ['METER'],
         'Electrical': ['CABLE', 'WIRE', 'SWITCH', 'MOTOR', 'PANEL'],
       }
-
       for (const [rootName, keywords] of Object.entries(rootKeywords)) {
         if (keywords.some(kw => name.includes(kw))) {
           const root = roots.find(r => r.name === rootName)
           if (root) return root.id
         }
       }
-
       return null
     }
 
-    // ═══════════════════════════════════════════════════
-    // STEP 3: Process Each Line Item
-    // ═══════════════════════════════════════════════════
+    // Step A. Ensure all items exist in the inventory table first
+    const resolvedItems = []
+    const grandTotal = items.reduce((sum, item) => sum + (item.totalValue || 0), 0)
+
     for (let i = 0; i < items.length; i++) {
       const item = items[i]
       let targetInventoryId = item.inventoryId
 
-      // 3a. Handle New Item Creation (with auto-categorization)
       if (!targetInventoryId && item.newItemName) {
         const categoryId = findBestCategory(item.newItemName)
-
         const { data: newItem, error: createError } = await supabase
           .from('inventory')
           .insert({
@@ -401,69 +340,64 @@ export async function bulkReceiveStock(
 
       if (!targetInventoryId) continue
 
-      // 2b. Create MIN Line Item record
-      const lineTotal = item.totalValue || ((item.actualQty || 0) * (item.unitRate || 0))
-
-      // Fetch inventory item name for the line item description
+      // Need the item name/code for the line items
       const { data: invItem } = await supabase
         .from('inventory')
-        .select('item_name, item_code, unit, quantity_in_stock')
+        .select('item_name, item_code, unit')
         .eq('id', targetInventoryId)
         .single()
+      
+      const lineTotal = item.totalValue || ((item.actualQty || 0) * (item.unitRate || 0))
 
-      if (!invItem) continue
-
-      await supabase.from('min_line_items').insert({
-        min_id: minRecord.id,
+      resolvedItems.push({
         inventory_id: targetInventoryId,
         sl_no: i + 1,
-        item_code: item.newItemCode || invItem.item_code || null,
-        item_description: item.newItemName || invItem.item_name,
-        unit: item.newItemUnit || invItem.unit,
+        item_code: item.newItemCode || invItem?.item_code || null,
+        item_description: item.newItemName || invItem?.item_name || 'Unknown',
+        unit: item.newItemUnit || invItem?.unit || 'Units',
         quantity_issued: item.billQty || item.actualQty,
         quantity_received: item.actualQty,
         unit_rate: item.unitRate || null,
-        total_value: lineTotal || null,
-        ac_code: item.acCode || null,
-        is_new_item: !item.inventoryId,
-      })
-
-      // 2c. Update Inventory stock + last_unit_rate
-      const newStock = Number(invItem.quantity_in_stock) + item.actualQty
-
-      await supabase
-        .from('inventory')
-        .update({
-          quantity_in_stock: newStock,
-          ...(item.unitRate ? { last_unit_rate: item.unitRate } : {}),
-        })
-        .eq('id', targetInventoryId)
-
-      // 2d. Create Transaction Record (linked to MIN)
-      await supabase.from('inventory_transactions').insert({
-        project_id: projectId,
-        inventory_id: targetInventoryId,
-        type: 'RECEIVE',
-        quantity: item.actualQty,
-        reference_number: headerData.minNumber,
-        min_number: headerData.minNumber,
-        min_id: minRecord.id,
-        vehicle_no: headerData.vehicleNo,
-        issued_from: headerData.storeName || headerData.requestingSite,
-        bill_quantity: item.billQty,
-        evidence_url: headerData.evidenceUrl,
-        unit_rate: item.unitRate || null,
-        line_total: lineTotal || null,
-        reason: `MIN Receipt (${headerData.storeName || 'Store'})`,
-        performed_by: user.id,
+        total_value: lineTotal || null
       })
     }
+
+    if (resolvedItems.length === 0) throw new Error("No valid items resolved.")
+
+    // Step B. Execute atomic multi-table transaction via RPC!
+    const headerPayload = {
+      min_number: headerData.minNumber,
+      store_name: headerData.storeName || null,
+      requesting_site: headerData.requestingSite || null,
+      cost_code: headerData.costCode || null,
+      issue_date: headerData.issueDate,
+      mr_ref: headerData.mrRef || null,
+      mr_date: headerData.mrDate || null,
+      cost_centre_no: headerData.costCentreNo || null,
+      vehicle_no: headerData.vehicleNo || null,
+      name_of_person: headerData.nameOfPerson || null,
+      purpose: headerData.purpose || null,
+      grand_total: grandTotal,
+      evidence_url: headerData.evidenceUrl || null,
+      notes: null,
+      idempotency_key: headerData.idempotencyKey || null,
+    }
+
+    const { data: rpcResult, error: rpcError } = await supabase.rpc('fn_bulk_receive_stock', {
+      p_project_id: projectId,
+      p_header: headerPayload,
+      p_items: resolvedItems,
+      p_performed_by: user.id
+    })
+
+    if (rpcError) throw new Error(`Transaction failed: ${rpcError.message}`)
+    if (rpcResult && !rpcResult.success) throw new Error(`Transaction failed: ${rpcResult.error || 'Unknown error'}`)
 
     revalidatePath(`/dashboard/projects/${projectId}/inventory`)
     return {
       success: true,
-      message: `Successfully received ${items.length} items via MIN ${headerData.minNumber}`,
-      minId: minRecord.id,
+      message: `Successfully received ${resolvedItems.length} items via atomic transaction for MIN ${headerData.minNumber}`,
+      minId: rpcResult?.min_id,
     }
 
   } catch (error: unknown) {
@@ -748,13 +682,14 @@ export async function getReconciliationReport(
   const supabase = await createClient()
 
   // 1. Fetch All Items (including new value columns)
-  const { data: items } = await supabase
+  const { data: items, error } = await supabase
     .from('inventory')
-    .select('*')
+    .select('id, item_code, item_name, unit, category, last_unit_rate, boq_node_id, contract_boq_nodes(description)')
     .eq('project_id', projectId)
+    .is('deleted_at', null)
     .order('item_name')
 
-  if (!items) return []
+  if (error) {return []}
 
   // 2. Fetch All Transactions
   const { data: transactions } = await supabase

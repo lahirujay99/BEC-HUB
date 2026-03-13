@@ -80,6 +80,7 @@ export async function getProjectVariationsAction(projectId: string): Promise<Act
             )
         `)
         .eq('project_id', projectId)
+        .is('deleted_at', null)
         .order('created_at', { ascending: false })
 
     if (error) {
@@ -255,7 +256,7 @@ export async function deleteDraftVariationAction(
     // We should only allow deleting Draft variations to maintain audit trails for others.
     const { error } = await supabase
         .from('variation_ledger')
-        .delete()
+        .update({ deleted_at: new Date().toISOString() })
         .eq('id', variationId)
         .eq('project_id', projectId)
         .eq('status', 'Draft')

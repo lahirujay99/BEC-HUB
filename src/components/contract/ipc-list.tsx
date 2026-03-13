@@ -20,10 +20,18 @@ const formatLKR = (amount: number) => {
 
 export function IpcList({
     ipcs,
-    projectId
+    projectId,
+    totalContractValue,
+    vatRatePct,
+    retentionRatePerIpc,
+    retentionCeilingPct
 }: {
     ipcs: any[]
     projectId: string
+    totalContractValue?: number
+    vatRatePct?: number
+    retentionRatePerIpc?: number
+    retentionCeilingPct?: number
 }) {
     const [isModalOpen, setIsModalOpen] = useState(false)
     const [filter, setFilter] = useState<string>("All")

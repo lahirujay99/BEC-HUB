@@ -9,6 +9,7 @@ export default async function DailyLogsPage({ params }: { params: Promise<{ id: 
     .from('inventory')
     .select('id, item_name, quantity_in_stock, unit')
     .eq('project_id', id)
+    .is('deleted_at', null)
 
   const { data: project } = await supabase
     .from('projects')

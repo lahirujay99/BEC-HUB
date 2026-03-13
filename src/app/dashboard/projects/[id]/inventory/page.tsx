@@ -17,6 +17,7 @@ export default async function InventoryPage({
     .from('inventory')
     .select('*')
     .eq('project_id', id)
+    .is('deleted_at', null)
     .order('item_name')
 
   const { data: project } = await supabase

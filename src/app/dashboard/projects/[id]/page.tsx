@@ -33,7 +33,7 @@ export default async function ProjectOverviewPage({
     { data: boqProgressRes }
   ] = await Promise.all([
     supabase.from('projects').select('*').eq('id', id).single(),
-    supabase.from('inventory').select('*').eq('project_id', id),
+    supabase.from('inventory').select('*').eq('project_id', id).is('deleted_at', null),
     supabase.from('daily_logs').select('*').eq('project_id', id).order('date', { ascending: false }),
     supabase.from('project_docs').select('*').eq('project_id', id).order('created_at', { ascending: false }),
     supabase.from('project_tasks').select('*').eq('project_id', id),
@@ -83,8 +83,8 @@ export default async function ProjectOverviewPage({
     ...(docs?.slice(0, 2).map(doc => ({
       id: doc.id,
       type: 'evidence' as const,
-      title: doc.doc_name || 'Document uploaded',
-      description: doc.doc_type,
+      title: doc.name || 'Document uploaded',
+      description: doc.category,
       date: doc.created_at,
     })) || [])
   ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 5)

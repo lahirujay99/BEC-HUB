@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { format } from "date-fns"
-import { CheckCircle2, Lock, Save, Send, ShieldAlert, Printer } from "lucide-react"
+import { CheckCircle2, Lock, Save, Send, ShieldAlert, Printer, Sparkles } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
@@ -23,11 +23,13 @@ const formatLKR = (amount: number) => {
 export function IpcDetailView({
     header,
     lineItems,
-    projectId
+    projectId,
+    projectFinancials
 }: {
     header: any;
     lineItems: any[];
     projectId: string;
+    projectFinancials?: any;
 }) {
     // Local state to track editing values before saving
     const [editableLines, setEditableLines] = useState<Record<string, { claims: string, certs: string }>>(
@@ -203,8 +205,12 @@ export function IpcDetailView({
                             <th className="p-3 text-slate-600 font-semibold w-24">Item Code</th>
                             <th className="p-3 text-slate-600 font-semibold">Description</th>
                             <th className="p-3 text-slate-600 font-semibold text-center w-20">UoM</th>
-                            <th className="p-3 text-slate-600 font-semibold text-right w-24">Unit Rate</th>
-                            <th className="p-3 text-slate-600 font-semibold text-right w-32 border-l border-slate-200 bg-slate-100">Claim (Qty/Amt)</th>
+                            <th className="p-3 text-slate-600 font-semibold text-right w-32 border-l border-slate-200 bg-slate-100">
+                                <div className="flex items-center justify-end gap-1" title="Values auto-filled from Daily Logs">
+                                    <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+                                    Claim (Qty/Amt)
+                                </div>
+                            </th>
                             <th className="p-3 text-slate-600 font-semibold text-right w-32 border-l border-slate-200 bg-indigo-50">Cert (Qty/Amt)</th>
                             <th className="p-3 text-slate-600 font-semibold text-right w-32">Cert. Value</th>
                         </tr>
@@ -296,11 +302,12 @@ export function IpcDetailView({
                         header={header}
                         grossCertifiedAmount={grossCertifiedAmount}
                         projectId={projectId}
-                        totalContractValue={lineItems.reduce((sum, item) => {
+                        totalContractValue={projectFinancials?.totalContractValue || lineItems.reduce((sum, item) => {
                             const node = item.contract_boq_nodes;
                             return sum + (node.is_provisional ? (node.provisional_amount || 0) : (node.baseline_qty * node.baseline_rate_lkr));
                         }, 0)}
                         previousRetentionTotal={header.previous_retention_total || 0}
+                        vatRatePct={projectFinancials?.vatRatePct}
                     />
                 </div>
             </div>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef } from "react"
+import { useState, useRef, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -109,6 +109,13 @@ export function BulkGRNForm({ projectId, inventoryItems }: Props) {
     const [extractFileName, setExtractFileName] = useState<string | null>(null)
     const extractInputRef = useRef<HTMLInputElement>(null)
 
+    // ─── Idempotency State ───
+    const [idempotencyKey, setIdempotencyKey] = useState('')
+
+    useEffect(() => {
+        setIdempotencyKey(crypto.randomUUID())
+    }, [])
+
     // ─── Row Helpers ───
     function createEmptyRow(): GRNRow {
         return {
@@ -209,6 +216,7 @@ export function BulkGRNForm({ projectId, inventoryItems }: Props) {
             evidenceUrl,
             generatedBy,
             approvedBy,
+            idempotencyKey, // Pass the idempotency key
         }
 
         const grnItems: GRNItem[] = validItems.map(r => ({
@@ -228,6 +236,7 @@ export function BulkGRNForm({ projectId, inventoryItems }: Props) {
 
         if (res.success) {
             toast.success(res.message)
+            setIdempotencyKey(crypto.randomUUID()) // Reset idempotency key for next form submission
             router.push(`/dashboard/projects/${projectId}/inventory`)
             router.refresh()
         } else {

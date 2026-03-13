@@ -42,6 +42,7 @@ export default async function IpcDetailsPage({
                 header={header}
                 lineItems={lineItems}
                 projectId={projectId}
+                projectFinancials={response.data.projectFinancials}
             />
         </div>
     )

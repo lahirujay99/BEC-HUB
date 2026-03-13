@@ -118,6 +118,7 @@ export async function getProjectBOQProgressAction(
         .from('ipc_headers')
         .select('net_payment_due')
         .eq('project_id', projectId)
+        .is('deleted_at', null)
         .in('status', ['Certified', 'Paid'])
 
     if (ipcsError) return { error: "Failed to load IPC data." }

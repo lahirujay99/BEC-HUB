@@ -3,7 +3,7 @@ import { z } from "zod";
 export const VariationTypeEnum = z.enum(["EWO", "OMISSION", "SSR"]);
 export const VariationStatusEnum = z.enum(["Draft", "Pending", "Approved", "Rejected"]);
 
-export const VariationSchema = z.object({
+const VariationBaseSchema = z.object({
     id: z.string().uuid().optional(),
     project_id: z.string().uuid(),
     boq_node_id: z.string().uuid().nullable().optional(), // made nullable for SSR
@@ -26,7 +26,9 @@ export const VariationSchema = z.object({
 
     created_at: z.string().optional(),
     updated_at: z.string().optional()
-}).superRefine((data, ctx) => {
+});
+
+export const VariationSchema = VariationBaseSchema.superRefine((data, ctx) => {
     if (data.variation_type === "OMISSION" && (data.qty_delta ?? 0) >= 0) {
         ctx.addIssue({
             code: z.ZodIssueCode.custom,
@@ -64,7 +66,7 @@ export const VariationSchema = z.object({
 
 export type Variation = z.infer<typeof VariationSchema>;
 
-export const CreateVariationSchema = VariationSchema.omit({
+export const CreateVariationSchema = VariationBaseSchema.omit({
     id: true,
     created_by: true,
     approved_by: true,

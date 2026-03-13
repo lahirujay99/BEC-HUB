@@ -18,6 +18,7 @@ interface Project {
     contract_value: number
     location: string | null
     created_at?: string
+    progress?: number
     // add other fields if needed for sorting/filtering
 }
 
@@ -232,7 +233,7 @@ export function ProjectsClientView({ projects }: ProjectsClientViewProps) {
                             endDateTarget={project.end_date_target}
                             contractValue={project.contract_value}
                             location={project.location}
-                            progress={0} // TODO: connect to real progress
+                            progress={project.progress} 
                             workersCount={0} // TODO: connect to real workers count
                             index={index}
                         />

@@ -24,6 +24,7 @@ export function IpcFormModal({ isOpen, onClose, projectId, nextIpcNumber, contra
     const [ipcNumber, setIpcNumber] = useState(nextIpcNumber.toString())
     const [periodStart, setPeriodStart] = useState("")
     const [periodEnd, setPeriodEnd] = useState("")
+    const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID())
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -44,7 +45,8 @@ export function IpcFormModal({ isOpen, onClose, projectId, nextIpcNumber, contra
             project_id: projectId,
             ipc_number: parseInt(ipcNumber),
             period_start: periodStart,
-            period_end: periodEnd
+            period_end: periodEnd,
+            idempotency_key: idempotencyKey
         }
 
         try {
@@ -56,6 +58,7 @@ export function IpcFormModal({ isOpen, onClose, projectId, nextIpcNumber, contra
                 setIpcNumber((parseInt(ipcNumber) + 1).toString())
                 setPeriodStart("")
                 setPeriodEnd("")
+                setIdempotencyKey(crypto.randomUUID())
 
                 onClose()
             } else {

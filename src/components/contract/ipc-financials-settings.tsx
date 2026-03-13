@@ -23,13 +23,15 @@ export function IpcFinancialsSettings({
     grossCertifiedAmount,
     projectId,
     totalContractValue,
-    previousRetentionTotal
+    previousRetentionTotal,
+    vatRatePct = 18
 }: {
     header: any,
     grossCertifiedAmount: number,
     projectId: string,
     totalContractValue: number,
-    previousRetentionTotal: number
+    previousRetentionTotal: number,
+    vatRatePct?: number
 }) {
     const isLocked = header.status === 'Certified' || header.status === 'Paid'
 
@@ -44,8 +46,9 @@ export function IpcFinancialsSettings({
     const othAmt = parseFloat(otherDeductions) || 0
 
     const totalDeductions = advAmt + retAmt + othAmt
-    const pVat = grossCertifiedAmount * 0.18
-    const pNet = (grossCertifiedAmount + pVat) - totalDeductions
+    const pVat = grossCertifiedAmount * (vatRatePct / 100)
+    const pWithheld = pVat / 3
+    const pNet = (grossCertifiedAmount - totalDeductions) + (pVat - pWithheld)
 
     const isDirty = (
         parseFloat(advanceRecovery) !== (header.advance_recovery_amount || 0) ||
@@ -163,19 +166,30 @@ export function IpcFinancialsSettings({
 
                 <div className="space-y-3 pt-2">
                     <div className="flex justify-between items-center text-sm">
-                        <span className="text-slate-600">VAT (18% of Gross):</span>
+                        <span className="text-slate-600">VAT ({vatRatePct}% of Gross):</span>
                         <span className="font-medium text-slate-900">+ LKR {formatLKR(pVat)}</span>
                     </div>
 
-                    <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-lg flex justify-between items-center">
+                    <div className="flex justify-between items-center text-sm">
+                        <span className="text-amber-700 font-medium pb-1 border-b border-amber-200 border-dotted mb-1" title="1/3 of VAT is withheld directly by the government">Govt. Withholding (1/3 of VAT):</span>
+                        <span className="font-medium text-amber-700">- LKR {formatLKR(pWithheld)}</span>
+                    </div>
+
+                    <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-lg flex justify-between items-center mt-2">
                         <span className="font-bold text-indigo-900">Net Payment Due:</span>
                         <span className="font-bold text-indigo-700 text-lg">LKR {formatLKR(pNet)}</span>
                     </div>
 
                     {isLocked && (
-                        <div className="flex items-center text-xs text-slate-500 bg-slate-50 p-2 rounded border border-slate-100 mt-2">
-                            <AlertCircle className="w-3 h-3 mr-1.5 shrink-0" />
-                            These values are locked as the IPC is {header.status}. Saved Net Payment: LKR {formatLKR(header.net_payment_due || 0)}
+                        <div className="flex flex-col gap-2 text-xs text-slate-500 bg-slate-50 p-3 rounded border border-slate-100 mt-2">
+                            <div className="flex items-center">
+                                <AlertCircle className="w-3 h-3 mr-1.5 shrink-0" />
+                                These values are locked as the IPC is {header.status}.
+                            </div>
+                            <div className="grid grid-cols-2 gap-x-4 pl-4.5">
+                                <span>Saved Net Payment:</span><span className="font-medium text-slate-700">LKR {formatLKR(header.net_payment_due || 0)}</span>
+                                <span>Saved Withheld VAT:</span><span className="font-medium text-slate-700">LKR {formatLKR(header.vat_withheld_amount || 0)}</span>
+                            </div>
                         </div>
                     )}
                 </div>

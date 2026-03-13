@@ -17,6 +17,7 @@ export default async function BulkReceivePage({
         .from('inventory')
         .select('id, item_name, item_code, unit')
         .eq('project_id', id)
+        .is('deleted_at', null)
         .order('item_name')
 
     return (

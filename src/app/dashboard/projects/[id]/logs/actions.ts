@@ -187,58 +187,19 @@ export async function deleteDailyLog(logId: string, projectId: string) {
 
   const supabase = await createClient()
 
-  // --- NEW: Handle Inventory Stock Reversion ---
-  // 1. Find all materials used in this log
-  const { data: usages } = await supabase
-    .from('daily_material_usage')
-    .select('inventory_id, quantity_used')
-    .eq('log_id', logId)
+  // Call atomic RPC to safely delete log and revert stock
+  const { data: rpcResult, error: rpcError } = await supabase.rpc('fn_delete_daily_log', {
+    p_log_id: logId,
+    p_project_id: projectId
+  })
 
-  if (usages && usages.length > 0) {
-    for (const usage of usages) {
-      // 2. Fetch current stock for each item
-      const { data: item } = await supabase
-        .from('inventory')
-        .select('quantity_in_stock')
-        .eq('id', usage.inventory_id)
-        .single()
-
-      if (item) {
-        // 3. Add the quantity back to stock
-        const revertedStock = Number(item.quantity_in_stock) + Number(usage.quantity_used)
-        await supabase
-          .from('inventory')
-          .update({ quantity_in_stock: revertedStock })
-          .eq('id', usage.inventory_id)
-      }
-    }
-
-    // 4. Delete the associated inventory_transactions
-    // Since we wrote reason as `Daily Log Usage (Log ID: ...${...})`, we can match by logId
-    // Alternatively, we can use a string match on the reason or reference_number
-    await supabase
-      .from('inventory_transactions')
-      .delete()
-      .like('reason', `%${logId.slice(-4)}%`)
-      .eq('project_id', projectId)
-
-    // 5. Delete the daily_material_usage records for this log explicitly
-    await supabase
-      .from('daily_material_usage')
-      .delete()
-      .eq('log_id', logId)
+  if (rpcError) {
+    console.error("DELETE RPC ERROR:", rpcError)
+    return { success: false, message: 'Failed to delete log: ' + rpcError.message }
   }
-  // --- END NEW ---
 
-  // 6. Delete the main daily_logs record (should cascade delete other children if FKs are set)
-  const { error } = await supabase
-    .from('daily_logs')
-    .delete()
-    .eq('id', logId)
-
-  if (error) {
-    console.error("DELETE ERROR:", error)
-    return { success: false, message: 'Failed to delete log' }
+  if (rpcResult && !rpcResult.success) {
+    return { success: false, message: rpcResult.message || 'Operation failed' }
   }
 
   await logAuditAction({
@@ -268,98 +229,33 @@ export async function recordMaterialUsage(logId: string, projectId: string, form
 
   if (!qtyUsed || qtyUsed <= 0) return { success: false, message: "Invalid quantity" }
 
-  // A. Check Stock & BOQ Limits
-  const { data: item } = await supabase
-    .from('inventory')
-    .select('quantity_in_stock, boq_node_id, item_name')
-    .eq('id', inventoryId)
-    .single()
-
-  if (!item) return { success: false, message: "Item not found" }
-  if (item.quantity_in_stock < qtyUsed) {
-    return { success: false, message: `Not enough stock! Available: ${item.quantity_in_stock}` }
-  }
-
-  // A.2 Check BOQ Threshold if linked
-  if (item.boq_node_id) {
-    const { data: boq } = await supabase
-      .from('v_revised_boq')
-      .select('effective_boq_limit')
-      .eq('id', item.boq_node_id)
-      .single()
-
-    if (boq) {
-      const { data: siblingInventory } = await supabase
-        .from('inventory')
-        .select('id')
-        .eq('boq_node_id', item.boq_node_id)
-        
-      const siblingIds = siblingInventory?.map(i => i.id) || [inventoryId]
-      
-      const { data: usages } = await supabase
-        .from('inventory_transactions')
-        .select('quantity')
-        .in('inventory_id', siblingIds)
-        .eq('type', 'CONSUME')
-        
-      const totalUsed = (usages || []).reduce((sum, row) => sum + Number(row.quantity), 0)
-      
-      if ((totalUsed + qtyUsed) > boq.effective_boq_limit) {
-         return { 
-           success: false, 
-           message: `BOQ Limit Exceeded! Max allowed (with wastage): ${boq.effective_boq_limit}. Currently used: ${totalUsed}. Adding ${qtyUsed} exceeds limit.` 
-         }
-      }
-    }
-  }
-
-  // B. Deduct Stock
-  const newStock = Number(item.quantity_in_stock) - qtyUsed
-  const { error: updateError } = await supabase
-    .from('inventory')
-    .update({ quantity_in_stock: newStock })
-    .eq('id', inventoryId)
-
-  if (updateError) return { success: false, message: "Failed to update inventory" }
-
-  // C. Record in legacy table
-  const { error: logError } = await supabase
-    .from('daily_material_usage')
-    .insert({
-      log_id: logId,
-      inventory_id: inventoryId,
-      quantity_used: qtyUsed
-    })
-
-  if (logError) return { success: false, message: "Stock deducted but usage log failed." }
-
-  // D. Fetch log date for reference
+  // Fetch log date for reference
   const { data: logData } = await supabase
     .from('daily_logs')
     .select('date')
     .eq('id', logId)
     .single()
 
-  const logDateStr = logData?.date
-    ? new Date(logData.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-    : 'Unknown Date'
+  const logDateStr = logData?.date || new Date().toISOString().split('T')[0]
+  const user = await requireEditor()
 
-  // E. New transaction history record
-  const { error: txError } = await supabase
-    .from('inventory_transactions')
-    .insert({
-      project_id: projectId,
-      inventory_id: inventoryId,
-      type: 'CONSUME',
-      quantity: qtyUsed,
-      reference_number: `Daily Log (${logDateStr})`,
-      reason: `Daily Log Usage (Log ID: ...${logId.slice(-4)})`,
-      performed_by: (await requireEditor()).id
-    })
+  // Execute atomic material usage via RPC
+  const { data: rpcResult, error: rpcError } = await supabase.rpc('fn_record_material_usage', {
+    p_project_id: projectId,
+    p_log_id: logId,
+    p_inventory_id: inventoryId,
+    p_qty_used: qtyUsed,
+    p_log_date: logDateStr,
+    p_performed_by: user.id
+  })
 
-  if (txError) {
-    console.error("TRANSACTION LOG ERROR:", txError)
-    return { success: true, message: "Material deducted, but history log failed: " + txError.message }
+  if (rpcError) {
+    console.error("RPC ERROR:", rpcError)
+    return { success: false, message: "Transaction failed: " + rpcError.message }
+  }
+
+  if (rpcResult && !rpcResult.success) {
+    return { success: false, message: rpcResult.message || "Operation failed" }
   }
 
   revalidate(projectId)

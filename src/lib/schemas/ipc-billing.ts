@@ -6,7 +6,8 @@ export const CreateIpcSchema = z.object({
     project_id: z.string().uuid(),
     ipc_number: z.number().int().positive(),
     period_start: z.string(), // ISO date
-    period_end: z.string() // ISO date
+    period_end: z.string(), // ISO date
+    idempotency_key: z.string().uuid().optional() // Make it optional for fallback if needed
 }).refine((data) => {
     return new Date(data.period_end) >= new Date(data.period_start);
 }, {
@@ -44,3 +45,10 @@ export const UpdateIpcFinancialsSchema = z.object({
 
 export type UpdateIpcFinancialsInput = z.infer<typeof UpdateIpcFinancialsSchema>;
 
+export const UpdateProjectFinancialSettingsSchema = z.object({
+    vat_rate: z.number().min(0).max(100, "VAT rate must be between 0 and 100").optional(),
+    retention_rate_per_ipc: z.number().min(0).max(100, "Retention rate must be between 0 and 100").optional(),
+    retention_ceiling_pct: z.number().min(0).max(100, "Retention ceiling must be between 0 and 100").optional()
+});
+
+export type UpdateProjectFinancialSettingsInput = z.infer<typeof UpdateProjectFinancialSettingsSchema>;
