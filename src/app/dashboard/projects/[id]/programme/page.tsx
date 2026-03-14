@@ -14,7 +14,7 @@ export default async function ProgrammePage({ params }: { params: Promise<{ id: 
     // Get project dates for timeline context
     const { data: project } = await supabase
         .from('projects')
-        .select('award_date, duration_days, end_date_target, status')
+        .select('award_date, duration_days, end_date_target, revised_completion_date, status')
         .eq('id', id)
         .single()
 
@@ -40,7 +40,7 @@ export default async function ProgrammePage({ params }: { params: Promise<{ id: 
                 tasks={tasks || []}
                 projectId={id}
                 projectStartDate={project?.award_date || null}
-                projectEndDate={project?.end_date_target || null}
+                projectEndDate={project?.revised_completion_date || project?.end_date_target || null}
                 isReadOnly={isReadOnly}
             />
         </div>

@@ -8,8 +8,11 @@ const KEYWORD_MAP: Record<keyof Omit<BOQRow, "is_header" | "confidence_score">, 
     cesmm3_code: ["code", "cesmm", "item code", "item no", "ref", "no.", "number"],
     description: ["description", "item description", "particulars", "work item", "item"],
     uom: ["uom", "unit", "unit of measure", "measure"],
-    qty: ["qty", "quantity", "billed qty", "amount"],
-    rate: ["rate", "unit rate", "price", "rate (lkr)", "lkr"]
+    qty: ["qty", "quantity", "billed qty"],
+    rate: ["rate", "unit rate", "price", "rate (lkr)", "lkr"],
+    amount: ["amount", "total", "sum", "value", "lump sum"],
+    is_provisional: ["provisional", "p.sum", "prov"],
+    depth_hint: ["level", "depth", "indent"]
 }
 
 export type ColumnMapping = Record<keyof Omit<BOQRow, "is_header" | "confidence_score">, string | null>
@@ -71,7 +74,10 @@ export async function parseSpreadsheet(arrayBuffer: ArrayBuffer): Promise<Parsed
         description: null,
         uom: null,
         qty: null,
-        rate: null
+        rate: null,
+        amount: null,
+        is_provisional: null,
+        depth_hint: null
     }
 
     const availableHeaders = [...headers].filter(h => h.length > 0)

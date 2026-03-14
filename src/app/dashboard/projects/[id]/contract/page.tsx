@@ -11,6 +11,9 @@ import { getProjectIpcsAction } from "@/lib/actions/ipc-billing"
 import { IpcList } from "@/components/contract/ipc-list"
 import { ProjectFinancialDashboard } from "@/components/contract/project-financial-dashboard"
 import { EditFinancialSettingsModal } from "@/components/contract/edit-financials-modal"
+import { getProjectTimeExtensionsAction } from "@/lib/actions/time-extensions"
+import { EotRequestModal } from "@/components/contract/eot-request-modal"
+import { EotList } from "@/components/contract/eot-list"
 import {
     FileText,
     Calendar,
@@ -111,6 +114,10 @@ export default async function ContractDataPage({
     // Fetch IPCs for the Payment Certificates Tab
     const ipcsResponse = await getProjectIpcsAction(id)
     const ipcsData = ipcsResponse.data || []
+
+    // Fetch Time Extensions
+    const eotResponse = await getProjectTimeExtensionsAction(id)
+    const eotData = eotResponse.data || []
 
     return (
         <div className="space-y-6">
@@ -221,11 +228,14 @@ export default async function ContractDataPage({
                         {/* Timeline Card */}
                         <Card className="border-slate-200">
                             <CardHeader className="pb-3">
-                                <CardTitle className="text-base font-semibold text-slate-700 flex items-center gap-2">
-                                    <div className="p-2 rounded-lg bg-amber-50">
-                                        <Calendar className="h-4 w-4 text-amber-600" />
+                                <CardTitle className="text-base font-semibold text-slate-700 flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                        <div className="p-2 rounded-lg bg-amber-50">
+                                            <Calendar className="h-4 w-4 text-amber-600" />
+                                        </div>
+                                        Timeline
                                     </div>
-                                    Timeline
+                                    <EotRequestModal projectId={id} />
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4">
@@ -378,6 +388,11 @@ export default async function ContractDataPage({
                         </Card>
 
                     </div>
+
+                    {/* Time Extension Ledger */}
+                    {eotData.length > 0 && (
+                        <EotList extensions={eotData} projectId={id} />
+                    )}
 
                     {/* Financial Dashboard Section */}
                     <div className="mt-6">

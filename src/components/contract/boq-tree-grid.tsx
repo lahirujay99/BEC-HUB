@@ -9,6 +9,7 @@ import {
     useReactTable,
     ColumnDef,
     getFilteredRowModel,
+    ExpandedState,
 } from "@tanstack/react-table"
 import { ChevronRight, ChevronDown, PackageOpen, Search, Star } from "lucide-react"
 import { Input } from "@/components/ui/input"
@@ -37,7 +38,7 @@ export function BOQTreeGrid({
     data: BOQNodeView[];
     projectId: string
 }) {
-    const [expanded, setExpanded] = useState<Record<string, boolean>>({ "true": true }) // Expand all by default initially
+    const [expanded, setExpanded] = useState<ExpandedState>(true) // Expand all by default initially
     const [globalFilter, setGlobalFilter] = useState("")
 
     // Convert flat parent-child ordered list to a tree structure required by TanStack React Table
