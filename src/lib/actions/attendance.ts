@@ -22,7 +22,7 @@ export async function getAttendanceData(options: AttendanceQueryOptions) {
             .from('profiles')
             .select('id, full_name, role, department_id')
             .eq('is_active', true)
-            .in('role', ['laborer', 'editor', 'viewer', 'auditor']) // All active employees
+            .in('role', ['laborer', 'editor', 'auditor']) // All active employees
 
         if (departmentId && departmentId !== 'all') {
             empQuery = empQuery.eq('department_id', departmentId)

@@ -34,11 +34,15 @@ const formatQty = (qty: number) => {
 export function VariationList({
     variations,
     boqNodes,
-    projectId
+    projectId,
+    userRole,
+    currentUserId
 }: {
     variations: any[]
     boqNodes: any[]
     projectId: string
+    userRole?: string
+    currentUserId?: string
 }) {
     const [isModalOpen, setIsModalOpen] = useState(false)
     const [filter, setFilter] = useState<string>("All")
@@ -58,7 +62,7 @@ export function VariationList({
         }
     }
 
-    const handleStatusChange = async (variationId: string, status: "Pending" | "Approved" | "Rejected") => {
+    const handleStatusChange = async (variationId: string, status: "Pending" | "Approved" | "Rejected" | "Awaiting_CEO") => {
         const payload: any = { status }
         if (status === "Rejected") {
             const reason = prompt("Reason for rejection:")
@@ -82,6 +86,8 @@ export function VariationList({
                 return <Badge className="bg-rose-100 text-rose-800 hover:bg-rose-100"><XCircle className="w-3 h-3 mr-1" /> Rejected</Badge>
             case 'Pending':
                 return <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100"><Clock className="w-3 h-3 mr-1" /> Pending</Badge>
+            case 'Awaiting_CEO':
+                return <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-100"><Clock className="w-3 h-3 mr-1" /> Awaiting CEO</Badge>
             default:
                 return <Badge className="bg-slate-100 text-slate-800 hover:bg-slate-100 text-xs">Draft</Badge>
         }
@@ -104,7 +110,7 @@ export function VariationList({
         <div className="space-y-4">
             <div className="flex justify-between items-center bg-white p-4 rounded-xl border border-slate-200">
                 <div className="flex gap-2">
-                    {['All', 'Draft', 'Pending', 'Approved', 'Rejected'].map(status => (
+                    {['All', 'Draft', 'Pending', 'Approved', 'Rejected', 'Awaiting_CEO'].map(status => (
                         <button
                             key={status}
                             onClick={() => setFilter(status)}
@@ -211,7 +217,7 @@ export function VariationList({
                                             </Button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
-                                            {variation.status === 'Draft' && (
+                                            {variation.status === 'Draft' && variation.created_by === currentUserId && (
                                                 <>
                                                     <DropdownMenuItem onClick={() => handleStatusChange(variation.id, 'Pending')}>
                                                         Submit for Approval
@@ -222,6 +228,25 @@ export function VariationList({
                                                 </>
                                             )}
                                             {variation.status === 'Pending' && (
+                                                <>
+                                                    {userRole === 'super_admin' && (
+                                                        <DropdownMenuItem onClick={() => handleStatusChange(variation.id, 'Awaiting_CEO')} className="text-purple-600">
+                                                            Escalate to CEO
+                                                        </DropdownMenuItem>
+                                                    )}
+                                                    {(userRole === 'super_admin' || userRole === 'executive') && String(variation.created_by) !== String(currentUserId) && (
+                                                        <>
+                                                            <DropdownMenuItem onClick={() => handleStatusChange(variation.id, 'Approved')}>
+                                                                Approve Variation
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuItem onClick={() => handleStatusChange(variation.id, 'Rejected')} className="text-red-600">
+                                                                Reject Variation
+                                                            </DropdownMenuItem>
+                                                        </>
+                                                    )}
+                                                </>
+                                            )}
+                                            {variation.status === 'Awaiting_CEO' && userRole === 'executive' && (
                                                 <>
                                                     <DropdownMenuItem onClick={() => handleStatusChange(variation.id, 'Approved')}>
                                                         Approve Variation

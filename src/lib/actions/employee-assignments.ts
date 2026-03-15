@@ -2,7 +2,7 @@
 
 import { createClient as createServerClient } from "@/utils/supabase/server"
 import { createClient } from "@supabase/supabase-js"
-import { requireEditor } from "@/lib/auth-check"
+import { requireSuperAdmin } from "@/lib/auth-check"
 import { logAuditAction } from "@/lib/audit"
 
 const supabaseAdmin = createClient(
@@ -18,7 +18,7 @@ export async function assignEmployeeToProject(data: {
     assigned_until?: string
 }) {
     try {
-        const currentUser = await requireEditor()
+        const currentUser = await requireSuperAdmin()
 
         if (!data.employee_id || !data.project_id) {
             return { success: false, error: "Missing required fields" }
@@ -51,7 +51,7 @@ export async function assignEmployeeToProject(data: {
 
 export async function removeEmployeeAssignment(assignment_id: string) {
     try {
-        await requireEditor()
+        await requireSuperAdmin()
         const { error } = await supabaseAdmin
             .from('employee_project_assignments')
             .delete()
@@ -74,7 +74,7 @@ export async function removeEmployeeAssignment(assignment_id: string) {
 
 export async function updateAssignmentStatus(assignment_id: string, is_active: boolean) {
     try {
-        await requireEditor()
+        await requireSuperAdmin()
         const { error } = await supabaseAdmin
             .from('employee_project_assignments')
             .update({ is_active })

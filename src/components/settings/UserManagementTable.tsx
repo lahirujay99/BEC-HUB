@@ -122,9 +122,8 @@ export function UserManagementTable({
                 return { bg: 'bg-amber-100 text-amber-700', icon: Glasses, label: 'Guest Auditor' }
             case 'laborer':
                 return { bg: 'bg-emerald-100 text-emerald-700', icon: HardHat, label: 'Field Laborer' }
-            case 'viewer':
             default:
-                return { bg: 'bg-slate-100 text-slate-700', icon: UserCheck, label: 'Viewer' }
+                return { bg: 'bg-slate-100 text-slate-700', icon: UserCheck, label: 'Unknown' }
         }
     }
 
@@ -152,7 +151,6 @@ export function UserManagementTable({
                             <SelectItem value="editor">Editor</SelectItem>
                             <SelectItem value="executive">Executive</SelectItem>
                             <SelectItem value="auditor">Auditor</SelectItem>
-                            <SelectItem value="viewer">Viewer</SelectItem>
                             <SelectItem value="laborer">Laborer</SelectItem>
                         </SelectContent>
                     </Select>

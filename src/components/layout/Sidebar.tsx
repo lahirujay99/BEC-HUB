@@ -109,7 +109,7 @@ export function Sidebar({ role }: { role?: string }) {
         </nav>
 
         {/* System Section */}
-        {(role === 'editor' || role === 'executive') && (
+        {role === 'super_admin' && (
           <div className="mt-8">
             {!isCollapsed && (
               <p className="mb-3 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 truncate">

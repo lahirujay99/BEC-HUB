@@ -72,7 +72,7 @@ export function SidebarContent({ role, onNavigate }: { role?: string; onNavigate
                 </nav>
 
                 {/* System Section */}
-                {(role === 'editor' || role === 'executive') && (
+                {role === 'super_admin' && (
                     <div className="mt-8">
                         <p className="mb-3 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                             System

@@ -247,17 +247,25 @@ export async function updateIpcStatusAction(
         version: currentIpc.version + 1
     }
 
-    if (validated.data.status === 'Certified') {
+    if (validated.data.status === 'Certified' || validated.data.status === 'Paid' || validated.data.status === 'Awaiting_CEO') {
         const { data: profile } = await supabase
             .from('profiles')
             .select('role')
             .eq('id', userAuth.user.id)
             .single()
 
-        if (!profile || !['editor', 'executive'].includes(profile.role)) {
-            return { success: false, error: "Only Editors or Executives can certify an IPC." }
+        if (validated.data.status === 'Awaiting_CEO') {
+            if (profile?.role !== 'super_admin') {
+                return { success: false, error: "Only Super Admins can escalate to CEO." }
+            }
+        } else {
+            if (!profile || !['super_admin', 'executive'].includes(profile.role)) {
+                return { success: false, error: "Only Super Admins or Executives can certify or mark an IPC as Paid." }
+            }
         }
+    }
 
+    if (validated.data.status === 'Certified') {
         updates.certified_by = userAuth.user.id
         updates.certified_at = new Date().toISOString()
 
@@ -329,17 +337,7 @@ export async function updateIpcStatusAction(
         updates.vat_withheld_amount = 0 // Default; override via Edit Financials if needed // FIX: Populating column
     }
 
-    if (validated.data.status === 'Paid') {
-        const { data: profile } = await supabase
-            .from('profiles')
-            .select('role')
-            .eq('id', userAuth.user.id)
-            .single()
 
-        if (!profile || !['editor', 'executive'].includes(profile.role)) {
-            return { success: false, error: "Only Editors or Executives can mark an IPC as Paid." }
-        }
-    }
 
     const { error, data: updatedData } = await supabase
         .from('ipc_headers')

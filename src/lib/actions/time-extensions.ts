@@ -3,7 +3,7 @@
 import { createClient } from "@/utils/supabase/server"
 import { createAdminClient } from "@/utils/supabase/admin"
 import { revalidatePath } from "next/cache"
-import { requireEditor, requireProjectAccess } from "@/lib/auth-check"
+import { requireEditor, requireProjectAccess, requireWriteAccess } from "@/lib/auth-check"
 import { 
   CreateTimeExtensionSchema, 
   CreateTimeExtensionInput,
@@ -42,7 +42,7 @@ export async function getProjectTimeExtensionsAction(projectId: string) {
  */
 export async function createTimeExtensionAction(projectId: string, input: CreateTimeExtensionInput) {
   try {
-    const user = await requireEditor()
+    const user = await requireWriteAccess(projectId)
     
     const validated = CreateTimeExtensionSchema.safeParse(input)
     if (!validated.success) {
@@ -93,14 +93,16 @@ export async function createTimeExtensionAction(projectId: string, input: Create
  */
 export async function submitTimeExtensionAction(extensionId: string) {
   try {
-    await requireEditor()
     const supabase = await createClient()
-    
+
     const { data: extension } = await supabase
       .from('time_extensions')
       .select('project_id')
       .eq('id', extensionId)
       .single()
+      
+    if (!extension) throw new Error("Not found")
+    await requireWriteAccess(extension.project_id)
       
     const { error } = await supabase
       .from('time_extensions')
@@ -127,24 +129,35 @@ export async function submitTimeExtensionAction(extensionId: string) {
  */
 export async function approveTimeExtensionAction(extensionId: string, input: ApproveTimeExtensionInput) {
   try {
-    const user = await requireEditor()
+    const supabase = await createClient()
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    if (authError || !user) throw new Error("Authentication required")
+
+    const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+    if (!profile || !['super_admin', 'executive'].includes(profile.role)) {
+        throw new Error("Only Super Admins or Executives can approve EOTs.")
+    }
     
     const validated = ApproveTimeExtensionSchema.safeParse(input)
     if (!validated.success) {
       return { success: false, error: validated.error.issues[0].message }
     }
     
-    const supabase = await createClient()
     const adminClient = createAdminClient()
     
     // 1. Get extension details
     const { data: extension } = await supabase
       .from('time_extensions')
-      .select('project_id')
+      .select('project_id, requested_by')
       .eq('id', extensionId)
       .single()
       
     if (!extension) throw new Error("Extension not found")
+
+    // Maker-checker rule
+    if (extension.requested_by === user.id) {
+        throw new Error("Maker-Checker violation: You cannot approve an EOT you requested.")
+    }
     
     // 2. Update extension status
     const { error: updateError } = await supabase
@@ -208,13 +221,6 @@ export async function approveTimeExtensionAction(extensionId: string, input: App
  */
 export async function rejectTimeExtensionAction(extensionId: string, input: RejectTimeExtensionInput) {
   try {
-    const user = await requireEditor()
-    
-    const validated = RejectTimeExtensionSchema.safeParse(input)
-    if (!validated.success) {
-      return { success: false, error: validated.error.issues[0].message }
-    }
-    
     const supabase = await createClient()
     
     const { data: extension } = await supabase
@@ -223,6 +229,14 @@ export async function rejectTimeExtensionAction(extensionId: string, input: Reje
       .eq('id', extensionId)
       .single()
       
+    if (!extension) throw new Error("Not found")
+    const user = await requireWriteAccess(extension.project_id)
+      
+    const validated = RejectTimeExtensionSchema.safeParse(input)
+    if (!validated.success) {
+      return { success: false, error: validated.error.issues[0].message }
+    }
+
     const { error } = await supabase
       .from('time_extensions')
       .update({
@@ -251,7 +265,6 @@ export async function rejectTimeExtensionAction(extensionId: string, input: Reje
  */
 export async function withdrawTimeExtensionAction(extensionId: string) {
   try {
-    await requireEditor()
     const supabase = await createClient()
     
     const { data: extension } = await supabase
@@ -259,6 +272,9 @@ export async function withdrawTimeExtensionAction(extensionId: string) {
       .select('project_id')
       .eq('id', extensionId)
       .single()
+      
+    if (!extension) throw new Error("Not found")
+    await requireWriteAccess(extension.project_id)
       
     const { error } = await supabase
       .from('time_extensions')
@@ -285,7 +301,6 @@ export async function withdrawTimeExtensionAction(extensionId: string) {
  */
 export async function deleteTimeExtensionAction(extensionId: string) {
   try {
-    await requireEditor()
     const supabase = await createClient()
     
     const { data: extension } = await supabase
@@ -293,6 +308,9 @@ export async function deleteTimeExtensionAction(extensionId: string) {
       .select('project_id')
       .eq('id', extensionId)
       .single()
+
+    if (!extension) throw new Error("Not found")
+    await requireWriteAccess(extension.project_id)
       
     const { error } = await supabase
       .from('time_extensions')
@@ -305,6 +323,46 @@ export async function deleteTimeExtensionAction(extensionId: string) {
     if (extension) {
       revalidatePath(`/dashboard/projects/${extension.project_id}/contract`)
     }
+    return { success: true }
+  } catch (error: any) {
+    return { success: false, error: error.message }
+  }
+}
+
+/**
+ * Escalate an EOT to CEO
+ */
+export async function escalateTimeExtensionAction(extensionId: string) {
+  try {
+    const supabase = await createClient()
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    if (authError || !user) throw new Error("Authentication required")
+
+    const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+    if (!profile || profile.role !== 'super_admin') {
+        throw new Error("Only Super Admins can escalate EOTs to CEO.")
+    }
+    
+    const { data: extension } = await supabase
+      .from('time_extensions')
+      .select('project_id')
+      .eq('id', extensionId)
+      .single()
+      
+    if (!extension) throw new Error("Extension not found")
+      
+    const { error } = await supabase
+      .from('time_extensions')
+      .update({
+        status: 'awaiting_ceo',
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', extensionId)
+      .in('status', ['submitted', 'under_review'])
+      
+    if (error) throw error
+    
+    revalidatePath(`/dashboard/projects/${extension.project_id}/contract`)
     return { success: true }
   } catch (error: any) {
     return { success: false, error: error.message }

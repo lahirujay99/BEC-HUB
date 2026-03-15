@@ -213,7 +213,6 @@ export function EditUserDialog({ user, activeProjects, departments, designations
                                     <SelectItem value="auditor">Guest Auditor</SelectItem>
                                     <SelectItem value="executive">Executive (Read-All)</SelectItem>
                                     <SelectItem value="laborer">Field Laborer</SelectItem>
-                                    <SelectItem value="viewer">Viewer (Read-Only)</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>

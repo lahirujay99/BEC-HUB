@@ -51,15 +51,18 @@ import {
   approveTimeExtensionAction, 
   rejectTimeExtensionAction, 
   withdrawTimeExtensionAction, 
-  deleteTimeExtensionAction 
+  deleteTimeExtensionAction,
+  escalateTimeExtensionAction
 } from "@/lib/actions/time-extensions"
 
 interface EotListProps {
   extensions: any[]
   projectId: string
+  userRole?: string
+  currentUserId?: string
 }
 
-export function EotList({ extensions, projectId }: EotListProps) {
+export function EotList({ extensions, projectId, userRole, currentUserId }: EotListProps) {
   const [selectedEot, setSelectedEot] = useState<any>(null)
   const [isApproveOpen, setIsApproveOpen] = useState(false)
   const [isRejectOpen, setIsRejectOpen] = useState(false)
@@ -76,6 +79,7 @@ export function EotList({ extensions, projectId }: EotListProps) {
       case 'draft': return <Badge variant="outline" className="bg-slate-100 text-slate-700">Draft</Badge>
       case 'submitted': return <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 border-blue-200">Submitted</Badge>
       case 'under_review': return <Badge className="bg-yellow-100 text-yellow-700 hover:bg-yellow-100 border-yellow-200">Under Review</Badge>
+      case 'awaiting_ceo': return <Badge className="bg-purple-100 text-purple-700 hover:bg-purple-100 border-purple-200">Awaiting CEO</Badge>
       case 'approved': return <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-emerald-200">Approved</Badge>
       case 'rejected': return <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border-red-200">Rejected</Badge>
       case 'withdrawn': return <Badge className="bg-gray-100 text-gray-500 hover:bg-gray-100 border-gray-200">Withdrawn</Badge>
@@ -104,6 +108,7 @@ export function EotList({ extensions, projectId }: EotListProps) {
 
     try {
       if (action === 'submit') res = await submitTimeExtensionAction(id)
+      if (action === 'escalate') res = await escalateTimeExtensionAction(id)
       if (action === 'withdraw') res = await withdrawTimeExtensionAction(id)
       if (action === 'delete') res = await deleteTimeExtensionAction(id)
       
@@ -221,7 +226,7 @@ export function EotList({ extensions, projectId }: EotListProps) {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          {e.status === 'draft' && (
+                          {e.status === 'draft' && e.requested_by === currentUserId && (
                             <>
                               <DropdownMenuItem onClick={() => handleAction('submit', e.id)}>
                                 <Send className="w-3.5 h-3.5 mr-2 text-blue-600" /> Submit Request
@@ -233,24 +238,53 @@ export function EotList({ extensions, projectId }: EotListProps) {
                           )}
                           {(e.status === 'submitted' || e.status === 'under_review') && (
                             <>
-                              <DropdownMenuItem onClick={() => { 
-                                setSelectedEot(e); 
-                                setApprovedDays(e.requested_days);
-                                setIsApproveOpen(true); 
-                              }}>
-                                <CheckCircle className="w-3.5 h-3.5 mr-2 text-emerald-600" /> Approve
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => { 
-                                setSelectedEot(e); 
-                                setRejectionReason("");
-                                setIsRejectOpen(true); 
-                              }}>
-                                <XCircle className="w-3.5 h-3.5 mr-2 text-red-600" /> Reject
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleAction('withdraw', e.id)}>
-                                <Undo className="w-3.5 h-3.5 mr-2 text-slate-600" /> Withdraw
-                              </DropdownMenuItem>
+                                {userRole === 'super_admin' && (
+                                    <DropdownMenuItem onClick={() => handleAction('escalate', e.id)} className="text-purple-600">
+                                        Escalate to CEO
+                                    </DropdownMenuItem>
+                                )}
+                                {(userRole === 'super_admin' || userRole === 'executive') && e.requested_by !== currentUserId && (
+                                    <>
+                                      <DropdownMenuItem onClick={() => { 
+                                        setSelectedEot(e); 
+                                        setApprovedDays(e.requested_days);
+                                        setIsApproveOpen(true); 
+                                      }}>
+                                        <CheckCircle className="w-3.5 h-3.5 mr-2 text-emerald-600" /> Approve
+                                      </DropdownMenuItem>
+                                      <DropdownMenuItem onClick={() => { 
+                                        setSelectedEot(e); 
+                                        setRejectionReason("");
+                                        setIsRejectOpen(true); 
+                                      }}>
+                                        <XCircle className="w-3.5 h-3.5 mr-2 text-red-600" /> Reject
+                                      </DropdownMenuItem>
+                                    </>
+                                )}
+                              {e.requested_by === currentUserId && (
+                                  <DropdownMenuItem onClick={() => handleAction('withdraw', e.id)}>
+                                    <Undo className="w-3.5 h-3.5 mr-2 text-slate-600" /> Withdraw
+                                  </DropdownMenuItem>
+                              )}
                             </>
+                          )}
+                          {e.status === 'awaiting_ceo' && userRole === 'executive' && (
+                              <>
+                                  <DropdownMenuItem onClick={() => { 
+                                    setSelectedEot(e); 
+                                    setApprovedDays(e.requested_days);
+                                    setIsApproveOpen(true); 
+                                  }}>
+                                    <CheckCircle className="w-3.5 h-3.5 mr-2 text-emerald-600" /> Approve
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => { 
+                                    setSelectedEot(e); 
+                                    setRejectionReason("");
+                                    setIsRejectOpen(true); 
+                                  }}>
+                                    <XCircle className="w-3.5 h-3.5 mr-2 text-red-600" /> Reject
+                                  </DropdownMenuItem>
+                               </>
                           )}
                           {e.evidence_url && (
                              <DropdownMenuItem asChild>

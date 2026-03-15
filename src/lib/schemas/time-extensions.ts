@@ -17,6 +17,7 @@ export const EotStatusEnum = z.enum([
   "approved",
   "rejected",
   "withdrawn",
+  "awaiting_ceo"
 ]);
 
 export const CreateTimeExtensionSchema = z.object({

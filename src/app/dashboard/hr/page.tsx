@@ -21,7 +21,7 @@ export default async function HRPage() {
   const { data: laborers } = await supabase
     .from('profiles')
     .select('*')
-    .in('role', ['laborer', 'viewer']) // Editors usually don't get advances, but you can adjust
+    .eq('role', 'laborer') // Editors usually don't get advances, but you can adjust
 
   const { data: allProjects } = await supabase
     .from('projects')
@@ -81,7 +81,7 @@ export default async function HRPage() {
   allProfiles?.forEach((p: { id: string, full_name: string | null }) => { nameMap[p.id] = p.full_name || "Unknown" })
 
   const { data: authData } = await supabase.auth.getUser()
-  const currentUserRole = allProfiles?.find((p: any) => p.id === authData.user?.id)?.role || 'viewer'
+  const currentUserRole = allProfiles?.find((p: any) => p.id === authData.user?.id)?.role || 'laborer'
   const isExecutive = currentUserRole === 'executive'
 
   return (

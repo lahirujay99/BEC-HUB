@@ -78,7 +78,7 @@ export async function updateSession(request: NextRequest) {
 
     // Settings page restricted to Editor and Executive
     if (request.nextUrl.pathname.startsWith('/dashboard/settings')) {
-      if (role !== 'editor' && role !== 'executive') {
+      if (role !== 'super_admin' && role !== 'editor' && role !== 'executive') {
         const url = request.nextUrl.clone()
         url.pathname = '/dashboard' // redirect to home dashboard
         url.searchParams.set('error', 'unauthorized')
@@ -88,7 +88,7 @@ export async function updateSession(request: NextRequest) {
 
     // HR page restricted to Editor and Executive
     if (request.nextUrl.pathname.startsWith('/dashboard/hr')) {
-      if (role !== 'editor' && role !== 'executive') {
+      if (role !== 'super_admin' && role !== 'editor' && role !== 'executive') {
         const url = request.nextUrl.clone()
         url.pathname = '/dashboard'
         url.searchParams.set('error', 'unauthorized')

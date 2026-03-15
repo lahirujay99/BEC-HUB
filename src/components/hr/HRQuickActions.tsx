@@ -15,7 +15,7 @@ interface HRQuickActionsProps {
 export function HRQuickActions({ allProfiles, activeProjects, isExecutive }: HRQuickActionsProps) {
 
     // We filter laborers strictly for the Advance dialog, if that's the policy
-    const laborers = allProfiles.filter(p => ['laborer', 'viewer'].includes(p.role))
+    const laborers = allProfiles.filter(p => p.role === 'laborer')
 
     const handleExportCSV = () => {
         // Implementation for CSV export

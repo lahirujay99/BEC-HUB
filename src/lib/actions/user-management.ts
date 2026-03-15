@@ -2,7 +2,7 @@
 
 import { createClient as createServerClient } from "@/utils/supabase/server"
 import { createClient } from "@supabase/supabase-js"
-import { requireEditor } from "@/lib/auth-check"
+import { requireSuperAdmin } from "@/lib/auth-check"
 import { logAuditAction } from "@/lib/audit"
 import { UserSchema } from "@/lib/validations/user"
 import { createLogger } from "@/lib/logger"
@@ -37,14 +37,14 @@ export interface SystemUserData {
 export async function createSystemUser(data: SystemUserData) {
     try {
         // 1. SECURITY: Verify user is authenticated AND is an Editor
-        const currentUser = await requireEditor()
+        const currentUser = await requireSuperAdmin()
 
         const validated = UserSchema.safeParse(data)
         if (!validated.success) {
             return { success: false, error: validated.error.issues[0].message }
         }
 
-        const INVITE_ROLES = ['auditor', 'editor', 'executive', 'viewer']
+        const INVITE_ROLES = ['auditor', 'editor', 'executive']
         const PASSWORD_ROLES = ['laborer']
 
         let newUserId: string;

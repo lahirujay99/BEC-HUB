@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const IpcStatusEnum = z.enum(["Draft", "Submitted", "Certified", "Paid"]);
+export const IpcStatusEnum = z.enum(["Draft", "Submitted", "Certified", "Paid", "Awaiting_CEO"]);
 
 export const CreateIpcSchema = z.object({
     project_id: z.string().uuid(),

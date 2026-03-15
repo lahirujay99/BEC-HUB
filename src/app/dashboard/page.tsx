@@ -29,7 +29,7 @@ export default async function DashboardRoot() {
     .single()
 
   // 3. SWITCH VIEW based on Role
-  if (profile?.role === 'editor' || profile?.role === 'executive') {
+  if (['super_admin', 'executive', 'editor', 'auditor'].includes(profile?.role)) {
     // Return the Admin Dashboard
     return <AdminDashboard profile={profile} user={user} />
   } else if (user) {
@@ -75,13 +75,19 @@ async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
   // Get user's active project IDs
   const userProjectIds = userAssignments?.map(a => a.project_id) || []
 
+  // Filter projects by role
+  let viewableProjects = projects || []
+  if (profile?.role === 'editor' || profile?.role === 'auditor') {
+    viewableProjects = viewableProjects.filter(p => userProjectIds.includes(p.id))
+  }
+
   // Extract first name for greeting
   const firstName = profile?.full_name?.split(' ')[0] || user.email?.split('@')[0] || 'User'
 
   // Calculate top-level stats
-  const projectCount = projects?.length || 0
-  const activeProjects = projects?.filter(p => p.status === 'active' || p.status === 'in_progress').length || 0
-  const completedProjects = projects?.filter(p => p.status === 'completed').length || 0
+  const projectCount = viewableProjects.length
+  const activeProjects = viewableProjects.filter(p => p.status === 'active' || p.status === 'in_progress').length
+  const completedProjects = viewableProjects.filter(p => p.status === 'completed').length
 
   // Real pending tasks count
   const pendingTasks = (pendingLeaves || 0) + (draftBills || 0)
@@ -165,7 +171,7 @@ async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
     .slice(0, 6)
 
   // Fetch BOQ progress for the top 4 projects
-  const topProjects = projects?.slice(0, 4) || []
+  const topProjects = viewableProjects.slice(0, 4)
   const boqProgressPromises = topProjects.map(p => getProjectBOQProgressAction(p.id))
   const boqProgressResults = await Promise.all(boqProgressPromises)
 
@@ -230,7 +236,7 @@ async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
             </span>
           </div>
 
-          {projects && projects.length > 0 ? (
+          {viewableProjects.length > 0 ? (
             <div className="grid gap-5 md:grid-cols-2">
               {topProjects.map((project) => {
                 // Use BOQ physical progress instead of task average

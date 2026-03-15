@@ -160,7 +160,6 @@ export function EmployeeDirectory({ departments, isExecutive }: EmployeeDirector
                                 <SelectItem value="executive">Executive</SelectItem>
                                 <SelectItem value="auditor">Auditor</SelectItem>
                                 <SelectItem value="laborer">Laborer</SelectItem>
-                                <SelectItem value="viewer">Viewer</SelectItem>
                             </SelectContent>
                         </Select>
 

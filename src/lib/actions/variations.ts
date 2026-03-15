@@ -144,19 +144,6 @@ export async function updateVariationStatusAction(
         return { success: false, error: "Authentication required" }
     }
 
-    // Role-based Access for Approving/Rejecting
-    if (validated.data.status === 'Approved' || validated.data.status === 'Rejected') {
-        const { data: profile } = await supabase
-            .from('profiles')
-            .select('role')
-            .eq('id', userAuth.user.id)
-            .single()
-
-        if (!profile || !['editor', 'executive'].includes(profile.role)) {
-            return { success: false, error: "Only Editors or Executives can approve or reject variations." }
-        }
-    }
-
     const { data: variation, error: fetchError } = await supabase
         .from('variation_ledger')
         .select('*')
@@ -165,6 +152,30 @@ export async function updateVariationStatusAction(
 
     if (fetchError || !variation) {
         return { success: false, error: "Variation not found." }
+    }
+
+    // Role-based Access and Maker-Checker for Approving/Rejecting/Escalating
+    if (validated.data.status === 'Approved' || validated.data.status === 'Rejected' || validated.data.status === 'Awaiting_CEO') {
+        const { data: profile } = await supabase
+            .from('profiles')
+            .select('role')
+            .eq('id', userAuth.user.id)
+            .single()
+
+        if (validated.data.status === 'Awaiting_CEO') {
+            if (profile?.role !== 'super_admin') {
+                return { success: false, error: "Only Super Admins can escalate to CEO." }
+            }
+        } else {
+            if (!profile || !['super_admin', 'executive'].includes(profile.role)) {
+                return { success: false, error: "Only Super Admins or Executives can approve or reject variations." }
+            }
+            // Maker-Checker Rule
+            // Super Admin acting as the creator cannot approve their own variation
+            if (variation.created_by === userAuth.user.id) {
+                return { success: false, error: "Maker-Checker violation: You cannot approve or reject a variation you created." }
+            }
+        }
     }
 
     const updates: any = {

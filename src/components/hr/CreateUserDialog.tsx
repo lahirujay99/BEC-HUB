@@ -116,8 +116,6 @@ export function CreateUserDialog({ projects, departments, designations }: Create
                                     <SelectContent>
                                         <SelectItem value="editor">Editor (Admin)</SelectItem>
                                         <SelectItem value="executive">Executive (Read-All)</SelectItem>
-                                        <SelectItem value="laborer">Employee / Laborer</SelectItem>
-                                        <SelectItem value="viewer">Viewer</SelectItem>
                                         <SelectItem value="auditor">Auditor (Guest)</SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -134,8 +132,7 @@ export function CreateUserDialog({ projects, departments, designations }: Create
                                 <Input name="full_name" placeholder="John Doe" autoComplete="off" required />
                             </div>
                             <div className="space-y-2">
-                                {/* Dynamic Auth Section based on Role */}
-                                {['laborer', 'viewer'].includes(role) ? (
+                                {role === 'laborer' ? (
                                     <>
                                         <Label>Temporary Password*</Label>
                                         <Input name="password" type="password" placeholder="Min 6 characters" autoComplete="new-password" required minLength={6} />

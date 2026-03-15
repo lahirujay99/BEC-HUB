@@ -25,7 +25,7 @@ export function AttendanceSummaryCards() {
                 .from('profiles')
                 .select('id', { count: 'exact' })
                 .eq('is_active', true)
-                .in('role', ['laborer', 'editor', 'viewer', 'auditor'])
+                .in('role', ['laborer', 'editor', 'auditor'])
 
             // Get today's attendance records
             const { data: records } = await supabase

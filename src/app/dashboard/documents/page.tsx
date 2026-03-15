@@ -17,7 +17,7 @@ export default async function DocumentLibraryPage() {
         .eq('id', user.id)
         .single()
 
-    const isEditor = profile?.role === 'editor'
+    const isEditor = profile?.role === 'editor' || profile?.role === 'super_admin'
 
     // 2. Fetch Categories
     const { data: categoriesData } = await supabase

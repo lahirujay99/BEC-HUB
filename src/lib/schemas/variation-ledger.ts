@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const VariationTypeEnum = z.enum(["EWO", "OMISSION", "SSR"]);
-export const VariationStatusEnum = z.enum(["Draft", "Pending", "Approved", "Rejected"]);
+export const VariationStatusEnum = z.enum(["Draft", "Pending", "Approved", "Rejected", "Awaiting_CEO"]);
 
 const VariationBaseSchema = z.object({
     id: z.string().uuid().optional(),

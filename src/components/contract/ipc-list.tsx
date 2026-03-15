@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Plus, FileText, CheckCircle2, CopyCheck, FileSpreadsheet, Send, ArrowRight } from "lucide-react"
+import { Plus, FileText, CheckCircle2, CopyCheck, FileSpreadsheet, Send, ArrowRight, Clock } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { format } from "date-fns"
@@ -24,7 +24,8 @@ export function IpcList({
     totalContractValue,
     vatRatePct,
     retentionRatePerIpc,
-    retentionCeilingPct
+    retentionCeilingPct,
+    userRole
 }: {
     ipcs: any[]
     projectId: string
@@ -32,6 +33,7 @@ export function IpcList({
     vatRatePct?: number
     retentionRatePerIpc?: number
     retentionCeilingPct?: number
+    userRole?: string
 }) {
     const [isModalOpen, setIsModalOpen] = useState(false)
     const [filter, setFilter] = useState<string>("All")
@@ -40,7 +42,7 @@ export function IpcList({
         ? ipcs
         : ipcs.filter(v => v.status === filter)
 
-    const handleStatusChange = async (ipcId: string, status: "Submitted" | "Certified" | "Paid") => {
+    const handleStatusChange = async (ipcId: string, status: "Submitted" | "Certified" | "Paid" | "Awaiting_CEO") => {
         const result = await updateIpcStatusAction(projectId, ipcId, { status })
         if (result.success) {
             toast.success(`IPC status updated to ${status}`)
@@ -57,6 +59,8 @@ export function IpcList({
                 return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100"><CopyCheck className="w-3 h-3 mr-1" /> Paid</Badge>
             case 'Submitted':
                 return <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100"><Send className="w-3 h-3 mr-1" /> Submitted</Badge>
+            case 'Awaiting_CEO':
+                return <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-100"><Clock className="w-3 h-3 mr-1" /> Awaiting CEO</Badge>
             default:
                 return <Badge className="bg-slate-100 text-slate-800 hover:bg-slate-100 text-xs">Draft</Badge>
         }
@@ -66,7 +70,7 @@ export function IpcList({
         <div className="space-y-4">
             <div className="flex justify-between items-center bg-white p-4 rounded-xl border border-slate-200">
                 <div className="flex gap-2">
-                    {['All', 'Draft', 'Submitted', 'Certified', 'Paid'].map(status => (
+                    {['All', 'Draft', 'Submitted', 'Certified', 'Paid', 'Awaiting_CEO'].map(status => (
                         <button
                             key={status}
                             onClick={() => setFilter(status)}
@@ -123,11 +127,25 @@ export function IpcList({
                                             </Button>
                                         )}
                                         {ipc.status === 'Submitted' && (
+                                            <>
+                                              {userRole === 'super_admin' && (
+                                                <Button size="sm" variant="outline" onClick={() => handleStatusChange(ipc.id, 'Awaiting_CEO')} className="h-8 text-xs text-purple-600 border-purple-200 hover:bg-purple-50">
+                                                    Escalate to CEO
+                                                </Button>
+                                              )}
+                                              {(userRole === 'super_admin' || userRole === 'executive') && (
+                                                <Button size="sm" variant="default" onClick={() => handleStatusChange(ipc.id, 'Certified')} className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700">
+                                                    Certify
+                                                </Button>
+                                              )}
+                                            </>
+                                        )}
+                                        {ipc.status === 'Awaiting_CEO' && userRole === 'executive' && (
                                             <Button size="sm" variant="default" onClick={() => handleStatusChange(ipc.id, 'Certified')} className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700">
                                                 Certify
                                             </Button>
                                         )}
-                                        {ipc.status === 'Certified' && (
+                                        {ipc.status === 'Certified' && (userRole === 'super_admin' || userRole === 'executive') && (
                                             <Button size="sm" variant="default" onClick={() => handleStatusChange(ipc.id, 'Paid')} className="h-8 text-xs bg-blue-600 hover:bg-blue-700">
                                                 Mark Paid
                                             </Button>

@@ -47,6 +47,14 @@ export default async function ContractDataPage({
     const search = await searchParams
     const activeTab = search?.tab || 'data'
 
+    const { data: { user } } = await supabase.auth.getUser()
+    let userRole = 'laborer'
+    let currentUserId = user?.id
+    if (user) {
+        const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+        if (profile) userRole = profile.role
+    }
+
     // Fetch project with all contract fields
     const { data: project } = await supabase
         .from('projects')
@@ -391,7 +399,7 @@ export default async function ContractDataPage({
 
                     {/* Time Extension Ledger */}
                     {eotData.length > 0 && (
-                        <EotList extensions={eotData} projectId={id} />
+                        <EotList extensions={eotData} projectId={id} userRole={userRole} currentUserId={currentUserId} />
                     )}
 
                     {/* Financial Dashboard Section */}
@@ -419,7 +427,13 @@ export default async function ContractDataPage({
                 </TabsContent>
 
                 <TabsContent value="variations" className="mt-0">
-                    <VariationList variations={variationsData} boqNodes={boqData} projectId={id} />
+                    <VariationList 
+                        variations={variationsData} 
+                        boqNodes={boqData} 
+                        projectId={id} 
+                        userRole={userRole}
+                        currentUserId={currentUserId}
+                    />
                 </TabsContent>
 
                 <TabsContent value="ipcs" className="mt-0">
@@ -430,6 +444,7 @@ export default async function ContractDataPage({
                         vatRatePct={vatRate}
                         retentionRatePerIpc={retPerIpc}
                         retentionCeilingPct={retCeiling}
+                        userRole={userRole}
                     />
                 </TabsContent>
             </Tabs>
