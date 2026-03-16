@@ -26,7 +26,7 @@ export function MobileSidebar({ role }: { role?: string }) {
                 </VisuallyHidden>
                 {/* We use bg-slate-900 directly instead of gradient class on the content to ensure it matches the desktop sidebar fully */}
                 <div className="flex-1 overflow-hidden flex flex-col bg-gradient-to-b from-slate-900 to-slate-800 text-white h-full">
-                    <SidebarContent role={role} onNavigate={() => setOpen(false)} />
+                    <SidebarContent role={role} onNavigateAction={() => setOpen(false)} />
                 </div>
             </SheetContent>
         </Sheet>

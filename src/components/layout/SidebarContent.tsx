@@ -19,7 +19,7 @@ const sidebarItems = [
     { label: "Doc Library", href: "/dashboard/documents", icon: FileText },
 ]
 
-export function SidebarContent({ role, onNavigate }: { role?: string; onNavigate?: () => void }) {
+export function SidebarContent({ role, onNavigateAction }: { role?: string; onNavigateAction?: () => void }) {
     const pathname = usePathname()
 
     // Filter items based on role
@@ -56,7 +56,7 @@ export function SidebarContent({ role, onNavigate }: { role?: string; onNavigate
                             <Link
                                 key={item.href}
                                 href={item.href}
-                                onClick={onNavigate}
+                                onClick={onNavigateAction}
                                 className={cn(
                                     "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200",
                                     isActive
@@ -79,7 +79,7 @@ export function SidebarContent({ role, onNavigate }: { role?: string; onNavigate
                         </p>
                         <Link
                             href="/dashboard/settings"
-                            onClick={onNavigate}
+                            onClick={onNavigateAction}
                             className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-400 hover:bg-slate-700/50 hover:text-white transition-all duration-200"
                         >
                             <Settings className="h-5 w-5 opacity-70" />

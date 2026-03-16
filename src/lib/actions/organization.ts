@@ -16,7 +16,7 @@ export async function createDepartment(formData: FormData) {
         if (!user) throw new Error("Unauthorized")
 
         const { data: userProfile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-        if (userProfile?.role !== 'editor') throw new Error("Insufficient permissions")
+        if (!['editor', 'super_admin'].includes(userProfile?.role || '')) throw new Error("Insufficient permissions")
 
         const name = formData.get('name') as string
         const code = formData.get('code') as string
@@ -60,7 +60,7 @@ export async function updateDepartment(id: string, formData: FormData) {
         if (!user) throw new Error("Unauthorized")
 
         const { data: userProfile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-        if (userProfile?.role !== 'editor') throw new Error("Insufficient permissions")
+        if (!['editor', 'super_admin'].includes(userProfile?.role || '')) throw new Error("Insufficient permissions")
 
         const name = formData.get('name') as string
         const code = formData.get('code') as string
@@ -106,7 +106,7 @@ export async function deleteDepartment(id: string) {
         if (!user) throw new Error("Unauthorized")
 
         const { data: userProfile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-        if (userProfile?.role !== 'editor') throw new Error("Insufficient permissions")
+        if (!['editor', 'super_admin'].includes(userProfile?.role || '')) throw new Error("Insufficient permissions")
 
         // In a real app we might 'soft delete', but since is_active is boolean, let's just delete
         // However, if there are foreign keys, delete will fail. The user would need to just mark it inactive.
@@ -147,7 +147,7 @@ export async function createDesignation(formData: FormData) {
         if (!user) throw new Error("Unauthorized")
 
         const { data: userProfile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-        if (userProfile?.role !== 'editor') throw new Error("Insufficient permissions")
+        if (!['editor', 'super_admin'].includes(userProfile?.role || '')) throw new Error("Insufficient permissions")
 
         const title = formData.get('title') as string
         const level = formData.get('level') as string
@@ -188,7 +188,7 @@ export async function updateDesignation(id: string, formData: FormData) {
         if (!user) throw new Error("Unauthorized")
 
         const { data: userProfile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-        if (userProfile?.role !== 'editor') throw new Error("Insufficient permissions")
+        if (!['editor', 'super_admin'].includes(userProfile?.role || '')) throw new Error("Insufficient permissions")
 
         const title = formData.get('title') as string
         const level = formData.get('level') as string
@@ -230,7 +230,7 @@ export async function deleteDesignation(id: string) {
         if (!user) throw new Error("Unauthorized")
 
         const { data: userProfile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-        if (userProfile?.role !== 'editor') throw new Error("Insufficient permissions")
+        if (!['editor', 'super_admin'].includes(userProfile?.role || '')) throw new Error("Insufficient permissions")
 
         const { error } = await supabase
             .from('designations')

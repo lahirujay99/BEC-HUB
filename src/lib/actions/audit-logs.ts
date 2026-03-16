@@ -21,7 +21,7 @@ export async function getAuditLogs(options: AuditLogOptions = {}) {
         if (!user) throw new Error("Unauthorized")
 
         const { data: userProfile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-        if (userProfile?.role !== 'editor') throw new Error("Insufficient permissions")
+        if (!['editor', 'super_admin'].includes(userProfile?.role || '')) throw new Error("Insufficient permissions")
 
         const {
             page = 1,

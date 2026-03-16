@@ -116,6 +116,7 @@ export function CreateUserDialog({ projects, departments, designations }: Create
                                     <SelectContent>
                                         <SelectItem value="editor">Editor (Admin)</SelectItem>
                                         <SelectItem value="executive">Executive (Read-All)</SelectItem>
+                                        <SelectItem value="laborer">Employee / Laborer</SelectItem>
                                         <SelectItem value="auditor">Auditor (Guest)</SelectItem>
                                     </SelectContent>
                                 </Select>

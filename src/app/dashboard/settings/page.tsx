@@ -1,5 +1,5 @@
 import { createClient } from "@/utils/supabase/server"
-import { requireEditor } from "@/lib/auth-check"
+import { requireSuperAdmin } from "@/lib/auth-check"
 import { Users, Settings as SettingsIcon, ShieldAlert } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
@@ -16,7 +16,7 @@ export default async function SettingsPage() {
     const supabase = await createClient()
 
     // STRICT SECURITY GATE: Only Editors allowed!
-    await requireEditor()
+    await requireSuperAdmin()
 
     // Fetch all profiles from auth linked table
     const { data: profiles, error } = await supabase

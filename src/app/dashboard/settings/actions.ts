@@ -30,8 +30,8 @@ async function verifyEditor() {
         .eq('id', user.id)
         .single()
 
-    if (profile?.role !== 'editor') {
-        throw new Error("Unauthorized - Editor role required")
+    if (!['editor', 'super_admin'].includes(profile?.role || '')) {
+        throw new Error("Unauthorized - Editor or Super Admin role required")
     }
 }
 

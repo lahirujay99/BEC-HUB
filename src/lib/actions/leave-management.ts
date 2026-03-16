@@ -62,7 +62,7 @@ export async function processLeaveRequest(requestId: string, action: 'approve' |
 
         // Only editor can approve/reject
         const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-        if (profile?.role !== 'editor') {
+        if (!['editor', 'super_admin'].includes(profile?.role || '')) {
             return { success: false, message: "Insufficient permissions" }
         }
 
@@ -100,7 +100,7 @@ export async function createLeaveType(formData: FormData) {
         if (!user) throw new Error("Unauthorized")
 
         const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-        if (profile?.role !== 'editor') throw new Error("Insufficient permissions")
+        if (!['editor', 'super_admin'].includes(profile?.role || '')) throw new Error("Insufficient permissions")
 
         const name = formData.get('name') as string
         const color = formData.get('color') as string
@@ -140,7 +140,7 @@ export async function updateLeaveType(id: string, formData: FormData) {
         if (!user) throw new Error("Unauthorized")
 
         const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-        if (profile?.role !== 'editor') throw new Error("Insufficient permissions")
+        if (!['editor', 'super_admin'].includes(profile?.role || '')) throw new Error("Insufficient permissions")
 
         const name = formData.get('name') as string
         const color = formData.get('color') as string
@@ -180,7 +180,7 @@ export async function deleteLeaveType(id: string) {
         if (!user) throw new Error("Unauthorized")
 
         const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-        if (profile?.role !== 'editor') throw new Error("Insufficient permissions")
+        if (!['editor', 'super_admin'].includes(profile?.role || '')) throw new Error("Insufficient permissions")
 
         const { error } = await supabase
             .from('leave_types')
