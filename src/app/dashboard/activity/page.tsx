@@ -21,7 +21,7 @@ export default async function ActivityPage() {
         .eq('id', user.id)
         .single()
 
-    if (profile?.role !== 'editor' && profile?.role !== 'executive') {
+    if (profile?.role !== 'super_admin' && profile?.role !== 'executive') {
         redirect('/dashboard')
     }
 

@@ -10,6 +10,7 @@ import { StatCard } from "@/components/dashboard/StatCard"
 import { ProjectCard } from "@/components/dashboard/ProjectCard"
 import { ActivityTimeline, ActivityItem } from "@/components/dashboard/ActivityTimeline"
 import { ClipboardList, Construction, Clock, CheckCircle2 } from "lucide-react"
+import Link from 'next/link'
 
 import { WelcomeHeader } from "@/components/dashboard/WelcomeHeader"
 import { getProjectBOQProgressAction } from "@/lib/actions/boq-queries"
@@ -231,9 +232,9 @@ async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
         <div className="lg:col-span-2 space-y-5 animate-fade-in-up-delay-3">
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-bold text-slate-900">Recent Contracts</h3>
-            <span className="text-sm text-indigo-600 font-medium cursor-pointer hover:underline">
+            <Link href="/dashboard/projects" className="text-sm text-indigo-600 font-medium hover:underline">
               View All →
-            </span>
+            </Link>
           </div>
 
           {viewableProjects.length > 0 ? (

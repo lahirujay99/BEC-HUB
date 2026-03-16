@@ -81,9 +81,6 @@ export async function PersonalView({ userId, role }: { userId: string, role?: st
         <div className="glass-card-solid rounded-2xl p-6">
           <div className="flex items-center justify-between mb-6">
             <h3 className="text-xl font-bold text-slate-900">My Payment History</h3>
-            <span className="text-sm text-indigo-600 font-medium cursor-pointer hover:underline">
-              See All
-            </span>
           </div>
 
           {advances && advances.length > 0 ? (

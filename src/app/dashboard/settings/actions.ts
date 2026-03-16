@@ -156,11 +156,13 @@ export async function deleteSystemUser(userId: string) {
         await supabaseAdmin.from('inventory_transactions').update({ performed_by: null }).eq('performed_by', userId)
         await supabaseAdmin.from('variation_ledger').update({ created_by: null }).eq('created_by', userId)
         await supabaseAdmin.from('variation_ledger').update({ approved_by: null }).eq('approved_by', userId)
+        await supabaseAdmin.from('time_extensions').update({ requested_by: null }).eq('requested_by', userId)
+        await supabaseAdmin.from('time_extensions').update({ reviewed_by: null }).eq('reviewed_by', userId)
+        await supabaseAdmin.from('employee_project_assignments').update({ assigned_by: null }).eq('assigned_by', userId)
 
         // DELETIONS (Destroy records where the user is the primary subject or a mandatory actor)
         // These relations correspond to NOT NULL foreign keys to the users/profiles table
         await supabaseAdmin.from('employee_project_assignments').delete().eq('employee_id', userId)
-        await supabaseAdmin.from('employee_project_assignments').delete().eq('assigned_by', userId)
         await supabaseAdmin.from('admin_audit_logs').delete().eq('performed_by', userId)
         await supabaseAdmin.from('notifications').delete().eq('profile_id', userId)
         await supabaseAdmin.from('attendance_records').delete().eq('employee_id', userId)
