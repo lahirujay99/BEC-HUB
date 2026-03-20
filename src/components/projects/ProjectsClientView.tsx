@@ -24,11 +24,12 @@ interface Project {
 
 interface ProjectsClientViewProps {
     projects: Project[] | null
+    userRole?: string
 }
 
 type SortOption = 'newest' | 'oldest' | 'nameAsc' | 'nameDesc' | 'valueHigh' | 'valueLow' | 'deadlineSoon'
 
-export function ProjectsClientView({ projects }: ProjectsClientViewProps) {
+export function ProjectsClientView({ projects, userRole }: ProjectsClientViewProps) {
     const defaultData = projects || []
 
     // State
@@ -154,7 +155,7 @@ export function ProjectsClientView({ projects }: ProjectsClientViewProps) {
                     </div>
                 </div>
                 <div className="shrink-0">
-                    <NewProjectDialog />
+                    {userRole === 'super_admin' && <NewProjectDialog />}
                 </div>
             </div>
 
@@ -261,7 +262,7 @@ export function ProjectsClientView({ projects }: ProjectsClientViewProps) {
                             Clear Filters
                         </Button>
                     ) : (
-                        <NewProjectDialog />
+                        userRole === 'super_admin' ? <NewProjectDialog /> : null
                     )}
                 </div>
             )}

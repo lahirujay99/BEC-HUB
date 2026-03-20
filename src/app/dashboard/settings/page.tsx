@@ -77,7 +77,7 @@ export default async function SettingsPage() {
                 <div>
                     <h4 className="text-sm font-bold text-amber-900">Administrative Zone</h4>
                     <p className="text-sm text-amber-700 mt-1">
-                        You are viewing this page because you hold an <strong>Editor</strong> role. Actions taken here immediately affect all users system-wide. Proceed with caution when deleting accounts or modifying roles.
+                        You are viewing this page because you hold a <strong>Super Admin</strong> role. Actions taken here immediately affect all users system-wide. Proceed with caution when deleting accounts or modifying roles.
                     </p>
                 </div>
             </div>

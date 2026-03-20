@@ -2,7 +2,7 @@
 
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
-import { requireEditor } from '@/lib/auth-check'
+import { requireWriteAccess } from '@/lib/auth-check'
 
 // ─── Types ───
 export interface Category {
@@ -55,7 +55,7 @@ export async function createCategory(
     parentId?: string | null
 ) {
     try {
-        await requireEditor()
+        await requireWriteAccess(projectId)
         const supabase = await createClient()
 
         const { data, error } = await supabase
@@ -81,7 +81,7 @@ export async function createCategory(
 // ─── Delete a category ───
 export async function deleteCategory(categoryId: string, projectId: string) {
     try {
-        await requireEditor()
+        await requireWriteAccess(projectId)
         const supabase = await createClient()
 
         // Unlink items first (set category_id to null)
@@ -112,7 +112,7 @@ export async function assignItemCategory(
     projectId: string
 ) {
     try {
-        await requireEditor()
+        await requireWriteAccess(projectId)
         const supabase = await createClient()
 
         const { error } = await supabase
@@ -133,7 +133,7 @@ export async function assignItemCategory(
 // ─── Seed default NWSDB categories for a project ───
 export async function seedDefaultCategories(projectId: string) {
     try {
-        await requireEditor()
+        await requireWriteAccess(projectId)
         const supabase = await createClient()
 
         // Check if categories already exist

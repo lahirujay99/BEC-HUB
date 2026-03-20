@@ -24,6 +24,13 @@ export default async function ProjectSettingsPage({
         notFound()
     }
 
+    const { data: { user } } = await supabase.auth.getUser()
+    let role = 'laborer'
+    if (user) {
+        const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+        if (profile) role = profile.role
+    }
+
     return (
         <div className="space-y-6 max-w-5xl mx-auto pb-12">
             <div>
@@ -42,7 +49,9 @@ export default async function ProjectSettingsPage({
                 </div>
 
                 <StatusControls project={project} />
-                <DangerZone project={project} />
+                {role === 'super_admin' && (
+                    <DangerZone project={project} />
+                )}
             </div>
         </div>
     )

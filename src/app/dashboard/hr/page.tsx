@@ -23,13 +23,51 @@ export default async function HRPage() {
     .select('*')
     .eq('role', 'laborer') // Editors usually don't get advances, but you can adjust
 
-  const { data: allProjects } = await supabase
-    .from('projects')
-    .select('id, name, status')
-    .is('deleted_at', null)
+  const { data: authData } = await supabase.auth.getUser()
+  const userId = authData.user?.id
+
+  const { data: currentProfile } = await supabase.from('profiles').select('role').eq('id', userId).single()
+  const currentUserRole = currentProfile?.role || 'laborer'
+  const isExecutive = currentUserRole === 'executive'
+
+  // Fetch Editor's Assignments to Scope Data
+  let myProjectIds: string[] = []
+  let allowedEmployeeIds: string[] | null = null
+
+  if (currentUserRole === 'editor' && userId) {
+      const { data: myAssignments } = await supabase
+          .from('employee_project_assignments')
+          .select('project_id')
+          .eq('employee_id', userId)
+          .eq('is_active', true)
+      
+      myProjectIds = myAssignments?.map(a => a.project_id) || []
+
+      if (myProjectIds.length > 0) {
+          const { data: empAssignments } = await supabase
+              .from('employee_project_assignments')
+              .select('employee_id')
+              .in('project_id', myProjectIds)
+              .eq('is_active', true)
+          allowedEmployeeIds = empAssignments?.map(a => a.employee_id) || []
+          allowedEmployeeIds.push(userId)
+      } else {
+          allowedEmployeeIds = [userId]
+      }
+  }
+
+  let projectsQuery = supabase.from('projects').select('id, name, status').is('deleted_at', null)
+  if (currentUserRole === 'editor') {
+      if (myProjectIds.length > 0) {
+          projectsQuery = projectsQuery.in('id', myProjectIds)
+      } else {
+          projectsQuery = projectsQuery.eq('id', '00000000-0000-0000-0000-000000000000')
+      }
+  }
+  const { data: allProjects } = await projectsQuery
 
   // Use JS filter to avoid PostgreSQL enum case sensitivity issues
-  const activeProjects = allProjects?.filter(p => {
+  const activeProjects = allProjects?.filter((p: any) => {
     const s = p.status?.toLowerCase() || '';
     return s === 'active' || s === 'in_progress';
   }) || [];
@@ -76,13 +114,14 @@ export default async function HRPage() {
     .select('id', { count: 'exact' })
     .eq('is_active', true)
 
-  const { data: allProfiles } = await supabase.from('profiles').select('id, full_name, email, role')
+  let profilesQuery = supabase.from('profiles').select('id, full_name, email, role')
+  if (allowedEmployeeIds) {
+      profilesQuery = profilesQuery.in('id', allowedEmployeeIds)
+  }
+  const { data: allProfiles } = await profilesQuery
+  
   const nameMap: Record<string, string> = {}
   allProfiles?.forEach((p: { id: string, full_name: string | null }) => { nameMap[p.id] = p.full_name || "Unknown" })
-
-  const { data: authData } = await supabase.auth.getUser()
-  const currentUserRole = allProfiles?.find((p: any) => p.id === authData.user?.id)?.role || 'laborer'
-  const isExecutive = currentUserRole === 'executive'
 
   return (
     <div className="space-y-6">

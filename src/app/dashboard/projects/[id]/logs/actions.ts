@@ -2,7 +2,7 @@
 
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
-import { requireEditor } from '@/lib/auth-check'
+import { requireWriteAccess } from '@/lib/auth-check'
 import { logAuditAction } from '@/lib/audit'
 import { createNotification } from '@/lib/actions/notifications'
 
@@ -15,7 +15,7 @@ const revalidate = (projectId: string) =>
 export async function createDailyLog(formData: FormData, projectId: string) {
   let user
   try {
-    user = await requireEditor()
+    user = await requireWriteAccess(projectId)
   } catch (error: unknown) {
     const err = error as Error
     return { success: false, message: err.message }
@@ -98,7 +98,7 @@ export async function createDailyLog(formData: FormData, projectId: string) {
 // ═══════════════════════════════════════════════
 export async function updateDailyLog(logId: string, projectId: string, formData: FormData) {
   try {
-    await requireEditor()
+    await requireWriteAccess(projectId)
   } catch (error: unknown) {
     return { success: false, message: (error as Error).message }
   }
@@ -144,7 +144,7 @@ export async function updateDailyLog(logId: string, projectId: string, formData:
         // Fetch project name for context and user for sender name
         const [{ data: project }, user] = await Promise.all([
           supabase.from('projects').select('name').eq('id', projectId).single(),
-          requireEditor() // safe because it was already called above
+          requireWriteAccess(projectId) // safe because it was already called above
         ])
         const pName = project?.name || 'a project'
 
@@ -180,7 +180,7 @@ export async function updateDailyLog(logId: string, projectId: string, formData:
 // ═══════════════════════════════════════════════
 export async function deleteDailyLog(logId: string, projectId: string) {
   try {
-    await requireEditor()
+    await requireWriteAccess(projectId)
   } catch (error: unknown) {
     return { success: false, message: (error as Error).message }
   }
@@ -217,7 +217,7 @@ export async function deleteDailyLog(logId: string, projectId: string) {
 // ═══════════════════════════════════════════════
 export async function recordMaterialUsage(logId: string, projectId: string, formData: FormData) {
   try {
-    await requireEditor()
+    await requireWriteAccess(projectId)
   } catch (error: unknown) {
     return { success: false, message: (error as Error).message }
   }
@@ -237,7 +237,7 @@ export async function recordMaterialUsage(logId: string, projectId: string, form
     .single()
 
   const logDateStr = logData?.date || new Date().toISOString().split('T')[0]
-  const user = await requireEditor()
+  const user = await requireWriteAccess(projectId)
 
   // Execute atomic material usage via RPC
   const { data: rpcResult, error: rpcError } = await supabase.rpc('fn_record_material_usage', {
@@ -267,7 +267,7 @@ export async function recordMaterialUsage(logId: string, projectId: string, form
 // ═══════════════════════════════════════════════
 export async function uploadWeatherEvidence(logId: string, projectId: string, formData: FormData) {
   try {
-    await requireEditor()
+    await requireWriteAccess(projectId)
   } catch (error: unknown) {
     return { success: false, message: (error as Error).message }
   }
@@ -311,7 +311,7 @@ export async function uploadWeatherEvidence(logId: string, projectId: string, fo
 // ═══════════════════════════════════════════════
 export async function addLabourEntry(logId: string, projectId: string, formData: FormData) {
   try {
-    await requireEditor()
+    await requireWriteAccess(projectId)
   } catch (error: unknown) {
     return { success: false, message: (error as Error).message }
   }
@@ -340,7 +340,7 @@ export async function addLabourEntry(logId: string, projectId: string, formData:
 
 export async function deleteLabourEntry(entryId: string, projectId: string) {
   try {
-    await requireEditor()
+    await requireWriteAccess(projectId)
   } catch (error: unknown) {
     return { success: false, message: (error as Error).message }
   }
@@ -363,7 +363,7 @@ export async function deleteLabourEntry(entryId: string, projectId: string) {
 // ═══════════════════════════════════════════════
 export async function addEquipmentEntry(logId: string, projectId: string, formData: FormData) {
   try {
-    await requireEditor()
+    await requireWriteAccess(projectId)
   } catch (error: unknown) {
     return { success: false, message: (error as Error).message }
   }
@@ -398,7 +398,7 @@ export async function addEquipmentEntry(logId: string, projectId: string, formDa
 
 export async function deleteEquipmentEntry(entryId: string, projectId: string) {
   try {
-    await requireEditor()
+    await requireWriteAccess(projectId)
   } catch (error: unknown) {
     return { success: false, message: (error as Error).message }
   }
@@ -421,7 +421,7 @@ export async function deleteEquipmentEntry(entryId: string, projectId: string) {
 // ═══════════════════════════════════════════════
 export async function addVisitorEntry(logId: string, projectId: string, formData: FormData) {
   try {
-    await requireEditor()
+    await requireWriteAccess(projectId)
   } catch (error: unknown) {
     return { success: false, message: (error as Error).message }
   }
@@ -458,7 +458,7 @@ export async function addVisitorEntry(logId: string, projectId: string, formData
 
 export async function deleteVisitorEntry(entryId: string, projectId: string) {
   try {
-    await requireEditor()
+    await requireWriteAccess(projectId)
   } catch (error: unknown) {
     return { success: false, message: (error as Error).message }
   }
@@ -481,7 +481,7 @@ export async function deleteVisitorEntry(entryId: string, projectId: string) {
 // ═══════════════════════════════════════════════
 export async function uploadDprDocument(logId: string, projectId: string, formData: FormData) {
   try {
-    await requireEditor()
+    await requireWriteAccess(projectId)
   } catch (error: unknown) {
     return { success: false, message: (error as Error).message }
   }
@@ -532,7 +532,7 @@ export async function uploadDprDocument(logId: string, projectId: string, formDa
 
 export async function deleteDprDocument(documentId: string, projectId: string, fileUrl: string) {
   try {
-    await requireEditor()
+    await requireWriteAccess(projectId)
   } catch (error: unknown) {
     return { success: false, message: (error as Error).message }
   }

@@ -2,13 +2,13 @@
 
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
-import { requireEditor } from '@/lib/auth-check'
+import { requireWriteAccess } from '@/lib/auth-check'
 
 export async function uploadEvidence(formData: FormData, projectId: string) {
-  // 1. SECURITY: Verify user is authenticated AND is an Editor
+  // 1. SECURITY: Verify user is authenticated AND has Write Access
   let user
   try {
-    user = await requireEditor()
+    user = await requireWriteAccess(projectId)
   } catch (error: unknown) {
     const err = error as Error
     return { success: false, message: err.message }
@@ -73,10 +73,10 @@ export async function uploadEvidence(formData: FormData, projectId: string) {
 }
 
 export async function certifyDocument(formData: FormData, projectId: string, docId: string) {
-  // 1. SECURITY: Verify user is authenticated AND is an Editor
+  // 1. SECURITY: Verify user is authenticated AND has Write Access
   let user
   try {
-    user = await requireEditor()
+    user = await requireWriteAccess(projectId)
   } catch (error: unknown) {
     const err = error as Error
     return { success: false, message: err.message }
@@ -155,9 +155,9 @@ export async function certifyDocument(formData: FormData, projectId: string, doc
 }
 
 export async function deleteDocument(projectId: string, docId: string) {
-  // 1. SECURITY: Verify user is authenticated AND is an Editor
+  // 1. SECURITY: Verify user is authenticated AND has Write Access
   try {
-    await requireEditor()
+    await requireWriteAccess(projectId)
   } catch (error: unknown) {
     const err = error as Error
     return { success: false, message: err.message }

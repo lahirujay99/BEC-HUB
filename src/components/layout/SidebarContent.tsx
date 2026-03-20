@@ -27,6 +27,9 @@ export function SidebarContent({ role, onNavigateAction }: { role?: string; onNa
         if (item.label === "HR & Payroll" && (role === 'auditor' || role === 'laborer')) {
             return false
         }
+        if (item.label === "Projects" && role === 'laborer') {
+            return false
+        }
         return true
     })
 

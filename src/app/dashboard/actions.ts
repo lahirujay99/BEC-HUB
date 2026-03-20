@@ -3,7 +3,7 @@
 import { createClient } from '@/utils/supabase/server'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
-import { requireEditor } from '@/lib/auth-check'
+import { requireEditor, requireWriteAccess, requireSuperAdmin } from '@/lib/auth-check'
 
 export type ActionResponse = {
   success: boolean
@@ -87,16 +87,16 @@ export async function createProject(formData: FormData): Promise<ActionResponse>
 }
 
 export async function updateProjectAction(formData: FormData): Promise<ActionResponse> {
-  // 1. Verify user is authorized to update (must be an Editor)
+  const id = formData.get('id') as string
+  if (!id) return { success: false, message: 'Project ID is required' }
+
+  // 1. Verify user is authorized to update (must be an Editor with assigned write access to this project)
   try {
-    await requireEditor()
+    await requireWriteAccess(id)
   } catch (error: unknown) {
     const err = error as Error
     return { success: false, message: err.message }
   }
-
-  const id = formData.get('id') as string
-  if (!id) return { success: false, message: 'Project ID is required' }
 
   const name = formData.get('name') as string
   const location = formData.get('location') as string
@@ -135,18 +135,18 @@ export async function updateProjectAction(formData: FormData): Promise<ActionRes
 }
 
 export async function updateProjectStatusAction(formData: FormData): Promise<ActionResponse> {
-  // 1. Verify user is authorized to update (must be an Editor)
-  try {
-    await requireEditor()
-  } catch (error: unknown) {
-    const err = error as Error
-    return { success: false, message: err.message }
-  }
-
   const id = formData.get('id') as string
   const status = formData.get('status') as string
 
   if (!id || !status) return { success: false, message: 'Project ID and Status are required' }
+
+  // 1. Verify user is authorized to update (must be an Editor with assigned write access to this project)
+  try {
+    await requireWriteAccess(id)
+  } catch (error: unknown) {
+    const err = error as Error
+    return { success: false, message: err.message }
+  }
 
   // 2. Use Admin Client to bypass silent RLS failures on UPDATE
   const supabaseAdmin = createSupabaseClient(
@@ -172,9 +172,9 @@ export async function updateProjectStatusAction(formData: FormData): Promise<Act
 }
 
 export async function deleteProjectAction(formData: FormData): Promise<ActionResponse> {
-  // 1. Verify user is authorized to delete (must be an Editor)
+  // 1. Verify user is authorized to delete (must be Super Admin)
   try {
-    await requireEditor()
+    await requireSuperAdmin()
   } catch (error: unknown) {
     const err = error as Error
     return { success: false, message: err.message }

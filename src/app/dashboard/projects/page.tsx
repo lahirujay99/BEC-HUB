@@ -11,6 +11,12 @@ export default async function ProjectsPage() {
     const { data: { user } } = await supabase.auth.getUser()
     const { data: profile } = await supabase.from('profiles').select('role').eq('id', user?.id).single()
 
+    // Block laborers from accessing projects page entirely
+    if (profile?.role === 'laborer') {
+        const { redirect } = await import('next/navigation')
+        redirect('/dashboard')
+    }
+
     const { data: userAssignments } = await supabase
         .from('employee_project_assignments')
         .select('project_id')
@@ -53,5 +59,5 @@ export default async function ProjectsPage() {
         })
     )
 
-    return <ProjectsClientView projects={projectsWithProgress} />
+    return <ProjectsClientView projects={projectsWithProgress} userRole={profile?.role} />
 }

@@ -114,6 +114,8 @@ export function UserManagementTable({
     // Role Badge Config
     const getRoleConfig = (role: string) => {
         switch (role?.toLowerCase()) {
+            case 'super_admin':
+                return { bg: 'bg-red-100 text-red-700', icon: ShieldAlert, label: 'Super Admin' }
             case 'editor':
                 return { bg: 'bg-indigo-100 text-indigo-700', icon: ShieldAlert, label: 'Editor (Admin)' }
             case 'executive':

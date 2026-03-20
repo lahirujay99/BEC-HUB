@@ -3,7 +3,7 @@
 import { createClient } from '@/utils/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
-import { requireEditor } from '@/lib/auth-check'
+import { requireWriteAccess } from '@/lib/auth-check'
 
 export async function manageStock(
   projectId: string,
@@ -15,7 +15,7 @@ export async function manageStock(
 
   try {
     // 1. SECURE AUTHORIZATION
-    const user = await requireEditor()
+    const user = await requireWriteAccess(projectId)
 
     // 2. DATA EXTRACTION
     const quantity = Number(formData.get('quantity'))
@@ -98,7 +98,7 @@ export async function manageStock(
 
 export async function createItem(formData: FormData, projectId: string) {
   try {
-    await requireEditor()
+    await requireWriteAccess(projectId)
     const supabase = await createClient()
 
     const itemName = formData.get('item_name') as string
@@ -156,7 +156,7 @@ export async function createItem(formData: FormData, projectId: string) {
 
 export async function deleteItem(inventoryId: string, projectId: string) {
   try {
-    await requireEditor()
+    await requireWriteAccess(projectId)
     const supabase = await createClient()
 
     const { error } = await supabase
@@ -180,7 +180,7 @@ export async function deleteItem(inventoryId: string, projectId: string) {
 
 export async function uploadGRNEvidence(projectId: string, formData: FormData) {
   try {
-    await requireEditor()
+    await requireWriteAccess(projectId)
     const supabase = await createClient()
 
     const file = formData.get('file') as File
@@ -242,7 +242,7 @@ export async function bulkReceiveStock(
   const supabase = await createClient()
 
   try {
-    const user = await requireEditor()
+    const user = await requireWriteAccess(projectId)
 
     if (!items || items.length === 0) throw new Error("No items to receive")
 
@@ -431,7 +431,7 @@ export async function getInventoryHistory(inventoryId: string) {
 
 export async function deleteMin(minId: string, projectId: string) {
   try {
-    await requireEditor()
+    await requireWriteAccess(projectId)
     const supabase = await createClient()
 
     // Create an Admin client to bypass RLS and force-delete systemic records
@@ -589,7 +589,7 @@ export async function updateMinStatus(
   notes?: string
 ) {
   try {
-    await requireEditor()
+    await requireWriteAccess(projectId)
     const supabase = await createClient()
 
     const { error } = await supabase
@@ -624,7 +624,7 @@ export async function returnToStore(
   const supabase = await createClient()
 
   try {
-    const user = await requireEditor()
+    const user = await requireWriteAccess(projectId)
 
     if (!items || items.length === 0) throw new Error("No items to return")
 

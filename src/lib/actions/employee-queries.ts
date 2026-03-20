@@ -24,6 +24,11 @@ export async function getEmployeeDirectory(options: EmployeeQueryOptions) {
             pageSize = 12
         } = options
 
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) throw new Error("Unauthorized")
+        
+        const { data: curProfile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+        
         let query = supabase
             .from('profiles')
             .select(`
@@ -31,6 +36,32 @@ export async function getEmployeeDirectory(options: EmployeeQueryOptions) {
                 department:departments(name),
                 designation:designations(title)
             `, { count: 'exact' })
+
+        // 🔒 RBAC SCOPING: Editor only sees employees from their projects
+        if (curProfile?.role === 'editor') {
+            const { data: assignments } = await supabase
+                .from('employee_project_assignments')
+                .select('project_id')
+                .eq('employee_id', user.id)
+                .eq('is_active', true)
+                
+            const projectIds = assignments?.map(a => a.project_id) || []
+            
+            if (projectIds.length === 0) {
+                query = query.eq('id', '00000000-0000-0000-0000-000000000000')
+            } else {
+                const { data: empAssignments } = await supabase
+                    .from('employee_project_assignments')
+                    .select('employee_id')
+                    .in('project_id', projectIds)
+                    .eq('is_active', true)
+                    
+                const empIds = empAssignments?.map(a => a.employee_id) || []
+                empIds.push(user.id) // always include self
+                
+                query = query.in('id', [...new Set(empIds)])
+            }
+        }
 
         // Apply filters
         if (status !== 'all') {

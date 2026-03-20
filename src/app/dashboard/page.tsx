@@ -30,7 +30,7 @@ export default async function DashboardRoot() {
     .single()
 
   // 3. SWITCH VIEW based on Role
-  if (['super_admin', 'executive', 'editor', 'auditor'].includes(profile?.role)) {
+  if (['super_admin', 'executive', 'editor'].includes(profile?.role)) {
     // Return the Admin Dashboard
     return <AdminDashboard profile={profile} user={user} />
   } else if (user) {
@@ -186,7 +186,7 @@ async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
       {/* SECTION 1: HEADER */}
       <div className="animate-fade-in-up">
         <WelcomeHeader firstName={firstName} role={profile?.role}>
-          <NewProjectDialog />
+          {profile?.role === 'super_admin' && <NewProjectDialog />}
         </WelcomeHeader>
       </div>
 

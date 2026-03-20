@@ -2,7 +2,7 @@
 
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
-import { requireEditor } from '@/lib/auth-check'
+import { requireWriteAccess } from '@/lib/auth-check'
 
 // ------------------------------------------------------------------
 // TYPES
@@ -62,7 +62,7 @@ export async function getTasks(projectId: string): Promise<ProjectTask[]> {
 
 export async function createTask(projectId: string, taskData: TaskFormData) {
   try {
-    await requireEditor()
+    await requireWriteAccess(projectId)
     const supabase = await createClient()
 
     // Get next sort order
@@ -112,7 +112,7 @@ export async function updateTask(
   taskData: Partial<TaskFormData>
 ) {
   try {
-    await requireEditor()
+    await requireWriteAccess(projectId)
     const supabase = await createClient()
 
     const { error } = await supabase
@@ -139,7 +139,7 @@ export async function updateTask(
 
 export async function deleteTask(taskId: string, projectId: string) {
   try {
-    await requireEditor()
+    await requireWriteAccess(projectId)
     const supabase = await createClient()
 
     // Remove parent references from children first
@@ -173,7 +173,7 @@ export async function updateTaskProgress(
   progress: number
 ) {
   try {
-    await requireEditor()
+    await requireWriteAccess(projectId)
     const supabase = await createClient()
 
     const { error } = await supabase
