@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/utils/supabase/server'
+import { createAdminClient } from '@/utils/supabase/admin'
 import { revalidatePath } from 'next/cache'
 import { requireWriteAccess } from '@/lib/auth-check'
 import { logAuditAction } from '@/lib/audit'
@@ -292,7 +293,9 @@ export async function uploadWeatherEvidence(logId: string, projectId: string, fo
     .from('project-files')
     .getPublicUrl(filePath)
 
-  const { error: dbError } = await supabase
+  const adminClient = createAdminClient()
+
+  const { error: dbError } = await adminClient
     .from('weather_evidence')
     .insert({
       log_id: logId,
@@ -511,7 +514,9 @@ export async function uploadDprDocument(logId: string, projectId: string, formDa
   // Get current user id
   const { data: { user } } = await supabase.auth.getUser()
 
-  const { error: dbError } = await supabase
+  const adminClient = createAdminClient()
+
+  const { error: dbError } = await adminClient
     .from('daily_dpr_documents')
     .insert({
       log_id: logId,

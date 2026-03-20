@@ -30,6 +30,9 @@ export function SidebarContent({ role, onNavigateAction }: { role?: string; onNa
         if (item.label === "Projects" && role === 'laborer') {
             return false
         }
+        if (item.label === "Doc Library" && role === 'laborer') {
+            return false
+        }
         return true
     })
 

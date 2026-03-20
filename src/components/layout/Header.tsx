@@ -139,7 +139,7 @@ export function Header({ user, profile, onSignOut }: HeaderProps) {
                                     </Avatar>
                                     <div className="hidden text-left sm:block truncate">
                                         <p className="text-xs md:text-sm font-medium text-slate-900 leading-tight truncate">{displayName}</p>
-                                        <p className="hidden md:block text-[10px] md:text-xs text-slate-500">{userRole}</p>
+                                        <p className="hidden md:block text-[10px] md:text-xs text-slate-500 capitalize">{userRole.replace('_', ' ')}</p>
                                     </div>
                                     <ChevronDown className="hidden sm:block h-3 w-3 md:h-4 md:w-4 shrink-0 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
                                 </button>

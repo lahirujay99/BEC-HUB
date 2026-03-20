@@ -148,17 +148,7 @@ export function NewLogDialog({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label>Progress %</Label>
-            <Input
-              name="progress_percentage"
-              type="number"
-              min="0"
-              max="100"
-              step="1"
-              placeholder="Overall progress percentage (0-100)"
-            />
-          </div>
+
 
           <div className="space-y-2">
             <Label>Work Accomplished / Description</Label>

@@ -79,27 +79,13 @@ export function EditLogDialog({ projectId, log }: { projectId: string, log: Dail
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label>Section / Chainage</Label>
-                            <Input
-                                name="section_chainage"
-                                placeholder="e.g. Ch. 0+200 to 0+350"
-                                defaultValue={log.section_chainage || ''}
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label>Progress %</Label>
-                            <Input
-                                name="progress_percentage"
-                                type="number"
-                                min="0"
-                                max="100"
-                                step="1"
-                                placeholder="0-100"
-                                defaultValue={log.progress_percentage ?? ''}
-                            />
-                        </div>
+                    <div className="space-y-2">
+                        <Label>Section / Chainage</Label>
+                        <Input
+                            name="section_chainage"
+                            placeholder="e.g. Ch. 0+200 to 0+350"
+                            defaultValue={log.section_chainage || ''}
+                        />
                     </div>
 
                     <div className="space-y-2">
