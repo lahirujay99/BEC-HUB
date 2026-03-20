@@ -5,7 +5,63 @@ import { Upload, X, Loader2, AlertCircle, FileImage, Image as ImageIcon, Eye, Re
 import { BOQRow } from "@/lib/schemas/boq-extraction"
 import { extractBOQPageAction } from "@/lib/actions/boq-extraction"
 import { toast } from "sonner"
-import Image from "next/image"
+
+const compressImage = async (file: File): Promise<File> => {
+    return new Promise((resolve) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        
+        img.onload = () => {
+            URL.revokeObjectURL(url);
+            const canvas = document.createElement('canvas');
+            
+            // Limit max dimensions to maintain < 4.5MB while preserving enough detail for OCR
+            const MAX_WIDTH = 1600;
+            const MAX_HEIGHT = 1600;
+            let width = img.width;
+            let height = img.height;
+
+            if (width > height) {
+                if (width > MAX_WIDTH) {
+                    height *= MAX_WIDTH / width;
+                    width = MAX_WIDTH;
+                }
+            } else {
+                if (height > MAX_HEIGHT) {
+                    width *= MAX_HEIGHT / height;
+                    height = MAX_HEIGHT;
+                }
+            }
+
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            
+            if (!ctx) return resolve(file); // Fallback to original if canvas fails
+            
+            // Draw scaled image
+            ctx.drawImage(img, 0, 0, width, height);
+            
+            // Convert to JPEG at 85% quality to save space
+            canvas.toBlob((blob) => {
+                if (blob) {
+                    // Create new file with .jpg extension
+                    const newName = file.name.replace(/\.[^/.]+$/, "") + "_compressed.jpg";
+                    resolve(new File([blob], newName, { type: 'image/jpeg' }));
+                } else {
+                    resolve(file); // Fallback to original
+                }
+            }, 'image/jpeg', 0.85);
+        };
+        
+        img.onerror = () => {
+            URL.revokeObjectURL(url);
+            resolve(file); // Fallback to original if image fails to load
+        };
+        
+        img.src = url;
+    });
+};
 
 export type PageStatus = 'empty' | 'ready' | 'processing' | 'done' | 'error'
 
@@ -203,9 +259,12 @@ export function BOQPageManager({ onComplete }: BOQPageManagerProps) {
             }
 
             try {
+                // Compress image to ensure it stays well under Vercel's 4.5MB Serverless Function payload limit
+                const compressedFile = await compressImage(page.file!);
+
                 // Prepare FormData instead of dealing with base64 client-side
                 const formData = new FormData()
-                formData.append('file', page.file!)
+                formData.append('file', compressedFile);
 
                 const response = await fetch('/api/boq-extract', {
                     method: 'POST',

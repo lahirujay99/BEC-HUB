@@ -49,7 +49,7 @@ const nextConfig: NextConfig = {
             key: 'Content-Security-Policy',
             // Note: Next.js dev server requires 'unsafe-inline' and 'unsafe-eval' to work locally.
             // For a stricter v2, migrate to nonce-based CSP via middleware.
-            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.supabase.co; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-ancestors 'none'",
+            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-ancestors 'none'",
           },
         ],
       },
