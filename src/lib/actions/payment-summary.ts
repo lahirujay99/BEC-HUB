@@ -1,6 +1,9 @@
 'use server'
 
 import { createClient as createServerClient } from "@/utils/supabase/server"
+import { createLogger } from "@/lib/logger";
+const logger = createLogger("payment-summary");
+
 
 export async function getEmployeePaymentSummary(employeeId: string) {
     try {
@@ -38,7 +41,7 @@ export async function getEmployeePaymentSummary(employeeId: string) {
             outstandingAdvances
         }
     } catch (error: any) {
-        console.error("Payment Summary Error:", error)
+        logger.error({ err: error }, "Payment Summary Error:")
         return { success: false, error: error.message, totalPaid: 0, outstandingAdvances: 0 }
     }
 }

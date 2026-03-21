@@ -2,6 +2,9 @@
 
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { createLogger } from "@/lib/logger";
+const logger = createLogger("notifications");
+
 
 // Fetch unread notifications for the current user
 export async function getUnreadNotifications() {
@@ -19,7 +22,7 @@ export async function getUnreadNotifications() {
         .limit(20)
 
     if (error) {
-        console.error('Error fetching notifications:', error)
+        logger.error({ err: error }, 'Error fetching notifications:')
         return { success: false, data: [] }
     }
 
@@ -36,7 +39,7 @@ export async function markNotificationAsRead(notificationId: string) {
         .eq('id', notificationId)
 
     if (error) {
-        console.error('Error marking notification as read:', error)
+        logger.error({ err: error }, 'Error marking notification as read:')
         return { success: false, error: error.message }
     }
 
@@ -58,7 +61,7 @@ export async function markAllNotificationsAsRead() {
         .eq('is_read', false)
 
     if (error) {
-        console.error('Error marking all notifications as read:', error)
+        logger.error({ err: error }, 'Error marking all notifications as read:')
         return { success: false, error: error.message }
     }
 
@@ -89,7 +92,7 @@ export async function createNotification(
         })
 
     if (error) {
-        console.error('Error creating notification:', error)
+        logger.error({ err: error }, 'Error creating notification:')
         return { success: false, error: error.message }
     }
 
@@ -106,7 +109,7 @@ export async function deleteNotification(notificationId: string) {
         .eq('id', notificationId)
 
     if (error) {
-        console.error('Error deleting notification:', error)
+        logger.error({ err: error }, 'Error deleting notification:')
         return { success: false, error: error.message }
     }
 

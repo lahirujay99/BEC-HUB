@@ -4,11 +4,10 @@ import { createClient } from "@/utils/supabase/server"
 import { CreateIpcInput, CreateIpcSchema, UpdateIpcLineItemInput, UpdateIpcLineItemSchema, UpdateIpcStatusInput, UpdateIpcStatusSchema, CertifyIpcLineItemInput, CertifyIpcLineItemSchema, UpdateIpcFinancialsInput, UpdateIpcFinancialsSchema, UpdateProjectFinancialSettingsSchema } from "@/lib/schemas/ipc-billing"
 import { revalidatePath } from "next/cache"
 
-export type ActionResponse<T = any> = {
-    success: boolean;
-    data?: T;
-    error?: string;
-}
+import { ActionResponse } from '@/types/actions'
+import { createLogger } from "@/lib/logger";
+const logger = createLogger("ipc-billing");
+
 
 /**
  * Creates a new Draft IPC and auto-populates line items.
@@ -46,7 +45,7 @@ export async function createIpcAction(
         .single()
 
     if (headerError) {
-        console.error("Create IPC Error:", headerError)
+        logger.error({ err: headerError }, "Create IPC Error:")
         if (headerError.code === '23505') {
             if (validated.data.idempotency_key && headerError.message.includes('idempotency_key')) {
                 const { data: existing } = await supabase
@@ -69,7 +68,7 @@ export async function createIpcAction(
         .eq('is_leaf', true)
 
     if (boqError) {
-        console.error("Failed to fetch BOQ nodes for IPC population:", boqError)
+        logger.error({ err: boqError }, "Failed to fetch BOQ nodes for IPC population:")
         // Note: Header was created, but lines failed. We should ideally roll back or clean up.
         // For now, we allow the user to see the empty draft and maybe regenerate lines later.
         return { success: true, data: header, error: "IPC created but failed to auto-populate BOQ line items." }
@@ -88,7 +87,7 @@ export async function createIpcAction(
             .insert(lineItemsPayload)
 
         if (linesError) {
-            console.error("Failed to insert IPC line items:", linesError)
+            logger.error({ err: linesError }, "Failed to insert IPC line items:")
             // Rollback: soft-delete the orphaned header
             await supabase
                 .from('ipc_headers')
@@ -116,7 +115,7 @@ export async function getProjectIpcsAction(projectId: string): Promise<ActionRes
         .order('ipc_number', { ascending: false })
 
     if (error) {
-        console.error("Fetch IPCs Error:", error)
+        logger.error({ err: error }, "Fetch IPCs Error:")
         return { success: false, error: "Failed to fetch IPCs." }
     }
 
@@ -138,7 +137,7 @@ export async function updateIpcClaimAction(
         return { success: false, error: validated.error.issues[0].message }
     }
 
-    const updateData: any = { claimed_qty: validated.data.claimed_qty };
+    const updateData: Record<string, number> = { claimed_qty: validated.data.claimed_qty };
     if (validated.data.claimed_amount !== undefined) {
         updateData.claimed_amount = validated.data.claimed_amount;
     }
@@ -149,7 +148,7 @@ export async function updateIpcClaimAction(
         .eq('id', lineItemId)
 
     if (error) {
-        console.error("Update Line Item Error:", error)
+        logger.error({ err: error }, "Update Line Item Error:")
         return { success: false, error: "Failed to update claimed quantity." }
     }
 
@@ -187,7 +186,7 @@ export async function certifyIpcLineItemAction(
         return { success: false, error: validated.error.issues[0].message }
     }
 
-    const updateData: any = { certified_qty: validated.data.certified_qty };
+    const updateData: Record<string, number> = { certified_qty: validated.data.certified_qty };
     if (validated.data.certified_amount !== undefined) {
         updateData.certified_amount = validated.data.certified_amount;
     }
@@ -199,7 +198,7 @@ export async function certifyIpcLineItemAction(
         .eq('id', lineItemId)
 
     if (error) {
-        console.error("Certify Line Item Error:", error)
+        logger.error({ err: error }, "Certify Line Item Error:")
         if (error.message && error.message.includes('OVERBILLING BLOCKED')) {
             return { success: false, error: "Validation failed: Certified quantity exceeds maximum allowed base + variations for this node." }
         }
@@ -241,7 +240,7 @@ export async function updateIpcStatusAction(
         return { success: false, error: "IPC not found." }
     }
 
-    const updates: any = {
+    const updates: Record<string, unknown> = {
         status: validated.data.status,
         updated_at: new Date().toISOString(),
         version: currentIpc.version + 1
@@ -283,19 +282,22 @@ export async function updateIpcStatusAction(
         let grossCertified = 0
         if (lines) {
             // Fetch effective rates from v_revised_boq (includes variation rate overrides for SSR)
-            const boqNodeIds = lines.map((l: any) => l.boq_node_id).filter(Boolean)
+            const boqNodeIds = lines.map((l: { boq_node_id: string }) => l.boq_node_id).filter(Boolean)
             const { data: revisedNodes } = await supabase
                 .from('v_revised_boq')
                 .select('id, effective_rate')
                 .in('id', boqNodeIds)
 
             const rateMap = new Map(
-                (revisedNodes || []).map((n: any) => [n.id, Number(n.effective_rate) || 0])
+                (revisedNodes || []).map((n: { id: string, effective_rate: string | number }) => [n.id, Number(n.effective_rate) || 0])
             )
 
-            grossCertified = lines.reduce((sum, item: any) => {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            grossCertified = lines.reduce((sum: number, item: any) => {
                 const node = item.contract_boq_nodes;
-                if (node?.is_provisional) {
+                const nodeData = Array.isArray(node) ? node[0] : node;
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                if ((nodeData as any)?.is_provisional) {
                     return sum + (Number(item.certified_amount) || 0);
                 }
                 const rate = rateMap.get(item.boq_node_id) || 0;
@@ -348,7 +350,7 @@ export async function updateIpcStatusAction(
         .select()
 
     if (error) {
-        console.error("Update IPC Status Error:", error)
+        logger.error({ err: error }, "Update IPC Status Error:")
         return { success: false, error: "Failed to update IPC status." }
     }
 
@@ -375,7 +377,7 @@ export async function getIpcDetailsAction(projectId: string, ipcId: string): Pro
         .single()
 
     if (headerError || !headerData) {
-        console.error("Fetch IPC Header Error:", headerError)
+        logger.error({ err: headerError }, "Fetch IPC Header Error:")
         return { success: false, error: "Failed to fetch IPC details." }
     }
 
@@ -404,11 +406,12 @@ export async function getIpcDetailsAction(projectId: string, ipcId: string): Pro
         .eq('ipc_header_id', ipcId)
 
     if (linesError) {
-        console.error("Fetch IPC Lines Error:", linesError)
+        logger.error({ err: linesError }, "Fetch IPC Lines Error:")
         return { success: false, error: "Failed to fetch IPC line items." }
     }
 
     // Sort lines by the underlying ltree path (approximated here via JS string sorting)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const sortedLines = (lineItems || []).sort((a: any, b: any) => {
         const pathA = a.contract_boq_nodes?.path || ''
         const pathB = b.contract_boq_nodes?.path || ''
@@ -541,7 +544,7 @@ export async function updateIpcFinancialsAction(
         .eq('project_id', projectId)
 
     if (error) {
-        console.error("Update IPC Financials Error:", error)
+        logger.error({ err: error }, "Update IPC Financials Error:")
         return { success: false, error: "Failed to update financial deductions." }
     }
 
@@ -582,7 +585,7 @@ export async function updateProjectFinancialSettingsAction(
         .eq('id', projectId)
 
     if (error) {
-        console.error("Update Project Financial Settings Error:", error)
+        logger.error({ err: error }, "Update Project Financial Settings Error:")
         return { success: false, error: "Failed to update project financial settings." }
     }
 

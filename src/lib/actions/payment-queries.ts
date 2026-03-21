@@ -1,6 +1,9 @@
 'use server'
 
 import { createClient as createServerClient } from "@/utils/supabase/server"
+import { createLogger } from "@/lib/logger";
+const logger = createLogger("payment-queries");
+
 
 export interface PaymentQueryOptions {
     searchTerm?: string
@@ -72,7 +75,7 @@ export async function getPaymentHistory(options: PaymentQueryOptions) {
             totalPages: Math.ceil((count || 0) / pageSize)
         }
     } catch (error: any) {
-        console.error("Payment History Error:", error)
+        logger.error({ err: error }, "Payment History Error:")
         return { success: false, error: error.message || "Failed to fetch payments", data: [], count: 0, totalPages: 0 }
     }
 }

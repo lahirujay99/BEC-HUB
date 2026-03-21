@@ -4,6 +4,9 @@ import { createClient as createServerClient } from "@/utils/supabase/server"
 import { createClient } from "@supabase/supabase-js"
 import { requireSuperAdmin } from "@/lib/auth-check"
 import { logAuditAction } from "@/lib/audit"
+import { createLogger } from "@/lib/logger";
+const logger = createLogger("employee-assignments");
+
 
 const supabaseAdmin = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -44,7 +47,7 @@ export async function assignEmployeeToProject(data: {
 
         return { success: true, message: "Employee assigned successfully" }
     } catch (error: any) {
-        console.error("Assignment Error:", error)
+        logger.error({ err: error }, "Assignment Error:")
         return { success: false, error: error.message || "Failed to assign employee" }
     }
 }
@@ -67,7 +70,7 @@ export async function removeEmployeeAssignment(assignment_id: string) {
 
         return { success: true, message: "Assignment removed" }
     } catch (error: any) {
-        console.error("Remove Assignment Error:", error)
+        logger.error({ err: error }, "Remove Assignment Error:")
         return { success: false, error: error.message || "Failed to remove assignment" }
     }
 }
@@ -91,7 +94,7 @@ export async function updateAssignmentStatus(assignment_id: string, is_active: b
 
         return { success: true, message: "Assignment status updated" }
     } catch (error: any) {
-        console.error("Update Assignment Error:", error)
+        logger.error({ err: error }, "Update Assignment Error:")
         return { success: false, error: error.message || "Failed to update assignment" }
     }
 }

@@ -1,6 +1,9 @@
 'use server'
 
 import { createClient as createServerClient } from "@/utils/supabase/server"
+import { createLogger } from "@/lib/logger";
+const logger = createLogger("advance-queries");
+
 
 export interface AdvanceQueryOptions {
     searchTerm?: string
@@ -71,7 +74,7 @@ export async function getAdvanceHistory(options: AdvanceQueryOptions) {
             totalPages: Math.ceil((count || 0) / pageSize)
         }
     } catch (error: any) {
-        console.error("Advance History Error:", error)
+        logger.error({ err: error }, "Advance History Error:")
         return { success: false, error: error.message || "Failed to fetch advances", data: [], count: 0, totalPages: 0 }
     }
 }

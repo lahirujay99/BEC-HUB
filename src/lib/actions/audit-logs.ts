@@ -1,6 +1,9 @@
 'use server'
 
 import { createClient as createServerClient } from "@/utils/supabase/server"
+import { createLogger } from "@/lib/logger";
+const logger = createLogger("audit-logs");
+
 
 export type AuditLogOptions = {
     page?: number
@@ -73,7 +76,7 @@ export async function getAuditLogs(options: AuditLogOptions = {}) {
             totalPages: count ? Math.ceil(count / limit) : 0
         }
     } catch (error: any) {
-        console.error("Fetch Audit Logs Error:", error)
+        logger.error({ err: error }, "Fetch Audit Logs Error:")
         return { success: false, message: error.message || "Failed to fetch audit logs" }
     }
 }

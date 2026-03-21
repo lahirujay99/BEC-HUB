@@ -4,6 +4,9 @@ import { createClient as createServerClient } from "@/utils/supabase/server"
 import { revalidatePath } from "next/cache"
 import { logAuditAction } from "@/lib/audit"
 import { DepartmentSchema, DesignationSchema } from "@/lib/validations/user"
+import { createLogger } from "@/lib/logger";
+const logger = createLogger("organization");
+
 
 // --- DEPARTMENTS ---
 
@@ -46,7 +49,7 @@ export async function createDepartment(formData: FormData) {
         revalidatePath('/dashboard/settings')
         return { success: true, message: "Department created successfully" }
     } catch (error: any) {
-        console.error("Create Department Error:", error)
+        logger.error({ err: error }, "Create Department Error:")
         return { success: false, message: error.message || "Failed to create department" }
     }
 }
@@ -92,7 +95,7 @@ export async function updateDepartment(id: string, formData: FormData) {
         revalidatePath('/dashboard/hr')
         return { success: true, message: "Department updated successfully" }
     } catch (error: any) {
-        console.error("Update Department Error:", error)
+        logger.error({ err: error }, "Update Department Error:")
         return { success: false, message: error.message || "Failed to update department" }
     }
 }
@@ -131,7 +134,7 @@ export async function deleteDepartment(id: string) {
         revalidatePath('/dashboard/hr')
         return { success: true, message: "Department deleted successfully" }
     } catch (error: any) {
-        console.error("Delete Department Error:", error)
+        logger.error({ err: error }, "Delete Department Error:")
         return { success: false, message: error.message || "Failed to delete department" }
     }
 }
@@ -174,7 +177,7 @@ export async function createDesignation(formData: FormData) {
         revalidatePath('/dashboard/settings')
         return { success: true, message: "Designation created successfully" }
     } catch (error: any) {
-        console.error("Create Designation Error:", error)
+        logger.error({ err: error }, "Create Designation Error:")
         return { success: false, message: error.message || "Failed to create designation" }
     }
 }
@@ -216,7 +219,7 @@ export async function updateDesignation(id: string, formData: FormData) {
         revalidatePath('/dashboard/hr')
         return { success: true, message: "Designation updated successfully" }
     } catch (error: any) {
-        console.error("Update Designation Error:", error)
+        logger.error({ err: error }, "Update Designation Error:")
         return { success: false, message: error.message || "Failed to update designation" }
     }
 }
@@ -253,7 +256,7 @@ export async function deleteDesignation(id: string) {
         revalidatePath('/dashboard/hr')
         return { success: true, message: "Designation deleted successfully" }
     } catch (error: any) {
-        console.error("Delete Designation Error:", error)
+        logger.error({ err: error }, "Delete Designation Error:")
         return { success: false, message: error.message || "Failed to delete designation" }
     }
 }

@@ -3,6 +3,9 @@
 import { createClient as createServerClient } from "@/utils/supabase/server"
 import { logAuditAction } from "@/lib/audit"
 import { createNotification } from "@/lib/actions/notifications"
+import { createLogger } from "@/lib/logger";
+const logger = createLogger("attendance");
+
 
 export interface AttendanceQueryOptions {
     startDate: string
@@ -58,7 +61,7 @@ export async function getAttendanceData(options: AttendanceQueryOptions) {
             records: records || []
         }
     } catch (error: any) {
-        console.error("Fetch Attendance Error:", error)
+        logger.error({ err: error }, "Fetch Attendance Error:")
         return { success: false, error: error.message || "Failed to fetch attendance data", employees: [], records: [] }
     }
 }
@@ -142,7 +145,7 @@ export async function upsertAttendance(records: AttendanceUpsertData[]) {
 
         return { success: true }
     } catch (error: any) {
-        console.error("Upsert Attendance Error:", error)
+        logger.error({ err: error }, "Upsert Attendance Error:")
         return { success: false, error: error.message || "Failed to save attendance" }
     }
 }

@@ -1,6 +1,9 @@
 'use server'
 
 import { createClient as createServerClient } from "@/utils/supabase/server"
+import { createLogger } from "@/lib/logger";
+const logger = createLogger("employee-queries");
+
 
 export interface EmployeeQueryOptions {
     searchTerm?: string
@@ -97,7 +100,7 @@ export async function getEmployeeDirectory(options: EmployeeQueryOptions) {
             totalPages: Math.ceil((count || 0) / pageSize)
         }
     } catch (error: any) {
-        console.error("Employee Directory Error:", error)
+        logger.error({ err: error }, "Employee Directory Error:")
         return { success: false, error: error.message || "Failed to fetch employees", data: [], count: 0, totalPages: 0 }
     }
 }

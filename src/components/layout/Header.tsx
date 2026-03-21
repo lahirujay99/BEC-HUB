@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation"
 import Link from "next/link"
+import { useState } from "react"
 import { Settings, ChevronRight, ChevronDown, LogOut, User as UserIcon, Home } from "lucide-react"
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar"
 import { NotificationBell } from "./notifications/NotificationBell"
@@ -13,6 +14,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { SignOutOverlay } from "@/components/ui/sign-out-overlay"
 
 import type { User } from "@supabase/supabase-js"
 
@@ -57,6 +59,7 @@ import { MobileSidebar } from "./MobileSidebar"
 export function Header({ user, profile, onSignOut }: HeaderProps) {
     const pathname = usePathname()
     const breadcrumbs = generateBreadcrumbs(pathname || '/dashboard')
+    const [isSigningOut, setIsSigningOut] = useState(false)
 
     const displayName = profile?.full_name || user?.email?.split('@')[0] || 'User'
     const userRole = profile?.role || 'Team Member'
@@ -64,6 +67,7 @@ export function Header({ user, profile, onSignOut }: HeaderProps) {
 
     return (
         <div className="sticky top-0 z-40">
+            <SignOutOverlay isVisible={isSigningOut} />
             {/* Gradient top border accent line */}
             <div className="h-0.5 w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500" />
 
@@ -170,12 +174,20 @@ export function Header({ user, profile, onSignOut }: HeaderProps) {
                             )}
                             <DropdownMenuSeparator />
                             <DropdownMenuItem asChild>
-                                <form action={onSignOut}>
-                                    <button type="submit" className="flex w-full cursor-pointer items-center text-red-600">
-                                        <LogOut className="mr-2 h-4 w-4" />
-                                        Sign out
-                                    </button>
-                                </form>
+                                <button 
+                                    onClick={async (e) => {
+                                        e.preventDefault();
+                                        setIsSigningOut(true);
+                                        // Brief 800ms delay to ensure the user perceives the security lock screen
+                                        await new Promise(r => setTimeout(r, 800));
+                                        await onSignOut();
+                                    }} 
+                                    disabled={isSigningOut}
+                                    className="flex w-full cursor-pointer items-center text-red-600 outline-none hover:bg-red-50 focus:bg-red-50 p-2 rounded-sm"
+                                >
+                                    <LogOut className="mr-2 h-4 w-4" />
+                                    {isSigningOut ? 'Signing out...' : 'Sign out'}
+                                </button>
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>

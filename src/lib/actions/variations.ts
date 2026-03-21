@@ -1,14 +1,14 @@
 "use server"
 
 import { createClient } from "@/utils/supabase/server"
+import { requireWriteAccess } from "@/lib/auth-check"
 import { CreateVariationSchema, CreateVariationInput, UpdateVariationStatusInput, UpdateVariationStatusSchema } from "@/lib/schemas/variation-ledger"
 import { revalidatePath } from "next/cache"
 
-export type ActionResponse<T = any> = {
-    success: boolean;
-    data?: T;
-    error?: string;
-}
+import { ActionResponse } from '@/types/actions'
+import { createLogger } from "@/lib/logger";
+const logger = createLogger("variations");
+
 
 /**
  * Creates a new variation record (EWO, OMISSION, or SSR) in Draft state.
@@ -46,7 +46,7 @@ export async function createVariationAction(
         .single()
 
     if (error) {
-        console.error("Variation Add Error:", error)
+        logger.error({ err: error }, "Variation Add Error:")
 
         if (error.code === '23505') { // Unique constraint violation
             return { success: false, error: "A variation with this Reference No already exists." }
@@ -84,7 +84,7 @@ export async function getProjectVariationsAction(projectId: string): Promise<Act
         .order('created_at', { ascending: false })
 
     if (error) {
-        console.error("Fetch Variations Error:", error)
+        logger.error({ err: error }, "Fetch Variations Error:")
         return { success: false, error: "Failed to fetch variations." }
     }
 
@@ -200,7 +200,7 @@ export async function updateVariationStatusAction(
         .single()
 
     if (updateError) {
-        console.error("Update Variation Status Error:", updateError)
+        logger.error({ err: updateError }, "Update Variation Status Error:")
         return { success: false, error: "Failed to update variation status." }
     }
 
@@ -244,7 +244,7 @@ export async function updateVariationStatusAction(
                 .eq('id', variationId)
 
         } catch (err) {
-            console.error("SSR BOQ Node Creation Error:", err)
+            logger.error({ err: err }, "SSR BOQ Node Creation Error:")
             // We don't fail the whole action here because the status is already updated
             // but we might want to log this specifically.
         }
@@ -262,6 +262,12 @@ export async function deleteDraftVariationAction(
     projectId: string,
     variationId: string
 ): Promise<ActionResponse> {
+    try {
+        await requireWriteAccess(projectId);
+    } catch (err: any) {
+        return { success: false, error: err.message || "Unauthorized" };
+    }
+
     const supabase = await createClient()
 
     // We should only allow deleting Draft variations to maintain audit trails for others.
@@ -273,7 +279,7 @@ export async function deleteDraftVariationAction(
         .eq('status', 'Draft')
 
     if (error) {
-        console.error("Delete Variation Error:", error)
+        logger.error({ err: error }, "Delete Variation Error:")
         return { success: false, error: "Failed to delete variation. Only Drafts can be deleted." }
     }
 

@@ -4,6 +4,9 @@ import { createClient as createServerClient } from "@/utils/supabase/server"
 import { revalidatePath } from "next/cache"
 import { logAuditAction } from "@/lib/audit"
 import { LeaveTypeSchema } from "@/lib/validations/user"
+import { createLogger } from "@/lib/logger";
+const logger = createLogger("leave-management");
+
 
 export async function submitLeaveRequest(formData: FormData) {
     try {
@@ -48,7 +51,7 @@ export async function submitLeaveRequest(formData: FormData) {
         revalidatePath('/dashboard/hr')
         return { success: true, message: "Leave request submitted successfully." }
     } catch (error: any) {
-        console.error("Leave Request Error:", error)
+        logger.error({ err: error }, "Leave Request Error:")
         return { success: false, message: error.message || "Failed to submit leave request." }
     }
 }
@@ -88,7 +91,7 @@ export async function processLeaveRequest(requestId: string, action: 'approve' |
         revalidatePath('/dashboard/hr')
         return { success: true, message: `Leave request ${action}d successfully.` }
     } catch (error: any) {
-        console.error("Process Leave Error:", error)
+        logger.error({ err: error }, "Process Leave Error:")
         return { success: false, message: error.message || "Failed to process leave request." }
     }
 }
@@ -128,7 +131,7 @@ export async function createLeaveType(formData: FormData) {
         revalidatePath('/dashboard/hr')
         return { success: true, message: "Leave type created successfully." }
     } catch (error: any) {
-        console.error("Create Leave Type Error:", error)
+        logger.error({ err: error }, "Create Leave Type Error:")
         return { success: false, message: error.message || "Failed to create leave type." }
     }
 }
@@ -168,7 +171,7 @@ export async function updateLeaveType(id: string, formData: FormData) {
         revalidatePath('/dashboard/hr')
         return { success: true, message: "Leave type updated successfully." }
     } catch (error: any) {
-        console.error("Update Leave Type Error:", error)
+        logger.error({ err: error }, "Update Leave Type Error:")
         return { success: false, message: error.message || "Failed to update leave type." }
     }
 }
@@ -202,7 +205,7 @@ export async function deleteLeaveType(id: string) {
         revalidatePath('/dashboard/hr')
         return { success: true, message: "Leave type deleted successfully." }
     } catch (error: any) {
-        console.error("Delete Leave Type Error:", error)
+        logger.error({ err: error }, "Delete Leave Type Error:")
         return { success: false, message: error.message || "Failed to delete leave type." }
     }
 }
@@ -218,7 +221,7 @@ export async function getLeaveTypes() {
         if (error) throw new Error(error.message)
         return { success: true, leaveTypes: data }
     } catch (error: any) {
-        console.error("Get Leave Types Error:", error)
+        logger.error({ err: error }, "Get Leave Types Error:")
         return { success: false, leaveTypes: [] }
     }
 }
@@ -262,7 +265,7 @@ export async function getLeaveRequests(options: LeaveQueryOptions = {}) {
 
         return { success: true, requests: data, total: count || 0, error: null }
     } catch (error: any) {
-        console.error("Fetch Leave Requests Error:", error)
+        logger.error({ err: error }, "Fetch Leave Requests Error:")
         return { success: false, requests: [], total: 0, error: error.message }
     }
 }

@@ -5,6 +5,7 @@ import { getGeminiModel, generateContentWithResilience } from "@/lib/ai/gemini-c
 import { computeContentHash, getCachedResult, setCachedResult } from "@/lib/ai/ai-cache";
 import { logAIUsage } from "@/lib/ai/ai-audit";
 import { createLogger } from "@/lib/logger";
+import { rateLimit } from "@/lib/rate-limit";
 
 const logger = createLogger('boq-extract-api');
 
@@ -14,6 +15,18 @@ export const dynamic = 'force-dynamic'; // Prevent caching
 
 export async function POST(req: NextRequest) {
     try {
+        // Apply rate limiting (e.g., max 5 requests per minute per IP)
+        const ip = req.headers.get('x-forwarded-for') || 'anonymous';
+        const rl = rateLimit(ip, 5, 60 * 1000); // 5 reqs / 60s
+        
+        if (!rl.success) {
+            logger.warn({ ip }, "Rate limit exceeded for BOQ Extraction");
+            return NextResponse.json(
+                { success: false, error: "Too many extraction requests. Please wait a minute before trying again." },
+                { status: 429 }
+            );
+        }
+
         const formData = await req.formData();
         const file = formData.get("file") as File;
 

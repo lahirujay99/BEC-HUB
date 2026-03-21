@@ -1,6 +1,9 @@
 "use server"
 
 import { createClient } from "@/utils/supabase/server"
+import { createLogger } from "@/lib/logger";
+const logger = createLogger("boq-queries");
+
 
 export type BOQNodeView = {
     id: string
@@ -43,7 +46,7 @@ export async function getProjectBOQAction(projectId: string): Promise<{ data?: B
         .order('path', { ascending: true })
 
     if (error) {
-        console.error("Error fetching BOQ:", error)
+        logger.error({ err: error }, "Error fetching BOQ:")
         return { error: "Failed to load Bill of Quantities data." }
     }
 
