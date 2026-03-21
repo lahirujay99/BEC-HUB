@@ -116,15 +116,7 @@ export function Header({ user, profile, onSignOut }: HeaderProps) {
                     {/* Notification Bell */}
                     <NotificationBell />
 
-                    {/* Settings - Hidden on mobile, accessible via sidebar */}
-                    {userRole === 'super_admin' && (
-                        <button
-                            className="hidden md:flex h-10 w-10 items-center justify-center rounded-full text-slate-500 transition-all duration-200 hover:bg-slate-100 hover:text-slate-900"
-                            aria-label="Settings"
-                        >
-                            <Settings className="h-5 w-5" />
-                        </button>
-                    )}
+
 
                     {/* Separator */}
                     <div className="hidden md:block h-8 w-px bg-slate-200" />
