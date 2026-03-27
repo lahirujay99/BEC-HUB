@@ -69,7 +69,7 @@ export function Header({ user, profile, onSignOut }: HeaderProps) {
         <div className="sticky top-0 z-40">
             <SignOutOverlay isVisible={isSigningOut} />
             {/* Gradient top border accent line */}
-            <div className="h-0.5 w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500" />
+            <div className="h-0.5 w-full bg-gradient-to-r from-[#1B3A6B] via-[#1B3A6B] to-[#E85D2C]" />
 
             <header className="flex h-14 md:h-16 items-center justify-between gap-2 md:gap-4 border-b border-slate-200/80 bg-white/80 px-3 md:px-6 backdrop-blur-md transition-all duration-200">
                 {/* Left: Hamburger (mobile) + Breadcrumbs */}
@@ -125,11 +125,11 @@ export function Header({ user, profile, onSignOut }: HeaderProps) {
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             {/* Gradient border wrapper for user profile section */}
-                            <div className="rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 p-[1.5px] shrink-0">
+                            <div className="rounded-full bg-gradient-to-r from-[#1B3A6B] via-[#1B3A6B] to-[#E85D2C] p-[1.5px] shrink-0">
                                 <button className="flex items-center gap-2 md:gap-3 rounded-full bg-white py-1 md:py-1.5 pl-1 md:pl-1.5 pr-1 md:pr-3 transition-all duration-200 hover:bg-slate-50 focus:outline-none max-w-[140px] md:max-w-none">
                                     <Avatar className="h-7 w-7 md:h-9 md:w-9 shrink-0">
                                         <AvatarImage src={profile?.avatar_url || undefined} alt={displayName} />
-                                        <AvatarFallback className="bg-gradient-to-br from-indigo-500 to-purple-600 text-xs md:text-sm font-medium text-white">
+                                        <AvatarFallback className="bg-gradient-to-br from-[#1B3A6B] to-[#234B87] text-xs md:text-sm font-medium text-white">
                                             {initials}
                                         </AvatarFallback>
                                     </Avatar>

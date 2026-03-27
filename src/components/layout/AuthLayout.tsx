@@ -15,7 +15,7 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
                 style={{ backgroundImage: "url('/login-hero.png')" }}
             >
                 {/* Dark Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-br from-slate-900/80 via-slate-900/70 to-indigo-900/60" />
+                <div className="absolute inset-0 bg-gradient-to-br from-[#0F1729]/85 via-[#0F1729]/75 to-[#1B3A6B]/60" />
 
                 {/* Branding Content - Centered */}
                 <div className="relative z-10 p-12 flex flex-col items-center justify-center h-full text-center">
@@ -29,10 +29,10 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
                     {/* Title */}
                     <div className="space-y-4">
                         <div>
-                            <h1 className="text-4xl font-bold text-white tracking-tight">
+                            <h1 className="text-4xl font-bold font-heading text-white tracking-tight">
                                 BRIANS ENGINEERING
                             </h1>
-                            <h2 className="text-3xl font-light text-indigo-300 tracking-wide">
+                            <h2 className="text-3xl font-light text-[#5B8CC9] tracking-wide">
                                 CENTRAL HUB
                             </h2>
                         </div>
@@ -52,8 +52,8 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
                 {/* Mobile Branding (only visible on small screens) */}
                 <div className="lg:hidden p-6 pb-0">
                     <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100">
-                            <HardHat className="h-5 w-5 text-indigo-700" />
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1B3A6B]/10">
+                            <HardHat className="h-5 w-5 text-[#1B3A6B]" />
                         </div>
                         <div>
                             <h1 className="text-lg font-bold text-slate-900 leading-tight">
@@ -72,7 +72,7 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
 
                 {/* Footer Link */}
                 <div className="py-6 px-8 text-center text-sm text-slate-500 bg-white">
-                    Need help? <Link href="/support" className="text-indigo-600 hover:text-indigo-500 font-medium transition-colors">Contact Support</Link>
+                    Need help? <Link href="/support" className="text-[#1B3A6B] hover:text-[#234B87] font-medium transition-colors">Contact Support</Link>
                 </div>
             </div>
         </div>

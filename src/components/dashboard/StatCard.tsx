@@ -12,21 +12,21 @@ interface StatCardProps {
         isPositive: boolean
     }
     icon: LucideIcon
-    color: "indigo" | "emerald" | "amber" | "rose"
+    color: "blue" | "emerald" | "amber" | "rose"
     delay?: number
 }
 
 const colorMap = {
-    indigo: "#6366f1",
-    emerald: "#10b981",
-    amber: "#f59e0b",
-    rose: "#f43f5e",
+    blue: "#1B3A6B",
+    emerald: "#2D8B5F",
+    amber: "#D97706",
+    rose: "#DC2626",
 }
 
 const colorClasses = {
-    indigo: {
-        accent: "stat-accent-indigo",
-        iconBg: "icon-bg-indigo",
+    blue: {
+        accent: "stat-accent-blue",
+        iconBg: "icon-bg-blue",
     },
     emerald: {
         accent: "stat-accent-emerald",
@@ -64,7 +64,7 @@ export function StatCard({
     return (
         <div
             className={cn(
-                "glass-card relative overflow-hidden rounded-2xl p-6 hover-elevate",
+                "glass-card relative overflow-hidden rounded-xl p-6 hover-elevate",
                 accent,
                 delayClasses[delay]
             )}
@@ -76,7 +76,7 @@ export function StatCard({
                 </div>
             </div>
 
-            <div className="text-3xl font-extrabold text-slate-900 mb-2">
+            <div className="text-3xl font-extrabold font-mono text-slate-900 mb-2">
                 <AnimatedCounter
                     value={value}
                     duration={1.5}

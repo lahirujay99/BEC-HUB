@@ -7,7 +7,7 @@ interface OverviewStatCardProps {
     value: string | number
     subtitle?: string
     icon: LucideIcon
-    color: 'indigo' | 'emerald' | 'amber' | 'rose' | 'cyan' | 'purple' | 'slate'
+    color: 'blue' | 'emerald' | 'amber' | 'rose' | 'cyan' | 'purple' | 'slate'
     trend?: {
         value: string
         isPositive?: boolean
@@ -15,19 +15,19 @@ interface OverviewStatCardProps {
 }
 
 const colorMap = {
-    indigo: {
-        bg: "bg-indigo-50/50",
-        border: "border-l-indigo-500",
-        icon: "text-indigo-600",
-        iconBg: "bg-indigo-100 ring-indigo-200/50",
-        value: "text-indigo-700"
+    blue: {
+        bg: "bg-[#1B3A6B]/5",
+        border: "border-l-[#1B3A6B]",
+        icon: "text-[#1B3A6B]",
+        iconBg: "bg-[#1B3A6B]/10 ring-[#1B3A6B]/20",
+        value: "text-[#1B3A6B]"
     },
     emerald: {
-        bg: "bg-emerald-50/50",
-        border: "border-l-emerald-500",
-        icon: "text-emerald-600",
-        iconBg: "bg-emerald-100 ring-emerald-200/50",
-        value: "text-emerald-700"
+        bg: "bg-[#2D8B5F]/5",
+        border: "border-l-[#2D8B5F]",
+        icon: "text-[#2D8B5F]",
+        iconBg: "bg-[#2D8B5F]/10 ring-[#2D8B5F]/20",
+        value: "text-[#2D8B5F]"
     },
     amber: {
         bg: "bg-amber-50/50",
@@ -90,7 +90,7 @@ export function OverviewStatCard({
                         <p className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">
                             {title}
                         </p>
-                        <p className={cn("text-2xl font-bold", colors.value)}>
+                        <p className={cn("text-2xl font-bold font-mono", colors.value)}>
                             {value}
                         </p>
                         {subtitle && (

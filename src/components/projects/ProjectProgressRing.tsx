@@ -9,13 +9,13 @@ interface ProjectProgressRingProps {
   strokeWidth?: number
   label?: string
   sublabel?: string
-  color?: 'indigo' | 'emerald' | 'amber' | 'rose' | 'cyan' | 'purple'
+  color?: 'blue' | 'emerald' | 'amber' | 'rose' | 'cyan' | 'purple'
   className?: string
 }
 
 const colorMap = {
-  indigo: { stroke: 'stroke-indigo-500', text: 'text-indigo-600', bg: 'text-indigo-100' },
-  emerald: { stroke: 'stroke-emerald-500', text: 'text-emerald-600', bg: 'text-emerald-100' },
+  blue: { stroke: 'stroke-[#1B3A6B]', text: 'text-[#1B3A6B]', bg: 'text-[#1B3A6B]/10' },
+  emerald: { stroke: 'stroke-[#2D8B5F]', text: 'text-[#2D8B5F]', bg: 'text-[#2D8B5F]/10' },
   amber: { stroke: 'stroke-amber-500', text: 'text-amber-600', bg: 'text-amber-100' },
   rose: { stroke: 'stroke-rose-500', text: 'text-rose-600', bg: 'text-rose-100' },
   cyan: { stroke: 'stroke-cyan-500', text: 'text-cyan-600', bg: 'text-cyan-100' },
@@ -29,7 +29,7 @@ export function ProjectProgressRing({
   strokeWidth = 10,
   label,
   sublabel,
-  color = 'indigo',
+  color = 'blue',
   className
 }: ProjectProgressRingProps) {
   const percentage = max > 0 ? Math.min(Math.max((value / max) * 100, 0), 100) : 0

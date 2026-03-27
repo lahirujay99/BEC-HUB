@@ -197,7 +197,7 @@ async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
           value={projectCount}
           trend={{ value: "Recorded in database", isPositive: true }}
           icon={ClipboardList}
-          color="indigo"
+          color="blue"
           delay={1}
         />
         <StatCard

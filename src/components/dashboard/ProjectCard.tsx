@@ -22,23 +22,23 @@ const getStatusConfig = (status: string) => {
         case "active":
         case "in_progress":
             return {
-                badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
+                badge: "bg-[#2D8B5F]/10 text-[#2D8B5F] border-[#2D8B5F]/20",
                 cardClass: "project-card-active card-hover-glow-active",
             }
         case "pending":
         case "suspended":
             return {
-                badge: "bg-amber-50 text-amber-700 border-amber-200",
+                badge: "bg-[#D97706]/10 text-[#D97706] border-[#D97706]/20",
                 cardClass: "project-card-pending card-hover-glow-pending",
             }
         case "completed":
             return {
-                badge: "bg-indigo-50 text-indigo-700 border-indigo-200",
+                badge: "bg-[#1B3A6B]/10 text-[#1B3A6B] border-[#1B3A6B]/20",
                 cardClass: "project-card-completed card-hover-glow-completed",
             }
         default:
             return {
-                badge: "bg-slate-50 text-slate-700 border-slate-200",
+                badge: "bg-[#6B7280]/10 text-[#6B7280] border-[#6B7280]/20",
                 cardClass: "project-card-default card-hover-glow-default",
             }
     }
@@ -63,7 +63,7 @@ export function ProjectCard({
 
     let healthClass = "progress-completed"
     let healthText = "Completed"
-    let healthTextColor = "text-indigo-600"
+    let healthTextColor = "text-[#1B3A6B]"
 
     if (!isCompleted) {
         if (daysRemaining < 0) {
@@ -103,7 +103,7 @@ export function ProjectCard({
     return (
         <Link href={`/dashboard/projects/${id}`} className={`block group h-full ${staggerDelayClass}`}>
             <div className={cn(
-                "glass-card-solid rounded-2xl p-6 transition-all duration-300 relative overflow-hidden",
+                "glass-card-solid rounded-xl p-6 transition-all duration-300 relative overflow-hidden",
                 "hover:-translate-y-1 flex flex-col h-full",
                 statusConfig.cardClass
             )}>
@@ -125,7 +125,7 @@ export function ProjectCard({
 
                 {/* Title & Code */}
                 <div className="mb-5 flex-1">
-                    <h4 className="text-base font-bold text-slate-900 leading-tight mb-1 line-clamp-2 group-hover:text-indigo-600 transition-colors">
+                    <h4 className="text-base font-bold text-slate-900 leading-tight mb-1 line-clamp-2 group-hover:text-[#1B3A6B] transition-colors">
                         {name}
                     </h4>
                     <span className="text-xs text-slate-400 font-mono">{contractNo}</span>
@@ -150,7 +150,7 @@ export function ProjectCard({
                 <div className="flex flex-col gap-2 pt-4 border-t border-slate-100/80 mt-auto relative">
                     <div className="flex items-center gap-2 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100 text-slate-600 self-start">
                         <Wallet className="h-4 w-4 text-slate-400" />
-                        <span className="text-xs font-semibold text-slate-700">{formattedValue}</span>
+                        <span className="text-xs font-semibold text-slate-700 font-mono">{formattedValue}</span>
                     </div>
 
                     {location && (
@@ -169,7 +169,7 @@ export function ProjectCard({
 
                     {/* Fixed position arrow in bottom right corner */}
                     <div className="absolute bottom-0 right-0 opacity-0 group-hover:opacity-100 transform -translate-x-2 group-hover:translate-x-0 transition-all duration-300">
-                        <div className="text-indigo-600 p-1.5 rounded-full bg-indigo-50 border border-indigo-100">
+                        <div className="text-[#1B3A6B] p-1.5 rounded-full bg-[#1B3A6B]/10 border border-[#1B3A6B]/20">
                             <ArrowRight className="h-4 w-4" />
                         </div>
                     </div>

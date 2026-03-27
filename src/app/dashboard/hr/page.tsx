@@ -141,7 +141,7 @@ export default async function HRPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card className="border-l-4 border-l-indigo-500 shadow-sm">
+        <Card className="border-l-4 border-l-[#1B3A6B] rounded-xl shadow-sm">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-slate-500 uppercase tracking-wider">Total Active Employees</CardTitle>
           </CardHeader>
@@ -150,7 +150,7 @@ export default async function HRPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-emerald-500 shadow-sm">
+        <Card className="border-l-4 border-l-[#2D8B5F] rounded-xl shadow-sm">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-slate-500 uppercase tracking-wider">Active Departments</CardTitle>
           </CardHeader>
@@ -159,7 +159,7 @@ export default async function HRPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-blue-500 shadow-sm">
+        <Card className="border-l-4 border-l-[#5B8CC9] rounded-xl shadow-sm">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-slate-500 uppercase tracking-wider">Active Projects</CardTitle>
           </CardHeader>
@@ -168,7 +168,7 @@ export default async function HRPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-amber-500 shadow-sm">
+        <Card className="border-l-4 border-l-[#E85D2C] rounded-xl shadow-sm">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-slate-500 uppercase tracking-wider">Recent Advances</CardTitle>
           </CardHeader>

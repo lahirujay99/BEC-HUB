@@ -53,20 +53,20 @@ export function Sidebar({ role }: { role?: string }) {
 
   return (
     <div className={cn(
-      "hidden h-screen flex-col bg-gradient-to-b from-slate-900 to-slate-800 text-white md:flex flex-shrink-0 transition-all duration-300 relative group",
+      "hidden h-screen flex-col bg-gradient-to-b from-[#0F1729] to-[#131B2E] text-white md:flex flex-shrink-0 transition-all duration-300 relative group",
       isCollapsed ? "w-20" : "w-64"
     )}>
       {/* Collapse Toggle Button */}
       <button
         onClick={toggleCollapse}
-        className="absolute -right-3 top-6 flex h-6 w-6 items-center justify-center rounded-full bg-slate-800 border-2 border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 transition-colors z-50 opacity-0 group-hover:opacity-100"
+        className="absolute -right-3 top-6 flex h-6 w-6 items-center justify-center rounded-full bg-[#131B2E] border-2 border-[#1B3A6B]/30 text-[#9CA3AF] hover:text-white hover:bg-[#1B3A6B]/50 transition-colors z-50 opacity-0 group-hover:opacity-100"
       >
         {isCollapsed ? <ChevronRight className="h-3 w-3" /> : <ChevronLeft className="h-3 w-3" />}
       </button>
 
       {/* Logo */}
       <div className={cn("flex items-center gap-3 p-6", isCollapsed && "justify-center px-2")}>
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl gradient-indigo shadow-lg shadow-indigo-500/30">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1B3A6B] shadow-lg shadow-[#1B3A6B]/30">
           <HardHat className="h-5 w-5 text-white" />
         </div>
         {!isCollapsed && (
@@ -94,10 +94,10 @@ export function Sidebar({ role }: { role?: string }) {
                 href={item.href}
                 title={isCollapsed ? item.label : undefined}
                 className={cn(
-                  "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200",
+                  "flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-all duration-200",
                   isActive
-                    ? "gradient-indigo text-white shadow-lg shadow-indigo-500/30"
-                    : "text-slate-400 hover:bg-slate-700/50 hover:text-white",
+                    ? "bg-[#1B3A6B] text-white shadow-lg shadow-[#1B3A6B]/30"
+                    : "text-slate-400 hover:bg-[#1B3A6B]/20 hover:text-white",
                   isCollapsed && "justify-center px-0"
                 )}
               >
@@ -120,7 +120,7 @@ export function Sidebar({ role }: { role?: string }) {
               href="/dashboard/settings"
               title={isCollapsed ? "Settings" : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-400 hover:bg-slate-700/50 hover:text-white transition-all duration-200",
+                "flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-slate-400 hover:bg-[#1B3A6B]/20 hover:text-white transition-all duration-200",
                 isCollapsed && "justify-center px-0"
               )}
             >
@@ -134,7 +134,7 @@ export function Sidebar({ role }: { role?: string }) {
       {/* Footer */}
       <div className="p-4 border-t border-slate-700/50 overflow-hidden">
         <div className={cn("flex items-center gap-3", isCollapsed ? "justify-center px-0" : "px-2")}>
-          <div className="h-2 w-2 shrink-0 rounded-full bg-emerald-500 animate-pulse" />
+          <div className="h-2 w-2 shrink-0 rounded-full bg-[#2D8B5F] animate-pulse" />
           {!isCollapsed && <span className="text-xs text-slate-400 truncate">System Online</span>}
         </div>
       </div>

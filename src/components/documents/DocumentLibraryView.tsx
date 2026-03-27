@@ -135,7 +135,7 @@ export function DocumentLibraryView({ initialDocuments, categories, isEditor }: 
                             className={cn(
                                 "px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors border",
                                 activeCategory === null
-                                    ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                                    ? "bg-[#1B3A6B] text-white border-[#1B3A6B]"
                                     : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
                             )}
                         >
@@ -148,7 +148,7 @@ export function DocumentLibraryView({ initialDocuments, categories, isEditor }: 
                                 className={cn(
                                     "px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors border",
                                     activeCategory === cat.id
-                                        ? `bg-${cat.color}-50 text-${cat.color}-700 border-${cat.color}-200`
+                                        ? "bg-[#1B3A6B] text-white border-[#1B3A6B]"
                                         : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
                                 )}
                             >

@@ -148,16 +148,16 @@ export function InventoryTable({ data, projectId, categories, isReadOnly = false
                 {/* Desktop View (Table) */}
                 <div className="hidden md:block overflow-auto flex-1 bg-white">
                     <table className="w-full text-sm text-left">
-                        <thead className="text-xs text-slate-700 bg-slate-50 border-b border-slate-200 sticky top-0 uppercase z-10">
-                            <TableRow className="bg-slate-50 hover:bg-slate-50">
-                                <TableHead className="w-[50px] bg-slate-50">Status</TableHead>
-                                <TableHead className="w-[100px] bg-slate-50">Item Code</TableHead>
-                                <TableHead className="bg-slate-50">Item Name</TableHead>
-                                <TableHead className="text-right bg-slate-50">Qty</TableHead>
-                                <TableHead className="bg-slate-50">Unit</TableHead>
-                                <TableHead className="text-right bg-slate-50">Unit Rate</TableHead>
-                                <TableHead className="text-right bg-slate-50">Est. Value</TableHead>
-                                <TableHead className="text-right bg-slate-50">Actions</TableHead>
+                        <thead className="text-[11px] font-semibold text-[#6B7280] bg-slate-50 border-b border-[#E2E5EB] sticky top-0 uppercase z-10 tracking-wider">
+                            <TableRow className="border-0 bg-slate-50 hover:bg-slate-50">
+                                <TableHead className="w-[50px] bg-transparent">Status</TableHead>
+                                <TableHead className="w-[100px] bg-transparent">Item Code</TableHead>
+                                <TableHead className="bg-transparent">Item Name</TableHead>
+                                <TableHead className="text-right bg-transparent">Qty</TableHead>
+                                <TableHead className="bg-transparent">Unit</TableHead>
+                                <TableHead className="text-right bg-transparent">Unit Rate</TableHead>
+                                <TableHead className="text-right bg-transparent">Est. Value</TableHead>
+                                <TableHead className="text-right bg-transparent">Actions</TableHead>
                             </TableRow>
                         </thead>
                         <TableBody>
@@ -176,7 +176,7 @@ export function InventoryTable({ data, projectId, categories, isReadOnly = false
                                             <GroupBlock key={root.id}>
                                                 {/* Root Category Header */}
                                                 <TableRow
-                                                    className="bg-amber-50/60 hover:bg-amber-50 cursor-pointer border-t-2 border-amber-200"
+                                                    className="bg-[#D97706]/10 hover:bg-[#D97706]/20 cursor-pointer border-t-2 border-[#D97706]/30"
                                                     onClick={() => toggleGroup(root.id)}
                                                 >
                                                     <TableCell colSpan={8}>
@@ -207,7 +207,7 @@ export function InventoryTable({ data, projectId, categories, isReadOnly = false
                                                             return (
                                                                 <GroupBlock key={child.id}>
                                                                     <TableRow
-                                                                        className="bg-slate-50/80 hover:bg-slate-100 cursor-pointer"
+                                                                        className="bg-[#1B3A6B]/5 hover:bg-[#1B3A6B]/10 cursor-pointer"
                                                                         onClick={() => toggleGroup(child.id)}
                                                                     >
                                                                         <TableCell colSpan={8}>
@@ -234,7 +234,7 @@ export function InventoryTable({ data, projectId, categories, isReadOnly = false
                                     {/* Uncategorized */}
                                     {uncategorizedItems.length > 0 && (
                                         <GroupBlock>
-                                            <TableRow className="bg-slate-100/60 border-t-2 border-slate-200">
+                                            <TableRow className="bg-[#1B3A6B]/5 border-t-2 border-[#E2E5EB]">
                                                 <TableCell colSpan={8}>
                                                     <div className="flex items-center gap-2">
                                                         <Package className="h-4 w-4 text-slate-400" />
@@ -293,9 +293,9 @@ function ItemRow({ item, projectId, formatLKR, indent, isReadOnly = false }: {
     const estValue = (item.quantity_in_stock || 0) * (item.last_unit_rate || 0)
 
     return (
-        <TableRow>
+        <TableRow className="hover:bg-[#1B3A6B]/[0.03] transition-colors">
             <TableCell>
-                <Badge variant={isLow ? "destructive" : "outline"} className={isLow ? '' : 'bg-green-50 text-green-700 border-green-200'}>
+                <Badge variant={isLow ? "destructive" : "outline"} className={isLow ? '' : 'bg-[#2D8B5F]/10 text-[#2D8B5F] border-[#2D8B5F]/20 font-medium'}>
                     {isLow ? 'Low' : 'OK'}
                 </Badge>
             </TableCell>

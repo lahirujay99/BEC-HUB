@@ -80,7 +80,7 @@ export function ProjectNav({ projectId, isAuditor = false }: { projectId: string
               className={cn(
                 "flex items-center gap-2 px-4 py-2 text-sm font-medium transition-all duration-200 rounded-md whitespace-nowrap",
                 isActive
-                  ? "bg-indigo-600 text-white shadow-sm hover:bg-indigo-700"
+                  ? "bg-[#1B3A6B] text-white shadow-sm hover:bg-[#234B87]"
                   : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
               )}
             >

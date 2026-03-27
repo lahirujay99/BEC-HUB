@@ -106,7 +106,7 @@ export default async function ProjectOverviewPage({
           value={`Day ${daysElapsed}`}
           subtitle={`of ${totalDays} days`}
           icon={Calendar}
-          color="indigo"
+          color="blue"
           trend={{ value: `${daysRemaining} days remaining`, isPositive: daysRemaining > 30 }}
         />
         <OverviewStatCard
@@ -159,7 +159,7 @@ export default async function ProjectOverviewPage({
                     strokeWidth={8}
                     label={`${Math.round((daysElapsed / totalDays) * 100)}%`}
                     sublabel="Timeline"
-                    color="indigo"
+                    color="blue"
                   />
                   <p className="text-[10px] md:text-xs text-slate-500 mt-2 font-medium text-center">
                     Day {daysElapsed} of {totalDays}

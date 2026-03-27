@@ -60,7 +60,7 @@ export function UploadTemplateDialog({ categories }: { categories: DocLibraryCat
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button className="bg-indigo-600 hover:bg-indigo-700">
+                <Button className="bg-[#E85D2C] text-white hover:bg-[#D14E22] shadow">
                     <FileUp className="mr-2 h-4 w-4" />
                     Upload Template
                 </Button>
@@ -91,8 +91,8 @@ export function UploadTemplateDialog({ categories }: { categories: DocLibraryCat
                                 </>
                             ) : (
                                 <>
-                                    <div className="h-12 w-12 rounded-full bg-indigo-50 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-                                        <FileType className="h-6 w-6 text-indigo-500" />
+                                    <div className="h-12 w-12 rounded-full bg-[#E85D2C]/10 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                                        <FileType className="h-6 w-6 text-[#E85D2C]" />
                                     </div>
                                     <span className="text-sm font-medium text-slate-700">Click to Select File</span>
                                     <span className="text-xs text-slate-500 mt-1">PDF, DOCX, XLSX up to 25MB</span>
@@ -164,7 +164,7 @@ export function UploadTemplateDialog({ categories }: { categories: DocLibraryCat
                         <Button type="button" variant="outline" onClick={() => { setOpen(false); setSelectedFile(null); setTags(''); }} className="mr-3">
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={loading} className="w-32 bg-indigo-600 hover:bg-indigo-700">
+                        <Button type="submit" disabled={loading} className="w-32 bg-[#E85D2C] text-white hover:bg-[#D14E22] shadow cursor-pointer">
                             {loading ? "Uploading..." : "Save Template"}
                         </Button>
                     </div>
