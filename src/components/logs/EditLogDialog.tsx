@@ -38,7 +38,7 @@ export function EditLogDialog({ projectId, log }: { projectId: string, log: Dail
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button variant="outline" size="sm" className="text-indigo-600 border-indigo-200 hover:bg-indigo-50">
+                <Button variant="outline" size="sm" className="text-primary border-primary/20 hover:bg-primary/5">
                     <Pencil className="mr-2 h-4 w-4" />
                     Edit Log
                 </Button>
@@ -101,7 +101,7 @@ export function EditLogDialog({ projectId, log }: { projectId: string, log: Dail
                         </p>
                     </div>
 
-                    <Button type="submit" disabled={loading} className="w-full bg-indigo-600 hover:bg-indigo-700">
+                    <Button type="submit" disabled={loading} className="w-full bg-primary hover:bg-primary-hover text-primary-foreground">
                         {loading ? "Saving..." : "Update Log"}
                     </Button>
                 </form>

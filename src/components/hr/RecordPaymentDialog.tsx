@@ -34,7 +34,7 @@ function SubmitButton() {
     const { pending } = useFormStatus()
 
     return (
-        <Button type="submit" disabled={pending} className="bg-indigo-600 hover:bg-indigo-700">
+        <Button type="submit" disabled={pending} className="bg-primary hover:bg-primary-hover text-primary-foreground">
             {pending ? (
                 <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -77,7 +77,7 @@ export function RecordPaymentDialog({ employees, projects }: RecordPaymentDialog
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button className="bg-indigo-600 hover:bg-indigo-700 shadow-sm text-white">
+                <Button className="bg-primary hover:bg-primary-hover shadow-sm text-primary-foreground">
                     <CreditCard className="h-4 w-4 mr-2" />
                     Record Payment
                 </Button>
@@ -92,14 +92,14 @@ export function RecordPaymentDialog({ employees, projects }: RecordPaymentDialog
 
                 <form action={action} className="space-y-4 pt-4">
                     {error && (
-                        <div className="p-3 bg-rose-50 text-rose-600 rounded-md text-sm border border-rose-100">
+                        <div className="p-3 bg-destructive/10 text-destructive rounded-md text-sm border border-destructive/20">
                             {error}
                         </div>
                     )}
 
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2 col-span-2">
-                            <Label htmlFor="employee">Employee <span className="text-rose-500">*</span></Label>
+                            <Label htmlFor="employee">Employee <span className="text-destructive">*</span></Label>
                             <Select name="employee_id" required>
                                 <SelectTrigger id="employee" className="w-full">
                                     <SelectValue placeholder="Select an employee" />
@@ -136,12 +136,12 @@ export function RecordPaymentDialog({ employees, projects }: RecordPaymentDialog
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="amount">Amount (LKR) <span className="text-rose-500">*</span></Label>
+                            <Label htmlFor="amount">Amount (LKR) <span className="text-destructive">*</span></Label>
                             <Input id="amount" name="amount" type="number" step="0.01" min="1" required placeholder="0.00" />
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="date">Payment Date <span className="text-rose-500">*</span></Label>
+                            <Label htmlFor="date">Payment Date <span className="text-destructive">*</span></Label>
                             <Popover>
                                 <PopoverTrigger asChild>
                                     <Button
@@ -172,7 +172,7 @@ export function RecordPaymentDialog({ employees, projects }: RecordPaymentDialog
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="type">Payment Type <span className="text-rose-500">*</span></Label>
+                            <Label htmlFor="type">Payment Type <span className="text-destructive">*</span></Label>
                             <Select name="payment_type" defaultValue="salary">
                                 <SelectTrigger id="type">
                                     <SelectValue placeholder="Select type" />
@@ -188,7 +188,7 @@ export function RecordPaymentDialog({ employees, projects }: RecordPaymentDialog
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="method">Payment Method <span className="text-rose-500">*</span></Label>
+                            <Label htmlFor="method">Payment Method <span className="text-destructive">*</span></Label>
                             <Select name="payment_method" defaultValue="cash">
                                 <SelectTrigger id="method">
                                     <SelectValue placeholder="Select method" />

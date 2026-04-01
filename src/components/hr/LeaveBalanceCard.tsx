@@ -104,7 +104,7 @@ export function LeaveBalanceCard({ employeeId, employeeName }: LeaveBalanceCardP
                                 {balance.name}
                             </div>
                             <div className="text-slate-500">
-                                <span className={balance.remaining <= 2 ? "text-rose-600 font-bold" : "font-medium text-slate-900"}>{balance.remaining}</span> / {balance.allowed}
+                                <span className={balance.remaining <= 2 ? "text-destructive font-bold" : "font-medium text-slate-900"}>{balance.remaining}</span> / {balance.allowed}
                             </div>
                         </div>
                         <Progress value={balance.percentage} className="h-2" />

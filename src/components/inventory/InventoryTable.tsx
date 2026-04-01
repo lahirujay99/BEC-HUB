@@ -176,15 +176,15 @@ export function InventoryTable({ data, projectId, categories, isReadOnly = false
                                             <GroupBlock key={root.id}>
                                                 {/* Root Category Header */}
                                                 <TableRow
-                                                    className="bg-[#D97706]/10 hover:bg-[#D97706]/20 cursor-pointer border-t-2 border-[#D97706]/30"
+                                                    className="bg-warning/10 hover:bg-warning/20 cursor-pointer border-t-2 border-warning/30"
                                                     onClick={() => toggleGroup(root.id)}
                                                 >
                                                     <TableCell colSpan={8}>
                                                         <div className="flex items-center gap-2">
-                                                            {isCollapsed ? <ChevronRight className="h-4 w-4 text-amber-600" /> : <ChevronDown className="h-4 w-4 text-amber-600" />}
-                                                            <Folder className="h-4 w-4 text-amber-500" />
+                                                            {isCollapsed ? <ChevronRight className="h-4 w-4 text-warning" /> : <ChevronDown className="h-4 w-4 text-warning" />}
+                                                            <Folder className="h-4 w-4 text-warning" />
                                                             <span className="font-bold text-slate-800">{root.name}</span>
-                                                            <Badge variant="outline" className="text-xs bg-amber-100 text-amber-700 border-amber-200">
+                                                            <Badge variant="outline" className="text-xs bg-warning/10 text-warning border-warning/20">
                                                                 {totalUnder} items
                                                             </Badge>
                                                         </div>
@@ -207,7 +207,7 @@ export function InventoryTable({ data, projectId, categories, isReadOnly = false
                                                             return (
                                                                 <GroupBlock key={child.id}>
                                                                     <TableRow
-                                                                        className="bg-[#1B3A6B]/5 hover:bg-[#1B3A6B]/10 cursor-pointer"
+                                                                        className="bg-primary/5 hover:bg-primary/10 cursor-pointer"
                                                                         onClick={() => toggleGroup(child.id)}
                                                                     >
                                                                         <TableCell colSpan={8}>
@@ -234,7 +234,7 @@ export function InventoryTable({ data, projectId, categories, isReadOnly = false
                                     {/* Uncategorized */}
                                     {uncategorizedItems.length > 0 && (
                                         <GroupBlock>
-                                            <TableRow className="bg-[#1B3A6B]/5 border-t-2 border-[#E2E5EB]">
+                                            <TableRow className="bg-primary/5 border-t-2 border-[#E2E5EB]">
                                                 <TableCell colSpan={8}>
                                                     <div className="flex items-center gap-2">
                                                         <Package className="h-4 w-4 text-slate-400" />
@@ -293,9 +293,9 @@ function ItemRow({ item, projectId, formatLKR, indent, isReadOnly = false }: {
     const estValue = (item.quantity_in_stock || 0) * (item.last_unit_rate || 0)
 
     return (
-        <TableRow className="hover:bg-[#1B3A6B]/[0.03] transition-colors">
+        <TableRow className="hover:bg-primary/5 transition-colors">
             <TableCell>
-                <Badge variant={isLow ? "destructive" : "outline"} className={isLow ? '' : 'bg-[#2D8B5F]/10 text-[#2D8B5F] border-[#2D8B5F]/20 font-medium'}>
+                <Badge variant={isLow ? "destructive" : "outline"} className={isLow ? '' : 'bg-success/10 text-success border-success/20 font-medium'}>
                     {isLow ? 'Low' : 'OK'}
                 </Badge>
             </TableCell>
@@ -351,7 +351,7 @@ function DeleteItemButton({ inventoryId, itemName, projectId }: { inventoryId: s
     }
 
     return (
-        <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-red-600" onClick={handleDelete} disabled={deleting}>
+        <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-destructive" onClick={handleDelete} disabled={deleting}>
             <Trash2 className="h-3.5 w-3.5" />
         </Button>
     )

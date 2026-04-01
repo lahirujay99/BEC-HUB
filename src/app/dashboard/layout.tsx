@@ -42,7 +42,7 @@ export default async function DashboardLayout({
 
   return (
     // PARENT: Locked to screen height
-    <div className="flex h-screen w-full overflow-hidden bg-gray-100">
+    <div className="flex h-screen w-full overflow-hidden bg-[#EDF0F7]">
       {/* SIDEBAR: Static width on desktop, hidden on mobile */}
       <Sidebar role={profile?.role} />
 
@@ -57,7 +57,7 @@ export default async function DashboardLayout({
         />
 
         {/* SCROLLABLE MAIN: The only thing that scrolls */}
-        <main className="flex-1 overflow-y-auto bg-gray-100 p-3 md:p-6 pb-20 md:pb-6">
+        <main className="flex-1 overflow-y-auto bg-[#EDF0F7] p-3 md:p-6 pb-20 md:pb-6">
           <div className="mx-auto max-w-6xl space-y-4 md:space-y-6">
             {children}
           </div>

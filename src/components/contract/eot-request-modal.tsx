@@ -87,14 +87,14 @@ export function EotRequestModal({ projectId }: { projectId: string }) {
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
-                <Button variant="ghost" size="sm" className="h-8 text-amber-700 hover:bg-amber-100 border border-amber-200/50">
+                <Button variant="ghost" size="sm" className="h-8 text-warning hover:bg-warning/10 border border-warning/20">
                     <CalendarPlus className="w-4 h-4 mr-2" />
                     Request Extension
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2 text-amber-800">
+                    <DialogTitle className="flex items-center gap-2 text-warning">
                         <CalendarPlus className="w-5 h-5" />
                         New Extension of Time Request
                     </DialogTitle>
@@ -104,10 +104,10 @@ export function EotRequestModal({ projectId }: { projectId: string }) {
                 </DialogHeader>
 
                 {isLateNotice && (
-                    <Alert variant="destructive" className="bg-red-50 border-red-200 text-red-900 py-3">
-                        <AlertCircle className="h-4 w-4 text-red-600" />
-                        <AlertTitle className="text-sm font-bold">Contractual Notice Warning</AlertTitle>
-                        <AlertDescription className="text-xs">
+                    <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 py-3">
+                        <AlertCircle className="h-4 w-4 text-destructive" />
+                        <AlertTitle className="text-sm font-bold text-destructive">Contractual Notice Warning</AlertTitle>
+                        <AlertDescription className="text-xs text-destructive">
                             FIDIC/SBD-2 typically requires notice within 28 days of the delay event. Your notice is {noticeGap} days after the event.
                         </AlertDescription>
                     </Alert>
@@ -268,7 +268,7 @@ export function EotRequestModal({ projectId }: { projectId: string }) {
                             <Button 
                                 type="submit" 
                                 disabled={isSubmitting} 
-                                className="bg-amber-600 hover:bg-amber-700 text-white min-w-[140px]"
+                                className="bg-warning hover:bg-warning/90 text-primary-foreground min-w-[140px]"
                             >
                                 {isSubmitting ? (
                                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />

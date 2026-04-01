@@ -38,17 +38,17 @@ function getActivityVisuals(action: string, entityType: string) {
     if (action === 'CREATE' && entityType === 'project') return { icon: PlusCircle, dotClass: "timeline-dot-green", title: "New Project Created" }
     if (action === 'UPDATE' && entityType === 'project') return { icon: RefreshCw, dotClass: "timeline-dot-blue", title: "Project Updated" }
     if (action === 'CREATE' && entityType === 'profile') return { icon: UserPlus, dotClass: "timeline-dot-green", title: "New User Added" }
-    if (action === 'UPDATE' && entityType === 'attendance') return { icon: CheckCircle, dotClass: "timeline-dot-emerald", title: "Attendance Recorded" }
-    if (action === 'CREATE' && entityType === 'payment') return { icon: Banknote, dotClass: "timeline-dot-rose", title: "Payment Recorded" }
-    if (action === 'CREATE' && entityType === 'leave_request') return { icon: FileText, dotClass: "timeline-dot-amber", title: "Leave Request Submitted" }
+    if (action === 'UPDATE' && entityType === 'attendance') return { icon: CheckCircle, dotClass: "timeline-dot-success", title: "Attendance Recorded" }
+    if (action === 'CREATE' && entityType === 'payment') return { icon: Banknote, dotClass: "timeline-dot-destructive", title: "Payment Recorded" }
+    if (action === 'CREATE' && entityType === 'leave_request') return { icon: FileText, dotClass: "timeline-dot-warning", title: "Leave Request Submitted" }
     if (action === 'CREATE' && entityType === 'daily_log') return { icon: FileText, dotClass: "timeline-dot-blue", title: "Daily Log Created" }
     if (action === 'UPDATE' && entityType === 'daily_log') return { icon: RefreshCw, dotClass: "timeline-dot-blue", title: "Daily Log Updated" }
 
     // Fallbacks by action
     if (action === 'CREATE') return { icon: PlusCircle, dotClass: "timeline-dot-green", title: `New ${entityType} Created` }
     if (action === 'UPDATE') return { icon: RefreshCw, dotClass: "timeline-dot-blue", title: `${entityType} Updated` }
-    if (action === 'DELETE') return { icon: Trash2, dotClass: "timeline-dot-rose", title: "Record Deleted" }
-    if (action === 'LOGIN') return { icon: LogIn, dotClass: "timeline-dot-indigo", title: "User Logged In" }
+    if (action === 'DELETE') return { icon: Trash2, dotClass: "timeline-dot-destructive", title: "Record Deleted" }
+    if (action === 'LOGIN') return { icon: LogIn, dotClass: "timeline-dot-primary", title: "User Logged In" }
 
     // Ultimate fallback
     return { icon: Activity, dotClass: "timeline-dot-slate", title: `${action} on ${entityType}` }
@@ -71,7 +71,7 @@ export function ActivityTimeline({ activities, userProjectIds = [], className }:
         <div className={cn("glass-card-solid rounded-2xl p-6 flex flex-col h-full", className)}>
             <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-bold text-slate-900">Recent Activity</h3>
-                <Link href="/dashboard/activity" className="text-sm text-indigo-600 font-medium cursor-pointer hover:underline">
+                <Link href="/dashboard/activity" className="text-sm text-primary font-medium cursor-pointer hover:underline">
                     See All
                 </Link>
             </div>
@@ -86,7 +86,7 @@ export function ActivityTimeline({ activities, userProjectIds = [], className }:
                         id="my-projects-mode"
                         checked={showOnlyMine}
                         onCheckedChange={setShowOnlyMine}
-                        className="scale-75 data-[state=checked]:bg-indigo-600"
+                        className="scale-75 data-[state=checked]:bg-primary"
                     />
                 </div>
             )}
@@ -136,12 +136,12 @@ export function ActivityTimeline({ activities, userProjectIds = [], className }:
                                     <div className="flex-1 min-w-0 pt-0.5">
                                         <h4 className={cn(
                                             "text-sm font-semibold truncate capitalize transition-colors",
-                                            activity.link_url ? "text-slate-900 group-hover:text-indigo-600" : "text-slate-900"
+                                            activity.link_url ? "text-slate-900 group-hover:text-primary" : "text-slate-900"
                                         )}>
                                             {title.replace(/_/g, ' ')}
                                         </h4>
                                         {activity.project_name && (
-                                            <p className="text-xs text-indigo-600 font-medium truncate mt-0.5">
+                                            <p className="text-xs text-primary font-medium truncate mt-0.5">
                                                 On {activity.project_name}{activity.log_date ? ` • ${activity.log_date}` : ''}
                                             </p>
                                         )}

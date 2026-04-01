@@ -80,7 +80,7 @@ export function TaskTable({
                             key={task.id}
                             className={`
                 border-b border-slate-100 transition-colors
-                ${task.is_milestone ? 'bg-amber-50/50' : 'hover:bg-slate-50'}
+                ${task.is_milestone ? 'bg-warning/10' : 'hover:bg-slate-50'}
                 ${deletingId === task.id ? 'opacity-50' : ''}
               `}
                             style={{ height: '40px' }}
@@ -94,7 +94,7 @@ export function TaskTable({
                             <td className="py-2 px-3">
                                 <div className="flex items-center gap-2">
                                     {task.is_milestone && (
-                                        <Diamond className="h-3.5 w-3.5 text-amber-500 fill-amber-500 shrink-0" />
+                                        <Diamond className="h-3.5 w-3.5 text-warning fill-warning shrink-0" />
                                     )}
                                     <span className={`font-medium truncate ${task.is_milestone
                                         ? 'text-slate-800 font-semibold'
@@ -109,7 +109,7 @@ export function TaskTable({
                             {!compact && (
                                 <td className="py-2 px-3 text-center text-slate-500">
                                     {task.is_milestone ? (
-                                        <span className="text-amber-600 font-medium">0 days</span>
+                                        <span className="text-warning font-medium">0 days</span>
                                     ) : (
                                         <span>{task.duration_days} days</span>
                                     )}
@@ -135,10 +135,10 @@ export function TaskTable({
                                             <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
                                                 <div
                                                     className={`h-full rounded-full transition-all ${task.progress >= 100
-                                                        ? 'bg-emerald-500'
+                                                        ? 'bg-success'
                                                         : task.progress >= 50
-                                                            ? 'bg-indigo-500'
-                                                            : 'bg-amber-500'
+                                                            ? 'bg-primary'
+                                                            : 'bg-warning'
                                                         }`}
                                                     style={{ width: `${task.progress}%` }}
                                                 />
@@ -157,7 +157,7 @@ export function TaskTable({
                                     <div className="flex items-center justify-center gap-1">
                                         <button
                                             onClick={() => onEdit(task)}
-                                            className="p-1 rounded hover:bg-indigo-50 text-slate-400 hover:text-indigo-600 transition-colors"
+                                            className="p-1 rounded hover:bg-primary/10 text-slate-400 hover:text-primary transition-colors"
                                             title="Edit task"
                                         >
                                             <Pencil className="h-3.5 w-3.5" />
@@ -165,7 +165,7 @@ export function TaskTable({
                                         <button
                                             onClick={() => handleDelete(task.id)}
                                             disabled={deletingId === task.id}
-                                            className="p-1 rounded hover:bg-red-50 text-slate-400 hover:text-red-600 transition-colors"
+                                            className="p-1 rounded hover:bg-destructive/10 text-slate-400 hover:text-destructive transition-colors"
                                             title="Delete task"
                                         >
                                             <Trash2 className="h-3.5 w-3.5" />

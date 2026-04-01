@@ -128,11 +128,11 @@ export function VariationFormModal({ isOpen, onClose, projectId, boqNodes }: Var
                             />
                         </div>
                     ) : (
-                        <div className="bg-indigo-50/80 p-3 rounded-lg border border-indigo-100 mb-2">
-                            <h4 className="text-xs font-semibold text-indigo-800 mb-1 flex items-center">
+                        <div className="bg-primary/5 p-3 rounded-lg border border-primary/10 mb-2">
+                            <h4 className="text-xs font-semibold text-primary mb-1 flex items-center">
                                 ℹ️ Making a new BOQ Item
                             </h4>
-                            <p className="text-xs text-indigo-700/80 leading-relaxed">
+                            <p className="text-xs text-primary/80 leading-relaxed">
                                 SSR items are for new work not in the original BOQ. A new BOQ line item will be created when approved.
                             </p>
                         </div>
@@ -192,7 +192,7 @@ export function VariationFormModal({ isOpen, onClose, projectId, boqNodes }: Var
                         <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={isSubmitting} className="bg-indigo-600 hover:bg-indigo-700">
+                        <Button type="submit" disabled={isSubmitting} className="bg-primary hover:bg-primary/90 text-primary-foreground">
                             {isSubmitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
                             {isSubmitting ? "Creating..." : "Save Draft"}
                         </Button>

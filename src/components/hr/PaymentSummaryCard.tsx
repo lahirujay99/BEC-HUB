@@ -61,19 +61,19 @@ export function PaymentSummaryCard({ employeeId, employeeName }: PaymentSummaryC
                     <div className="flex-1 p-4 flex items-center justify-between">
                         <div>
                             <p className="text-sm font-medium text-slate-500 uppercase tracking-widest mb-1 flex items-center gap-1.5">
-                                <Coins className="h-4 w-4 text-emerald-500" /> Total Paid
+                                <Coins className="h-4 w-4 text-success" /> Total Paid
                             </p>
                             <h3 className="text-2xl font-bold text-slate-900">
                                 {new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR' }).format(summary.totalPaid)}
                             </h3>
                         </div>
                     </div>
-                    <div className="flex-1 p-4 flex items-center justify-between bg-rose-50/30">
+                    <div className="flex-1 p-4 flex items-center justify-between bg-warning/5">
                         <div>
                             <p className="text-sm font-medium text-slate-500 uppercase tracking-widest mb-1 flex items-center gap-1.5">
-                                <Receipt className="h-4 w-4 text-amber-500" /> Outstanding Advances
+                                <Receipt className="h-4 w-4 text-warning" /> Outstanding Advances
                             </p>
-                            <h3 className="text-2xl font-bold text-rose-600">
+                            <h3 className="text-2xl font-bold text-warning">
                                 {new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR' }).format(summary.outstandingAdvances)}
                             </h3>
                         </div>

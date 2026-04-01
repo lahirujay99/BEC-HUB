@@ -173,7 +173,7 @@ export function TaskFormDialog({
                             value={taskName}
                             onChange={(e) => setTaskName(e.target.value)}
                             placeholder="e.g., Construction of culvert & bridge crossings"
-                            className="border-slate-300 focus:border-indigo-500"
+                            className="border-slate-300 focus:border-primary"
                         />
                     </div>
 
@@ -185,16 +185,16 @@ export function TaskFormDialog({
                             className={`
                 flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium transition-all
                 ${isMilestone
-                                    ? 'bg-amber-50 border-amber-300 text-amber-700'
+                                    ? 'bg-warning/10 border-warning/30 text-warning'
                                     : 'bg-white border-slate-200 text-slate-500 hover:border-slate-300'
                                 }
               `}
                         >
-                            <Diamond className={`h-4 w-4 ${isMilestone ? 'fill-amber-500 text-amber-500' : ''}`} />
+                            <Diamond className={`h-4 w-4 ${isMilestone ? 'fill-warning text-warning' : ''}`} />
                             Milestone
                         </button>
                         {isMilestone && (
-                            <span className="text-xs text-amber-600">
+                            <span className="text-xs text-warning">
                                 Zero duration — marks a key project date
                             </span>
                         )}
@@ -211,7 +211,7 @@ export function TaskFormDialog({
                                 type="date"
                                 value={startDate}
                                 onChange={(e) => handleStartDateChange(e.target.value)}
-                                className="border-slate-300 focus:border-indigo-500"
+                                className="border-slate-300 focus:border-primary"
                             />
                         </div>
 
@@ -226,7 +226,7 @@ export function TaskFormDialog({
                                         type="date"
                                         value={endDate}
                                         onChange={(e) => handleEndDateChange(e.target.value)}
-                                        className="border-slate-300 focus:border-indigo-500"
+                                        className="border-slate-300 focus:border-primary"
                                     />
                                 </div>
 
@@ -240,7 +240,7 @@ export function TaskFormDialog({
                                         min={0}
                                         value={durationDays}
                                         onChange={(e) => handleDurationChange(Number(e.target.value))}
-                                        className="border-slate-300 focus:border-indigo-500"
+                                        className="border-slate-300 focus:border-primary"
                                     />
                                 </div>
                             </>
@@ -254,7 +254,7 @@ export function TaskFormDialog({
                                 <Label htmlFor="progress" className="text-sm font-medium text-slate-700">
                                     Progress
                                 </Label>
-                                <span className="text-sm font-semibold text-indigo-600">{progress}%</span>
+                                <span className="text-sm font-semibold text-primary">{progress}%</span>
                             </div>
                             <input
                                 id="progress"
@@ -264,7 +264,7 @@ export function TaskFormDialog({
                                 step={5}
                                 value={progress}
                                 onChange={(e) => setProgress(Number(e.target.value))}
-                                className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
+                                className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-primary"
                             />
                             <div className="flex justify-between text-[10px] text-slate-400">
                                 <span>Not Started</span>
@@ -284,7 +284,7 @@ export function TaskFormDialog({
                             onChange={(e) => setNotes(e.target.value)}
                             placeholder="Additional details, dependencies, constraints..."
                             rows={2}
-                            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none"
+                            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary resize-none"
                         />
                     </div>
 
@@ -301,7 +301,7 @@ export function TaskFormDialog({
                         <Button
                             type="submit"
                             disabled={loading}
-                            className="bg-indigo-600 hover:bg-indigo-700 text-white min-w-[100px]"
+                            className="bg-primary hover:bg-primary-hover text-primary-foreground min-w-[100px]"
                         >
                             {loading ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />

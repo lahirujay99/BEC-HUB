@@ -49,7 +49,7 @@ export default function ReportsHubPage({ params }: { params: Promise<{ id: strin
                 </div>
             </div>
 
-            <Card className="border-indigo-100 shadow-sm bg-gradient-to-r from-white to-indigo-50/30">
+            <Card className="glass-card-solid border-slate-200">
                 <CardContent className="p-6">
                     <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
                         <div className="flex items-center gap-3 mr-4">

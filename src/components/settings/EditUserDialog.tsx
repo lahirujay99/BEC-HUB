@@ -159,7 +159,7 @@ export function EditUserDialog({ user, activeProjects, departments, designations
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50">
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary hover:bg-primary/10">
                     <Edit className="h-4 w-4" />
                     <span className="sr-only">Edit User</span>
                 </Button>
@@ -173,7 +173,7 @@ export function EditUserDialog({ user, activeProjects, departments, designations
                 </DialogHeader>
 
                 {error && (
-                    <div className="bg-red-50 text-red-600 p-3 rounded-md text-sm font-medium">
+                    <div className="bg-destructive/10 text-destructive p-3 rounded-md text-sm font-medium">
                         {error}
                     </div>
                 )}
@@ -182,7 +182,7 @@ export function EditUserDialog({ user, activeProjects, departments, designations
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                            <Label htmlFor="fullName">Full Name <span className="text-red-500">*</span></Label>
+                            <Label htmlFor="fullName">Full Name <span className="text-destructive">*</span></Label>
                             <Input
                                 id="fullName"
                                 value={fullName}
@@ -203,7 +203,7 @@ export function EditUserDialog({ user, activeProjects, departments, designations
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="role">System Role <span className="text-red-500">*</span></Label>
+                            <Label htmlFor="role">System Role <span className="text-destructive">*</span></Label>
                             <Select value={role} onValueChange={setRole}>
                                 <SelectTrigger id="role">
                                     <SelectValue placeholder="Select a role" />
@@ -313,15 +313,15 @@ export function EditUserDialog({ user, activeProjects, departments, designations
                                                 key={project.id}
                                                 onClick={() => toggleProject(project.id)}
                                                 className={`flex items-center justify-between p-3 rounded-lg border cursor-pointer transition-all duration-200 ${isSelected
-                                                    ? 'border-indigo-500 bg-indigo-50'
-                                                    : 'border-slate-200 hover:border-indigo-300 hover:bg-slate-50'
+                                                    ? 'border-primary bg-primary/10'
+                                                    : 'border-slate-200 hover:border-primary/50 hover:bg-slate-50'
                                                     }`}
                                             >
-                                                <span className={`text-sm font-medium ${isSelected ? 'text-indigo-900' : 'text-slate-700'}`}>
+                                                <span className={`text-sm font-medium ${isSelected ? 'text-primary' : 'text-slate-700'}`}>
                                                     {project.name}
                                                 </span>
                                                 {isSelected && (
-                                                    <Badge className="bg-indigo-500 hover:bg-indigo-600">Assigned</Badge>
+                                                    <Badge className="bg-primary hover:bg-primary/90 text-primary-foreground">Assigned</Badge>
                                                 )}
                                             </div>
                                         )
@@ -340,7 +340,7 @@ export function EditUserDialog({ user, activeProjects, departments, designations
                         <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={loading}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={loading} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+                        <Button type="submit" disabled={loading} className="bg-primary hover:bg-primary-hover text-primary-foreground">
                             {loading ? "Saving..." : "Save Changes"}
                         </Button>
                     </DialogFooter>

@@ -37,7 +37,7 @@ export function ProgrammeView({
                         <button
                             onClick={() => setViewMode('table')}
                             className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all ${viewMode === 'table'
-                                ? 'bg-indigo-100 text-indigo-700 shadow-sm'
+                                ? 'bg-primary/10 text-primary shadow-sm'
                                 : 'text-slate-500 hover:text-slate-700'
                                 }`}
                         >
@@ -47,7 +47,7 @@ export function ProgrammeView({
                         <button
                             onClick={() => setViewMode('split')}
                             className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all ${viewMode === 'split'
-                                ? 'bg-indigo-100 text-indigo-700 shadow-sm'
+                                ? 'bg-primary/10 text-primary shadow-sm'
                                 : 'text-slate-500 hover:text-slate-700'
                                 }`}
                         >
@@ -57,7 +57,7 @@ export function ProgrammeView({
                         <button
                             onClick={() => setViewMode('gantt')}
                             className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all ${viewMode === 'gantt'
-                                ? 'bg-indigo-100 text-indigo-700 shadow-sm'
+                                ? 'bg-primary/10 text-primary shadow-sm'
                                 : 'text-slate-500 hover:text-slate-700'
                                 }`}
                         >
@@ -70,7 +70,7 @@ export function ProgrammeView({
                 {!isReadOnly && (
                     <Button
                         onClick={() => { setEditingTask(null); setShowAddDialog(true) }}
-                        className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm"
+                        className="bg-primary hover:bg-primary-hover text-primary-foreground shadow-sm"
                         size="sm"
                     >
                         <Plus className="h-4 w-4 mr-1.5" />
@@ -82,8 +82,8 @@ export function ProgrammeView({
             {/* Empty State */}
             {tasks.length === 0 ? (
                 <div className="bg-white rounded-xl border-2 border-dashed border-slate-200 p-16 text-center">
-                    <div className="mx-auto w-16 h-16 rounded-2xl bg-indigo-50 flex items-center justify-center mb-4">
-                        <BarChart3 className="h-8 w-8 text-indigo-400" />
+                    <div className="mx-auto w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
+                        <BarChart3 className="h-8 w-8 text-primary/60" />
                     </div>
                     <h3 className="text-lg font-semibold text-slate-700 mb-2">No Tasks Yet</h3>
                     <p className="text-slate-500 mb-6 max-w-md mx-auto">
@@ -92,7 +92,7 @@ export function ProgrammeView({
                     {!isReadOnly && (
                         <Button
                             onClick={() => { setEditingTask(null); setShowAddDialog(true) }}
-                            className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                            className="bg-primary hover:bg-primary-hover text-primary-foreground"
                         >
                             <Plus className="h-4 w-4 mr-1.5" />
                             Add First Task

@@ -41,7 +41,7 @@ export function EquipmentDialog({
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button variant="outline" size="sm" className="text-emerald-600 border-emerald-200 hover:bg-emerald-50">
+                <Button variant="outline" size="sm" className="text-primary border-primary/20 hover:bg-primary/5">
                     <Truck className="mr-2 h-4 w-4" />
                     Add Equipment
                 </Button>
@@ -67,7 +67,7 @@ export function EquipmentDialog({
                         <Textarea name="remarks" placeholder="e.g. Idle due to rain after 2pm" rows={2} />
                     </div>
 
-                    <Button type="submit" disabled={loading} className="w-full bg-emerald-600 hover:bg-emerald-700">
+                    <Button type="submit" disabled={loading} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">
                         {loading ? "Adding..." : "Add Equipment Entry"}
                     </Button>
                 </form>

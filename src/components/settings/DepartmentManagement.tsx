@@ -70,8 +70,8 @@ export function DepartmentManagement({ departments }: { departments: Department[
         <section className="glass-card-solid rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="border-b border-slate-100 bg-white px-6 py-5 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                    <div className="p-2 bg-indigo-50 rounded-lg">
-                        <Building2 className="h-5 w-5 text-indigo-600" />
+                    <div className="p-2 bg-primary/10 rounded-lg">
+                        <Building2 className="h-5 w-5 text-primary" />
                     </div>
                     <div>
                         <h2 className="text-xl font-bold text-slate-800">Departments</h2>
@@ -81,7 +81,7 @@ export function DepartmentManagement({ departments }: { departments: Department[
 
                 <Dialog open={openAdd} onOpenChange={setOpenAdd}>
                     <DialogTrigger asChild>
-                        <Button className="bg-indigo-600 hover:bg-indigo-700 text-white">
+                        <Button className="bg-primary hover:bg-primary-hover text-primary-foreground">
                             <Plus className="mr-2 h-4 w-4" /> Add Department
                         </Button>
                     </DialogTrigger>
@@ -112,7 +112,7 @@ export function DepartmentManagement({ departments }: { departments: Department[
                             </div>
                             <DialogFooter>
                                 <Button type="button" variant="outline" onClick={() => setOpenAdd(false)}>Cancel</Button>
-                                <Button type="submit" className="bg-indigo-600" disabled={loading}>
+                                <Button type="submit" className="bg-primary hover:bg-primary-hover text-primary-foreground" disabled={loading}>
                                     {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Save
                                 </Button>
                             </DialogFooter>
@@ -146,13 +146,13 @@ export function DepartmentManagement({ departments }: { departments: Department[
                                     <TableCell><span className="font-mono text-sm text-slate-600 bg-slate-100 px-2 py-1 rounded">{dept.code || '-'}</span></TableCell>
                                     <TableCell>
                                         {dept.is_active ?
-                                            <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200">Active</Badge> :
+                                            <Badge variant="outline" className="badge-success">Active</Badge> :
                                             <Badge variant="outline" className="bg-slate-100 text-slate-500 border-slate-200">Inactive</Badge>}
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <div className="flex justify-end gap-2">
-                                            <Button variant="ghost" size="icon" onClick={() => setEditDept(dept)} className="h-8 w-8 text-slate-500 hover:text-indigo-600"><Pencil className="h-4 w-4" /></Button>
-                                            <Button variant="ghost" size="icon" onClick={() => setDeleteDept(dept)} className="h-8 w-8 text-slate-500 hover:text-rose-600"><Trash2 className="h-4 w-4" /></Button>
+                                            <Button variant="ghost" size="icon" onClick={() => setEditDept(dept)} className="h-8 w-8 text-slate-500 hover:text-primary"><Pencil className="h-4 w-4" /></Button>
+                                            <Button variant="ghost" size="icon" onClick={() => setDeleteDept(dept)} className="h-8 w-8 text-slate-500 hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
                                         </div>
                                     </TableCell>
                                 </TableRow>
@@ -190,7 +190,7 @@ export function DepartmentManagement({ departments }: { departments: Department[
                             </div>
                             <DialogFooter>
                                 <Button type="button" variant="outline" onClick={() => setEditDept(null)}>Cancel</Button>
-                                <Button type="submit" className="bg-indigo-600" disabled={loading}>
+                                <Button type="submit" className="bg-primary hover:bg-primary-hover text-primary-foreground" disabled={loading}>
                                     {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Save Changes
                                 </Button>
                             </DialogFooter>

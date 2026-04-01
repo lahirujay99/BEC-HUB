@@ -104,7 +104,7 @@ export function EmployeeProjectAssigner({
         <div className="space-y-6">
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
                 <h4 className="font-semibold text-slate-800 mb-4 flex items-center gap-2">
-                    <LinkIcon className="h-4 w-4 text-indigo-500" />
+                    <LinkIcon className="h-4 w-4 text-primary" />
                     Assign to Project
                 </h4>
 
@@ -145,7 +145,7 @@ export function EmployeeProjectAssigner({
                         />
                     </div>
 
-                    <Button type="submit" disabled={loading || !projectId} className="w-full bg-indigo-600">
+                    <Button type="submit" disabled={loading || !projectId} className="w-full bg-primary hover:bg-primary-hover text-primary-foreground">
                         {loading ? "Assigning..." : "Assign"}
                     </Button>
                 </form>
@@ -184,7 +184,7 @@ export function EmployeeProjectAssigner({
                                         variant="ghost"
                                         size="icon"
                                         onClick={() => handleRemove(assignment.id)}
-                                        className="text-rose-500 hover:bg-rose-50 hover:text-rose-600"
+                                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                     >
                                         <Trash2 className="h-4 w-4" />
                                     </Button>

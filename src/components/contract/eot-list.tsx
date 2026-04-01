@@ -76,28 +76,28 @@ export function EotList({ extensions, projectId, userRole, currentUserId }: EotL
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'draft': return <Badge variant="outline" className="bg-slate-100 text-slate-700">Draft</Badge>
-      case 'submitted': return <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 border-blue-200">Submitted</Badge>
-      case 'under_review': return <Badge className="bg-yellow-100 text-yellow-700 hover:bg-yellow-100 border-yellow-200">Under Review</Badge>
-      case 'awaiting_ceo': return <Badge className="bg-purple-100 text-purple-700 hover:bg-purple-100 border-purple-200">Awaiting CEO</Badge>
-      case 'approved': return <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-emerald-200">Approved</Badge>
-      case 'rejected': return <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border-red-200">Rejected</Badge>
-      case 'withdrawn': return <Badge className="bg-gray-100 text-gray-500 hover:bg-gray-100 border-gray-200">Withdrawn</Badge>
+      case 'draft': return <Badge variant="outline" className="badge-neutral">Draft</Badge>
+      case 'submitted': return <Badge className="badge-info">Submitted</Badge>
+      case 'under_review': return <Badge className="badge-warning">Under Review</Badge>
+      case 'awaiting_ceo': return <Badge className="badge-warning">Awaiting CEO</Badge>
+      case 'approved': return <Badge className="badge-success">Approved</Badge>
+      case 'rejected': return <Badge className="badge-danger">Rejected</Badge>
+      case 'withdrawn': return <Badge className="badge-neutral">Withdrawn</Badge>
       default: return <Badge variant="outline">{status}</Badge>
     }
   }
 
   const getReasonBadge = (reason: string) => {
     const colors: Record<string, string> = {
-      weather: "bg-blue-50 text-blue-600 border-blue-100",
-      force_majeure: "bg-red-50 text-red-600 border-red-100",
-      employer_delay: "bg-orange-50 text-orange-600 border-orange-100",
-      variation_impact: "bg-purple-50 text-purple-600 border-purple-100",
-      authority_delay: "bg-yellow-50 text-yellow-600 border-yellow-100",
-      material_shortage: "bg-pink-50 text-pink-600 border-pink-100",
-      other: "bg-slate-50 text-slate-600 border-slate-100"
+      weather: "badge-info",
+      force_majeure: "badge-danger",
+      employer_delay: "badge-warning",
+      variation_impact: "badge-info",
+      authority_delay: "badge-warning",
+      material_shortage: "badge-danger",
+      other: "badge-neutral"
     }
-    return <Badge variant="outline" className={`${colors[reason] || "bg-slate-50"} text-[10px] uppercase font-bold tracking-tight px-1.5 py-0`}>
+    return <Badge variant="outline" className={`${colors[reason] || "badge-neutral"} text-[10px] uppercase font-bold tracking-tight px-1.5 py-0`}>
       {reason.replaceAll("_", " ")}
     </Badge>
   }
@@ -157,7 +157,7 @@ export function EotList({ extensions, projectId, userRole, currentUserId }: EotL
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <div className="space-y-1">
           <CardTitle className="text-lg font-bold text-slate-800 flex items-center gap-2">
-            <Clock className="w-5 h-5 text-amber-600" />
+            <Clock className="w-5 h-5 text-warning" />
             Extension of Time Ledger
             <Badge variant="secondary" className="ml-2 bg-slate-100 text-slate-500 font-normal">
               {extensions.length}
@@ -167,7 +167,7 @@ export function EotList({ extensions, projectId, userRole, currentUserId }: EotL
         </div>
         <div className="text-right">
           <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Total Approved Extension</p>
-          <p className="text-2xl font-black text-emerald-600">{totalApproved} <span className="text-sm font-normal text-slate-500">Days</span></p>
+          <p className="text-2xl font-black text-success">{totalApproved} <span className="text-sm font-normal text-slate-500">Days</span></p>
         </div>
       </CardHeader>
       <CardContent>
@@ -184,7 +184,7 @@ export function EotList({ extensions, projectId, userRole, currentUserId }: EotL
                   <TableHead className="w-20">EOT #</TableHead>
                   <TableHead>Reason & Description</TableHead>
                   <TableHead className="text-center">Requested</TableHead>
-                  <TableHead className="text-center text-emerald-700">Approved</TableHead>
+                  <TableHead className="text-center text-success">Approved</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="w-10"></TableHead>
                 </TableRow>
@@ -212,7 +212,7 @@ export function EotList({ extensions, projectId, userRole, currentUserId }: EotL
                     <TableCell className="text-center font-bold text-slate-600">
                       {e.requested_days} <span className="text-[10px] font-normal text-slate-400">d</span>
                     </TableCell>
-                    <TableCell className="text-center font-black text-emerald-600">
+                    <TableCell className="text-center font-black text-success">
                       {e.status === 'approved' ? `${e.approved_days} d` : '-'}
                     </TableCell>
                     <TableCell>
@@ -229,7 +229,7 @@ export function EotList({ extensions, projectId, userRole, currentUserId }: EotL
                           {e.status === 'draft' && e.requested_by === currentUserId && (
                             <>
                               <DropdownMenuItem onClick={() => handleAction('submit', e.id)}>
-                                <Send className="w-3.5 h-3.5 mr-2 text-blue-600" /> Submit Request
+                                <Send className="w-3.5 h-3.5 mr-2 text-primary" /> Submit Request
                               </DropdownMenuItem>
                               <DropdownMenuItem className="text-red-600" onClick={() => handleAction('delete', e.id)}>
                                 <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete Draft
@@ -239,7 +239,7 @@ export function EotList({ extensions, projectId, userRole, currentUserId }: EotL
                           {(e.status === 'submitted' || e.status === 'under_review') && (
                             <>
                                 {userRole === 'super_admin' && (
-                                    <DropdownMenuItem onClick={() => handleAction('escalate', e.id)} className="text-purple-600">
+                                    <DropdownMenuItem onClick={() => handleAction('escalate', e.id)} className="text-primary">
                                         Escalate to CEO
                                     </DropdownMenuItem>
                                 )}
@@ -250,7 +250,7 @@ export function EotList({ extensions, projectId, userRole, currentUserId }: EotL
                                         setApprovedDays(e.requested_days);
                                         setIsApproveOpen(true); 
                                       }}>
-                                        <CheckCircle className="w-3.5 h-3.5 mr-2 text-emerald-600" /> Approve
+                                        <CheckCircle className="w-3.5 h-3.5 mr-2 text-success" /> Approve
                                       </DropdownMenuItem>
                                       <DropdownMenuItem onClick={() => { 
                                         setSelectedEot(e); 
@@ -275,7 +275,7 @@ export function EotList({ extensions, projectId, userRole, currentUserId }: EotL
                                     setApprovedDays(e.requested_days);
                                     setIsApproveOpen(true); 
                                   }}>
-                                    <CheckCircle className="w-3.5 h-3.5 mr-2 text-emerald-600" /> Approve
+                                    <CheckCircle className="w-3.5 h-3.5 mr-2 text-success" /> Approve
                                   </DropdownMenuItem>
                                   <DropdownMenuItem onClick={() => { 
                                     setSelectedEot(e); 
@@ -311,7 +311,7 @@ export function EotList({ extensions, projectId, userRole, currentUserId }: EotL
       <Dialog open={isApproveOpen} onOpenChange={setIsApproveOpen}>
         <DialogContent className="sm:max-w-[400px]">
           <DialogHeader>
-            <DialogTitle className="text-emerald-700">Approve Extension</DialogTitle>
+            <DialogTitle className="text-success">Approve Extension</DialogTitle>
             <DialogDescription>
               Specify the number of days to grant for this request.
             </DialogDescription>
@@ -331,7 +331,7 @@ export function EotList({ extensions, projectId, userRole, currentUserId }: EotL
             <Button variant="outline" onClick={() => setIsApproveOpen(false)}>Cancel</Button>
             <Button 
                 disabled={isActionLoading} 
-                className="bg-emerald-600 hover:bg-emerald-700"
+                className="bg-success hover:bg-success/90 text-white"
                 onClick={handleApprove}
             >
               {isActionLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
@@ -345,7 +345,7 @@ export function EotList({ extensions, projectId, userRole, currentUserId }: EotL
       <Dialog open={isRejectOpen} onOpenChange={setIsRejectOpen}>
         <DialogContent className="sm:max-w-[400px]">
           <DialogHeader>
-            <DialogTitle className="text-red-700">Reject Extension</DialogTitle>
+            <DialogTitle className="text-destructive">Reject Extension</DialogTitle>
             <DialogDescription>
               Provide a reason for rejecting this time extension request.
             </DialogDescription>

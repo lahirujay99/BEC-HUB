@@ -35,7 +35,7 @@ export function ProjectFinancialDashboard({
         <Card className="border-slate-200">
             <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
                 <CardTitle className="text-base font-semibold text-slate-800 flex items-center">
-                    <BarChart3 className="w-5 h-5 mr-2 text-indigo-600" />
+                    <BarChart3 className="w-5 h-5 mr-2 text-primary" />
                     Project Financial Output
                 </CardTitle>
             </CardHeader>
@@ -54,7 +54,7 @@ export function ProjectFinancialDashboard({
                     </div>
                     <Progress value={percentCertified} className="h-3 bg-slate-100" />
                     <div className="flex justify-between items-center mt-2 text-xs font-semibold text-slate-500">
-                        <span className="text-indigo-600">{percentCertified.toFixed(1)}% Completed</span>
+                        <span className="text-primary">{percentCertified.toFixed(1)}% Completed</span>
                         <span>Remaining: LKR {formatLKR(Math.max(0, remainingToCertify))}</span>
                     </div>
                 </div>
@@ -63,7 +63,7 @@ export function ProjectFinancialDashboard({
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
                         <div className="flex items-center gap-2 mb-2">
-                            <div className="p-1.5 bg-blue-100 rounded-md text-blue-700">
+                            <div className="p-1.5 bg-primary/10 rounded-md text-primary">
                                 <Receipt className="w-4 h-4" />
                             </div>
                             <span className="text-sm font-medium text-slate-600">Total Net Paid</span>
@@ -73,7 +73,7 @@ export function ProjectFinancialDashboard({
 
                     <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
                         <div className="flex items-center gap-2 mb-2">
-                            <div className="p-1.5 bg-orange-100 rounded-md text-orange-700">
+                            <div className="p-1.5 bg-warning/10 rounded-md text-warning">
                                 <PiggyBank className="w-4 h-4" />
                             </div>
                             <span className="text-sm font-medium text-slate-600">Retention Held</span>
@@ -83,7 +83,7 @@ export function ProjectFinancialDashboard({
 
                     <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
                         <div className="flex items-center gap-2 mb-2">
-                            <div className="p-1.5 bg-rose-100 rounded-md text-rose-700">
+                            <div className="p-1.5 bg-destructive/10 rounded-md text-destructive">
                                 <ArrowDownToLine className="w-4 h-4" />
                             </div>
                             <span className="text-sm font-medium text-slate-600">Advance Rec.</span>
@@ -93,7 +93,7 @@ export function ProjectFinancialDashboard({
 
                     <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
                         <div className="flex items-center gap-2 mb-2">
-                            <div className="p-1.5 bg-emerald-100 rounded-md text-emerald-700">
+                            <div className="p-1.5 bg-success/10 rounded-md text-success">
                                 <TrendingUp className="w-4 h-4" />
                             </div>
                             <span className="text-sm font-medium text-slate-600">VAT Generated</span>

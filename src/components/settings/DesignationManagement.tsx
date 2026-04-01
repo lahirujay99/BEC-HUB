@@ -71,8 +71,8 @@ export function DesignationManagement({ designations }: { designations: Designat
         <section className="glass-card-solid rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="border-b border-slate-100 bg-white px-6 py-5 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                    <div className="p-2 bg-indigo-50 rounded-lg">
-                        <Contact className="h-5 w-5 text-indigo-600" />
+                    <div className="p-2 bg-primary/10 rounded-lg">
+                        <Contact className="h-5 w-5 text-primary" />
                     </div>
                     <div>
                         <h2 className="text-xl font-bold text-slate-800">Designations</h2>
@@ -82,7 +82,7 @@ export function DesignationManagement({ designations }: { designations: Designat
 
                 <Dialog open={openAdd} onOpenChange={setOpenAdd}>
                     <DialogTrigger asChild>
-                        <Button className="bg-indigo-600 hover:bg-indigo-700 text-white">
+                        <Button className="bg-primary hover:bg-primary-hover text-primary-foreground">
                             <Plus className="mr-2 h-4 w-4" /> Add Designation
                         </Button>
                     </DialogTrigger>
@@ -124,7 +124,7 @@ export function DesignationManagement({ designations }: { designations: Designat
                             </div>
                             <DialogFooter>
                                 <Button type="button" variant="outline" onClick={() => setOpenAdd(false)}>Cancel</Button>
-                                <Button type="submit" className="bg-indigo-600" disabled={loading}>
+                                <Button type="submit" className="bg-primary hover:bg-primary-hover text-primary-foreground" disabled={loading}>
                                     {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Save
                                 </Button>
                             </DialogFooter>
@@ -161,13 +161,13 @@ export function DesignationManagement({ designations }: { designations: Designat
                                     </TableCell>
                                     <TableCell>
                                         {desig.is_active ?
-                                            <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200">Active</Badge> :
+                                            <Badge variant="outline" className="badge-success">Active</Badge> :
                                             <Badge variant="outline" className="bg-slate-100 text-slate-500 border-slate-200">Inactive</Badge>}
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <div className="flex justify-end gap-2">
-                                            <Button variant="ghost" size="icon" onClick={() => setEditDesig(desig)} className="h-8 w-8 text-slate-500 hover:text-indigo-600"><Pencil className="h-4 w-4" /></Button>
-                                            <Button variant="ghost" size="icon" onClick={() => setDeleteDesig(desig)} className="h-8 w-8 text-slate-500 hover:text-rose-600"><Trash2 className="h-4 w-4" /></Button>
+                                            <Button variant="ghost" size="icon" onClick={() => setEditDesig(desig)} className="h-8 w-8 text-slate-500 hover:text-primary"><Pencil className="h-4 w-4" /></Button>
+                                            <Button variant="ghost" size="icon" onClick={() => setDeleteDesig(desig)} className="h-8 w-8 text-slate-500 hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
                                         </div>
                                     </TableCell>
                                 </TableRow>
@@ -216,7 +216,7 @@ export function DesignationManagement({ designations }: { designations: Designat
                             </div>
                             <DialogFooter>
                                 <Button type="button" variant="outline" onClick={() => setEditDesig(null)}>Cancel</Button>
-                                <Button type="submit" className="bg-indigo-600" disabled={loading}>
+                                <Button type="submit" className="bg-primary hover:bg-primary-hover text-primary-foreground" disabled={loading}>
                                     {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Save Changes
                                 </Button>
                             </DialogFooter>

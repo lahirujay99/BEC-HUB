@@ -59,13 +59,13 @@ export function EmployeeDirectory({ departments, isExecutive }: EmployeeDirector
             case 'admin':
             case 'editor':
             case 'super_admin':
-                return 'bg-[#1B3A6B]/10 text-[#1B3A6B] border-[#1B3A6B]/20'
+                return 'bg-primary/10 text-primary border-primary/20'
             case 'executive':
-                return 'bg-[#E85D2C]/10 text-[#E85D2C] border-[#E85D2C]/20'
+                return 'bg-primary/10 text-primary border-primary/20'
             case 'auditor':
-                return 'bg-purple-50 text-purple-700 border-purple-200'
+                return 'bg-warning/10 text-warning border-warning/20'
             case 'laborer':
-                return 'bg-[#2D8B5F]/10 text-[#2D8B5F] border-[#2D8B5F]/20'
+                return 'bg-success/10 text-success border-success/20'
             default:
                 return 'bg-slate-50 text-slate-700 border-slate-200'
         }
@@ -191,7 +191,7 @@ export function EmployeeDirectory({ departments, isExecutive }: EmployeeDirector
                             </SelectContent>
                         </Select>
 
-                        <Button variant="ghost" size="icon" onClick={resetFilters} title="Reset Filters" className="text-slate-500 hover:text-[#1B3A6B]">
+                        <Button variant="ghost" size="icon" onClick={resetFilters} title="Reset Filters" className="text-slate-500 hover:text-primary">
                             <FilterX className="h-4 w-4" />
                         </Button>
                     </div>
@@ -201,7 +201,7 @@ export function EmployeeDirectory({ departments, isExecutive }: EmployeeDirector
             {/* Results */}
             {
                 error && (
-                    <div className="p-4 bg-rose-50 text-rose-600 rounded-xl border border-rose-100 text-sm">
+                    <div className="p-4 bg-destructive/10 text-destructive rounded-xl border border-destructive/20 text-sm">
                         {error}
                     </div>
                 )
@@ -210,7 +210,7 @@ export function EmployeeDirectory({ departments, isExecutive }: EmployeeDirector
             {
                 loading ? (
                     <div className="flex justify-center items-center py-20 min-h-[300px]">
-                        <Loader2 className="h-8 w-8 animate-spin text-[#1B3A6B]" />
+                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
                 ) : profiles.length > 0 ? (
                     <>
@@ -223,7 +223,7 @@ export function EmployeeDirectory({ departments, isExecutive }: EmployeeDirector
                         {/* Desktop Table View */}
                         <div className="hidden md:block bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
                             <Table>
-                                <TableHeader className="bg-[#0F1729]/[0.03] text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                                <TableHeader className="bg-primary/5 text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
                                     <TableRow>
                                         <TableHead className="w-12"></TableHead>
                                         <TableHead>Employee</TableHead>
@@ -242,10 +242,10 @@ export function EmployeeDirectory({ departments, isExecutive }: EmployeeDirector
 
                                         return (
                                             <Fragment key={profile.id}>
-                                                <TableRow className="hover:bg-[#1B3A6B]/[0.03] cursor-pointer transition-colors" onClick={() => setExpandedRowId(isExpanded ? null : profile.id)}>
+                                                <TableRow className="hover:bg-primary/5 cursor-pointer transition-colors" onClick={() => setExpandedRowId(isExpanded ? null : profile.id)}>
                                                     <TableCell>
                                                         <Avatar className="h-8 w-8 border border-slate-200">
-                                                            <AvatarFallback className="bg-[#1B3A6B]/10 text-[#1B3A6B] font-semibold text-xs">
+                                                            <AvatarFallback className="bg-primary/10 text-primary font-semibold text-xs">
                                                                 {Initials}
                                                             </AvatarFallback>
                                                         </Avatar>
@@ -270,9 +270,9 @@ export function EmployeeDirectory({ departments, isExecutive }: EmployeeDirector
                                                     </TableCell>
                                                     <TableCell>
                                                         {profile.is_active ? (
-                                                            <Badge variant="outline" className="bg-[#2D8B5F]/10 text-[#2D8B5F] border-[#2D8B5F]/20 font-medium">Active</Badge>
+                                                            <Badge variant="outline" className="bg-success/10 text-success border-success/20 font-medium">Active</Badge>
                                                         ) : (
-                                                            <Badge variant="secondary" className="bg-[#6B7280]/10 text-[#6B7280] font-medium border-[#6B7280]/20">Inactive</Badge>
+                                                            <Badge variant="secondary" className="bg-slate-100 text-slate-500 font-medium border-slate-200">Inactive</Badge>
                                                         )}
                                                     </TableCell>
                                                     <TableCell className="text-right">
@@ -338,7 +338,7 @@ export function EmployeeDirectory({ departments, isExecutive }: EmployeeDirector
                                     <div key={profile.id} className="rounded-xl border border-slate-200 bg-white p-4 space-y-3 shadow-sm">
                                         <div className="flex items-center gap-3">
                                             <Avatar className="h-10 w-10 border border-slate-200 shrink-0">
-                                                <AvatarFallback className="bg-[#1B3A6B]/10 text-[#1B3A6B] font-semibold text-xs">
+                                                <AvatarFallback className="bg-primary/10 text-primary font-semibold text-xs">
                                                     {Initials}
                                                 </AvatarFallback>
                                             </Avatar>
@@ -347,9 +347,9 @@ export function EmployeeDirectory({ departments, isExecutive }: EmployeeDirector
                                                 <p className="text-xs text-slate-500 truncate">{profile.designation?.title || "No Designation"}</p>
                                             </div>
                                             {profile.is_active ? (
-                                                <Badge variant="outline" className="bg-[#2D8B5F]/10 text-[#2D8B5F] border-[#2D8B5F]/20 font-medium whitespace-nowrap shrink-0">Active</Badge>
+                                                <Badge variant="outline" className="bg-success/10 text-success border-success/20 font-medium whitespace-nowrap shrink-0">Active</Badge>
                                             ) : (
-                                                <Badge variant="secondary" className="bg-[#6B7280]/10 text-[#6B7280] font-medium border-[#6B7280]/20 whitespace-nowrap shrink-0">Inactive</Badge>
+                                                <Badge variant="secondary" className="bg-slate-100 text-slate-500 font-medium border-slate-200 whitespace-nowrap shrink-0">Inactive</Badge>
                                             )}
                                         </div>
                                         <div className="grid grid-cols-2 gap-2 text-xs text-slate-600">

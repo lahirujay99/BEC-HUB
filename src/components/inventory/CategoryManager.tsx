@@ -53,7 +53,7 @@ export function CategorySelector({ categories, value, onChange, placeholder }: S
                 {options.map((opt) => (
                     <SelectItem key={opt.id} value={opt.id}>
                         <span style={{ paddingLeft: `${opt.depth * 16}px` }} className="flex items-center gap-1">
-                            {opt.depth === 0 ? <Folder className="h-3 w-3 text-amber-500" /> : <FolderOpen className="h-3 w-3 text-slate-400" />}
+                            {opt.depth === 0 ? <Folder className="h-3 w-3 text-warning" /> : <FolderOpen className="h-3 w-3 text-slate-400" />}
                             {opt.name}
                         </span>
                     </SelectItem>
@@ -120,16 +120,16 @@ export function CategoryManager({ projectId, categories }: ManagerProps) {
             <DialogContent className="sm:max-w-[500px] max-h-[80vh] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <FolderTree className="h-5 w-5 text-amber-600" /> Manage Categories
+                        <FolderTree className="h-5 w-5 text-warning" /> Manage Categories
                     </DialogTitle>
                 </DialogHeader>
 
                 <div className="space-y-4 py-2">
                     {/* Seed Default */}
                     {categories.length === 0 && (
-                        <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg text-center">
-                            <p className="text-sm text-amber-700 mb-3">No categories yet. Load NWSDB defaults?</p>
-                            <Button onClick={handleSeed} disabled={seeding} className="bg-amber-600 hover:bg-amber-700">
+                        <div className="p-4 bg-warning/10 border border-warning/20 rounded-lg text-center">
+                            <p className="text-sm text-warning mb-3">No categories yet. Load NWSDB defaults?</p>
+                            <Button onClick={handleSeed} disabled={seeding} className="bg-warning hover:bg-warning/90 text-primary-foreground">
                                 {seeding ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
                                 Load Default Categories
                             </Button>
@@ -204,7 +204,7 @@ function CategoryNode({
                     ) : (
                         <span className="w-4" />
                     )}
-                    {depth === 0 ? <Folder className="h-4 w-4 text-amber-500 shrink-0" /> : <FolderOpen className="h-3.5 w-3.5 text-slate-400 shrink-0" />}
+                    {depth === 0 ? <Folder className="h-4 w-4 text-warning shrink-0" /> : <FolderOpen className="h-3.5 w-3.5 text-slate-400 shrink-0" />}
                     <span className={cn("text-sm truncate", depth === 0 ? "font-semibold text-slate-900" : "text-slate-600")}>
                         {category.name}
                     </span>

@@ -144,7 +144,7 @@ export function GanttChart({
                         key={level}
                         onClick={() => setZoom(level)}
                         className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all ${zoom === level
-                            ? 'bg-indigo-100 text-indigo-700 shadow-sm'
+                            ? 'bg-primary/10 text-primary shadow-sm'
                             : 'text-slate-500 hover:text-slate-700'
                             }`}
                     >
@@ -229,10 +229,10 @@ export function GanttChart({
                         {/* Today line */}
                         {todayOffset !== null && (
                             <div
-                                className="absolute top-0 bottom-0 z-[3] border-l-2 border-red-400"
+                                className="absolute top-0 bottom-0 z-[3] border-l-2 border-destructive"
                                 style={{ left: todayOffset }}
                             >
-                                <div className="absolute -top-0.5 -left-[9px] bg-red-400 text-white text-[8px] font-bold px-1 rounded-sm">
+                                <div className="absolute -top-0.5 -left-[9px] bg-destructive text-destructive-foreground text-[8px] font-bold px-1 rounded-sm">
                                     TODAY
                                 </div>
                             </div>
@@ -282,12 +282,12 @@ export function GanttChart({
                                     }}
                                 >
                                     {/* Background bar */}
-                                    <div className="absolute inset-0 bg-teal-500/80 rounded-sm shadow-sm border border-teal-600/30 transition-all group-hover:shadow-md group-hover:bg-teal-500" />
+                                    <div className="absolute inset-0 bg-primary/80 rounded-sm shadow-sm border border-primary/30 transition-all group-hover:shadow-md group-hover:bg-primary" />
 
                                     {/* Progress fill */}
                                     {task.progress > 0 && (
                                         <div
-                                            className="absolute top-0 left-0 bottom-0 bg-teal-700/50 rounded-l-sm"
+                                            className="absolute top-0 left-0 bottom-0 bg-primary-hover/50 rounded-l-sm"
                                             style={{ width: `${task.progress}%` }}
                                         />
                                     )}

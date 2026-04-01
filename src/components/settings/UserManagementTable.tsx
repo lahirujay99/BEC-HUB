@@ -115,15 +115,15 @@ export function UserManagementTable({
     const getRoleConfig = (role: string) => {
         switch (role?.toLowerCase()) {
             case 'super_admin':
-                return { bg: 'bg-red-100 text-red-700', icon: ShieldAlert, label: 'Super Admin' }
+                return { bg: 'bg-destructive/10 text-destructive', icon: ShieldAlert, label: 'Super Admin' }
             case 'editor':
-                return { bg: 'bg-indigo-100 text-indigo-700', icon: ShieldAlert, label: 'Editor (Admin)' }
+                return { bg: 'bg-primary/10 text-primary', icon: ShieldAlert, label: 'Editor (Admin)' }
             case 'executive':
-                return { bg: 'bg-purple-100 text-purple-700', icon: UsersIcon, label: 'Executive' }
+                return { bg: 'bg-primary/10 text-primary', icon: UsersIcon, label: 'Executive' }
             case 'auditor':
-                return { bg: 'bg-amber-100 text-amber-700', icon: Glasses, label: 'Guest Auditor' }
+                return { bg: 'bg-warning/10 text-warning', icon: Glasses, label: 'Guest Auditor' }
             case 'laborer':
-                return { bg: 'bg-emerald-100 text-emerald-700', icon: HardHat, label: 'Field Laborer' }
+                return { bg: 'bg-success/10 text-success', icon: HardHat, label: 'Field Laborer' }
             default:
                 return { bg: 'bg-slate-100 text-slate-700', icon: UserCheck, label: 'Unknown' }
         }
@@ -169,7 +169,7 @@ export function UserManagementTable({
                         </SelectContent>
                     </Select>
 
-                    <Button variant="ghost" size="icon" onClick={resetFilters} title="Reset Filters" className="text-slate-500 hover:text-indigo-600">
+                    <Button variant="ghost" size="icon" onClick={resetFilters} title="Reset Filters" className="text-slate-500 hover:text-primary">
                         <FilterX className="h-4 w-4" />
                     </Button>
                 </div>
@@ -190,7 +190,7 @@ export function UserManagementTable({
                         <TableHeader className="bg-slate-50">
                             <TableRow>
                                 <TableHead
-                                    className="cursor-pointer hover:text-indigo-600 transition-colors whitespace-nowrap"
+                                    className="cursor-pointer hover:text-primary transition-colors whitespace-nowrap"
                                     onClick={() => handleSort('full_name')}
                                 >
                                     <div className="flex items-center gap-2">
@@ -198,7 +198,7 @@ export function UserManagementTable({
                                     </div>
                                 </TableHead>
                                 <TableHead
-                                    className="cursor-pointer hover:text-indigo-600 transition-colors whitespace-nowrap"
+                                    className="cursor-pointer hover:text-primary transition-colors whitespace-nowrap"
                                     onClick={() => handleSort('role')}
                                 >
                                     <div className="flex items-center gap-2">
@@ -208,7 +208,7 @@ export function UserManagementTable({
                                 <TableHead className="whitespace-nowrap">Department</TableHead>
                                 <TableHead className="whitespace-nowrap">Status</TableHead>
                                 <TableHead
-                                    className="cursor-pointer hover:text-indigo-600 transition-colors whitespace-nowrap hidden lg:table-cell"
+                                    className="cursor-pointer hover:text-primary transition-colors whitespace-nowrap hidden lg:table-cell"
                                     onClick={() => handleSort('created_at')}
                                 >
                                     <div className="flex items-center gap-2">
@@ -253,7 +253,7 @@ export function UserManagementTable({
 
                                         <TableCell>
                                             {user.is_active !== false ? (
-                                                <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200">Active</Badge>
+                                                <Badge variant="outline" className="badge-success">Active</Badge>
                                             ) : (
                                                 <Badge variant="outline" className="bg-slate-100 text-slate-600 border-slate-200">Inactive</Badge>
                                             )}
@@ -307,7 +307,7 @@ export function UserManagementTable({
                                         </div>
                                     </div>
                                     {user.is_active !== false ? (
-                                        <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 shrink-0">Active</Badge>
+                                        <Badge variant="outline" className="badge-success shrink-0">Active</Badge>
                                     ) : (
                                         <Badge variant="outline" className="bg-slate-100 text-slate-600 border-slate-200 shrink-0">Inactive</Badge>
                                     )}

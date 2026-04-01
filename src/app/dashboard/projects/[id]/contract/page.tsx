@@ -141,25 +141,25 @@ export default async function ContractDataPage({
                 <TabsList className="mb-6 border-b border-slate-200 w-full justify-start rounded-none bg-transparent p-0 h-auto">
                     <TabsTrigger
                         value="data"
-                        className="data-[state=active]:border-b-2 data-[state=active]:border-indigo-600 rounded-none bg-transparent shadow-none px-4 py-2 font-medium"
+                        className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none bg-transparent shadow-none px-4 py-2 font-medium"
                     >
                         Contract Overview
                     </TabsTrigger>
                     <TabsTrigger
                         value="boq"
-                        className="data-[state=active]:border-b-2 data-[state=active]:border-indigo-600 rounded-none bg-transparent shadow-none px-4 py-2 font-medium"
+                        className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none bg-transparent shadow-none px-4 py-2 font-medium"
                     >
                         Bill of Quantities
                     </TabsTrigger>
                     <TabsTrigger
                         value="variations"
-                        className="data-[state=active]:border-b-2 data-[state=active]:border-indigo-600 rounded-none bg-transparent shadow-none px-4 py-2 font-medium"
+                        className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none bg-transparent shadow-none px-4 py-2 font-medium"
                     >
                         Variation Ledger
                     </TabsTrigger>
                     <TabsTrigger
                         value="ipcs"
-                        className="data-[state=active]:border-b-2 data-[state=active]:border-indigo-600 rounded-none bg-transparent shadow-none px-4 py-2 font-medium"
+                        className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none bg-transparent shadow-none px-4 py-2 font-medium"
                     >
                         Payment Certificates
                     </TabsTrigger>

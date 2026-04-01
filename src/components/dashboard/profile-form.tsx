@@ -75,7 +75,7 @@ export function ProfileForm({
 
                 </CardContent>
                 <CardFooter className="flex justify-end pt-6 border-t border-slate-100 mt-6">
-                    <Button type="submit" disabled={isPending} className="bg-indigo-600 hover:bg-indigo-700 text-white min-w-[140px]">
+                    <Button type="submit" disabled={isPending} className="bg-primary hover:bg-primary-hover text-primary-foreground min-w-[140px]">
                         {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                         Save Changes
                     </Button>

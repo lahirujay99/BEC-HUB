@@ -35,7 +35,7 @@ export function WeatherUploadDialog({ projectId, logId }: { projectId: string, l
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="text-blue-600 border-blue-200 hover:bg-blue-50">
+        <Button variant="outline" size="sm" className="text-primary border-primary/20 hover:bg-primary/5">
           <Camera className="mr-2 h-4 w-4" />
           Add Photo
         </Button>
@@ -59,8 +59,8 @@ export function WeatherUploadDialog({ projectId, logId }: { projectId: string, l
              <Textarea name="notes" placeholder="e.g. Site flooded, no access." rows={2} />
           </div>
 
-          <Button type="submit" disabled={loading} className="w-full bg-blue-600 hover:bg-blue-700">
-            {loading ? "Uploading..." : "Save Evidence"}
+          <Button type="submit" disabled={loading} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">
+            {loading ? "Uploading..." : "Upload Photo"}
           </Button>
         </form>
       </DialogContent>

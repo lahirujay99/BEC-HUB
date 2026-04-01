@@ -197,7 +197,7 @@ async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
           value={projectCount}
           trend={{ value: "Recorded in database", isPositive: true }}
           icon={ClipboardList}
-          color="blue"
+          color="primary"
           delay={1}
         />
         <StatCard
@@ -205,7 +205,7 @@ async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
           value={activeProjects}
           trend={{ value: `${projectCount > 0 ? Math.round((activeProjects / projectCount) * 100) : 0}% utilization`, isPositive: true }}
           icon={Construction}
-          color="emerald"
+          color="success"
           delay={2}
         />
         <StatCard
@@ -213,7 +213,7 @@ async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
           value={completedProjects}
           trend={{ value: "On track", isPositive: true }}
           icon={CheckCircle2}
-          color="amber"
+          color="warning"
           delay={3}
         />
         <StatCard
@@ -221,7 +221,7 @@ async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
           value={pendingTasks}
           trend={{ value: "5 urgent", isPositive: false }}
           icon={Clock}
-          color="rose"
+          color="destructive"
           delay={4}
         />
       </div>
@@ -232,7 +232,7 @@ async function AdminDashboard({ profile, user }: { profile: any, user: any }) {
         <div className="lg:col-span-2 space-y-5 animate-fade-in-up-delay-3">
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-bold text-slate-900">Recent Contracts</h3>
-            <Link href="/dashboard/projects" className="text-sm text-indigo-600 font-medium hover:underline">
+            <Link href="/dashboard/projects" className="text-sm text-primary font-medium hover:underline">
               View All →
             </Link>
           </div>

@@ -54,15 +54,15 @@ export function IpcList({
     const getStatusBadge = (status: string) => {
         switch (status) {
             case 'Certified':
-                return <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100"><CheckCircle2 className="w-3 h-3 mr-1" /> Certified</Badge>
+                return <Badge className="badge-success"><CheckCircle2 className="w-3 h-3 mr-1" /> Certified</Badge>
             case 'Paid':
-                return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100"><CopyCheck className="w-3 h-3 mr-1" /> Paid</Badge>
+                return <Badge className="badge-info"><CopyCheck className="w-3 h-3 mr-1" /> Paid</Badge>
             case 'Submitted':
-                return <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100"><Send className="w-3 h-3 mr-1" /> Submitted</Badge>
+                return <Badge className="badge-warning"><Send className="w-3 h-3 mr-1" /> Submitted</Badge>
             case 'Awaiting_CEO':
-                return <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-100"><Clock className="w-3 h-3 mr-1" /> Awaiting CEO</Badge>
+                return <Badge className="badge-warning"><Clock className="w-3 h-3 mr-1" /> Awaiting CEO</Badge>
             default:
-                return <Badge className="bg-slate-100 text-slate-800 hover:bg-slate-100 text-xs">Draft</Badge>
+                return <Badge className="badge-neutral text-xs">Draft</Badge>
         }
     }
 
@@ -74,13 +74,13 @@ export function IpcList({
                         <button
                             key={status}
                             onClick={() => setFilter(status)}
-                            className={`px-3 py-1.5 text-sm font-medium rounded-md transition ${filter === status ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                            className={`px-3 py-1.5 text-sm font-medium rounded-md transition ${filter === status ? 'bg-primary text-primary-foreground' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                         >
                             {status}
                         </button>
                     ))}
                 </div>
-                <Button onClick={() => setIsModalOpen(true)} className="bg-indigo-600 hover:bg-indigo-700">
+                <Button onClick={() => setIsModalOpen(true)} className="bg-primary hover:bg-primary/90 text-primary-foreground">
                     <Plus className="w-4 h-4 mr-2" />
                     Create New IPC
                 </Button>
@@ -129,28 +129,28 @@ export function IpcList({
                                         {ipc.status === 'Submitted' && (
                                             <>
                                               {userRole === 'super_admin' && (
-                                                <Button size="sm" variant="outline" onClick={() => handleStatusChange(ipc.id, 'Awaiting_CEO')} className="h-8 text-xs text-purple-600 border-purple-200 hover:bg-purple-50">
+                                                <Button size="sm" variant="outline" onClick={() => handleStatusChange(ipc.id, 'Awaiting_CEO')} className="h-8 text-xs text-primary border-primary/20 hover:bg-primary/10">
                                                     Escalate to CEO
                                                 </Button>
                                               )}
                                               {(userRole === 'super_admin' || userRole === 'executive') && (
-                                                <Button size="sm" variant="default" onClick={() => handleStatusChange(ipc.id, 'Certified')} className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700">
+                                                <Button size="sm" variant="default" onClick={() => handleStatusChange(ipc.id, 'Certified')} className="h-8 text-xs bg-success hover:bg-success/90 text-primary-foreground">
                                                     Certify
                                                 </Button>
                                               )}
                                             </>
                                         )}
                                         {ipc.status === 'Awaiting_CEO' && userRole === 'executive' && (
-                                            <Button size="sm" variant="default" onClick={() => handleStatusChange(ipc.id, 'Certified')} className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700">
+                                            <Button size="sm" variant="default" onClick={() => handleStatusChange(ipc.id, 'Certified')} className="h-8 text-xs bg-success hover:bg-success/90 text-primary-foreground">
                                                 Certify
                                             </Button>
                                         )}
                                         {ipc.status === 'Certified' && (userRole === 'super_admin' || userRole === 'executive') && (
-                                            <Button size="sm" variant="default" onClick={() => handleStatusChange(ipc.id, 'Paid')} className="h-8 text-xs bg-blue-600 hover:bg-blue-700">
+                                            <Button size="sm" variant="default" onClick={() => handleStatusChange(ipc.id, 'Paid')} className="h-8 text-xs bg-primary hover:bg-primary/90 text-primary-foreground">
                                                 Mark Paid
                                             </Button>
                                         )}
-                                        <Button asChild size="sm" variant="ghost" className="h-8 text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50">
+                                        <Button asChild size="sm" variant="ghost" className="h-8 text-xs font-medium text-primary hover:text-primary/90 hover:bg-primary/10">
                                             <Link href={`/dashboard/projects/${projectId}/contract/ipc/${ipc.id}`}>
                                                 View / Edit
                                                 <ArrowRight className="w-3 h-3 ml-1" />

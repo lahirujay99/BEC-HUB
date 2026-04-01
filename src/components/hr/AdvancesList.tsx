@@ -97,9 +97,9 @@ export function AdvancesList({ projects, employees }: AdvancesListProps) {
 
     const getStatusStyle = (status: string) => {
         switch (status) {
-            case 'approved': return 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-emerald-200'
-            case 'pending': return 'bg-amber-100 text-amber-700 hover:bg-amber-100 border-amber-200'
-            case 'rejected': return 'bg-rose-100 text-rose-700 hover:bg-rose-100 border-rose-200'
+            case 'approved': return 'badge-success'
+            case 'pending': return 'badge-warning'
+            case 'rejected': return 'badge-danger'
             case 'paid': return 'bg-blue-100 text-blue-700 hover:bg-blue-100 border-blue-200'
             default: return 'bg-slate-100 text-slate-700 hover:bg-slate-100 border-slate-200'
         }
@@ -159,7 +159,7 @@ export function AdvancesList({ projects, employees }: AdvancesListProps) {
                             </SelectContent>
                         </Select>
 
-                        <Button variant="ghost" size="icon" onClick={resetFilters} title="Reset Filters" className="text-slate-500 hover:text-indigo-600">
+                        <Button variant="ghost" size="icon" onClick={resetFilters} title="Reset Filters" className="text-slate-500 hover:text-primary">
                             <FilterX className="h-4 w-4" />
                         </Button>
                     </div>
@@ -168,7 +168,7 @@ export function AdvancesList({ projects, employees }: AdvancesListProps) {
 
             {/* Results Table */}
             {error && (
-                <div className="p-4 bg-rose-50 text-rose-600 rounded-xl border border-rose-100 text-sm">
+                <div className="p-4 bg-destructive/10 text-destructive rounded-xl border border-destructive/20 text-sm">
                     {error}
                 </div>
             )}
@@ -190,7 +190,7 @@ export function AdvancesList({ projects, employees }: AdvancesListProps) {
                         {loading ? (
                             <TableRow>
                                 <TableCell colSpan={7} className="h-32 text-center">
-                                    <Loader2 className="h-6 w-6 animate-spin text-indigo-600 mx-auto" />
+                                    <Loader2 className="h-6 w-6 animate-spin text-primary mx-auto" />
                                 </TableCell>
                             </TableRow>
                         ) : advances.length > 0 ? (
@@ -202,7 +202,7 @@ export function AdvancesList({ projects, employees }: AdvancesListProps) {
                                     <TableCell>
                                         <div className="flex items-center gap-2">
                                             <Avatar className="h-6 w-6">
-                                                <AvatarFallback className="text-[10px] bg-indigo-100 text-indigo-700 font-bold">
+                                                <AvatarFallback className="text-[10px] bg-primary/10 text-primary font-bold">
                                                     {adv.employee?.full_name?.substring(0, 2).toUpperCase() || '??'}
                                                 </AvatarFallback>
                                             </Avatar>

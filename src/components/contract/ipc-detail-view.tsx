@@ -120,13 +120,13 @@ export function IpcDetailView({
                         <div className="flex justify-between items-center">
                             <CardTitle className="text-lg">IPC Details</CardTitle>
                             {header.status === 'Certified' && (
-                                <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100"><CheckCircle2 className="w-3 h-3 mr-1" /> Certified</Badge>
+                                <Badge className="badge-success"><CheckCircle2 className="w-3 h-3 mr-1" /> Certified</Badge>
                             )}
                             {header.status === 'Paid' && (
-                                <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100"><CheckCircle2 className="w-3 h-3 mr-1" /> Paid</Badge>
+                                <Badge className="badge-info"><CheckCircle2 className="w-3 h-3 mr-1" /> Paid</Badge>
                             )}
-                            {header.status === 'Draft' && <Badge className="bg-slate-100 text-slate-800 hover:bg-slate-100">Draft</Badge>}
-                            {header.status === 'Submitted' && <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">Submitted</Badge>}
+                            {header.status === 'Draft' && <Badge className="badge-neutral">Draft</Badge>}
+                            {header.status === 'Submitted' && <Badge className="badge-warning">Submitted</Badge>}
 
                             <Button asChild variant="outline" size="sm" className="h-8">
                                 <Link href={`/dashboard/projects/${projectId}/contract/ipc/${header.id}/summary`}>
@@ -174,7 +174,7 @@ export function IpcDetailView({
                             <>
                                 {isDraft && (
                                     <Button
-                                        className="w-full bg-indigo-600 hover:bg-indigo-700"
+                                        className="w-full bg-primary hover:bg-primary-hover text-primary-foreground"
                                         onClick={() => handleStatusTransition('Submitted')}
                                         disabled={isSaving}
                                     >
@@ -184,7 +184,7 @@ export function IpcDetailView({
                                 )}
                                 {isSubmitted && (
                                     <Button
-                                        className="w-full bg-emerald-600 hover:bg-emerald-700"
+                                        className="w-full bg-success hover:bg-success/90 text-primary-foreground"
                                         onClick={() => handleStatusTransition('Certified')}
                                         disabled={isSaving}
                                     >
@@ -207,11 +207,11 @@ export function IpcDetailView({
                             <th className="p-3 text-slate-600 font-semibold text-center w-20">UoM</th>
                             <th className="p-3 text-slate-600 font-semibold text-right w-32 border-l border-slate-200 bg-slate-100">
                                 <div className="flex items-center justify-end gap-1" title="Values auto-filled from Daily Logs">
-                                    <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+                                    <Sparkles className="w-3.5 h-3.5 text-primary" />
                                     Claim (Qty/Amt)
                                 </div>
                             </th>
-                            <th className="p-3 text-slate-600 font-semibold text-right w-32 border-l border-slate-200 bg-indigo-50">Cert (Qty/Amt)</th>
+                            <th className="p-3 text-slate-600 font-semibold text-right w-32 border-l border-slate-200 bg-primary/5">Cert (Qty/Amt)</th>
                             <th className="p-3 text-slate-600 font-semibold text-right w-32">Cert. Value</th>
                         </tr>
                     </thead>
@@ -257,21 +257,21 @@ export function IpcDetailView({
                                     </td>
 
                                     {/* Cert Column (Editable in Submitted) */}
-                                    <td className="p-3 border-l border-slate-200 bg-indigo-50/30">
+                                    <td className="p-3 border-l border-slate-200 bg-primary/5">
                                         <div className="flex items-center justify-end gap-1">
                                             {isSubmitted ? (
                                                 <>
                                                     <Input
                                                         type="number"
                                                         step="any"
-                                                        className="w-24 h-8 text-right px-2 border-indigo-200 focus-visible:ring-indigo-500"
+                                                        className="w-24 h-8 text-right px-2 border-primary/20 focus-visible:ring-primary"
                                                         value={editableLines[item.id]?.certs ?? ''}
                                                         onChange={e => handleLineChange(item.id, 'certs', e.target.value)}
                                                         onBlur={() => saveCert(item.id)}
                                                     />
                                                 </>
                                             ) : (
-                                                <span className={`font-semibold pr-2 ${certValue > 0 ? 'text-indigo-700' : 'text-slate-400'}`}>
+                                                <span className={`font-semibold pr-2 ${certValue > 0 ? 'text-primary' : 'text-slate-400'}`}>
                                                     {node.is_provisional ? formatLKR(item.certified_amount || 0) : item.certified_qty}
                                                 </span>
                                             )}
@@ -288,7 +288,7 @@ export function IpcDetailView({
                     <tfoot className="bg-slate-50 font-semibold border-t-2 border-slate-200">
                         <tr>
                             <td colSpan={6} className="p-4 text-right">Total Certified For This Period:</td>
-                            <td className="p-4 text-right text-indigo-700">
+                            <td className="p-4 text-right text-primary">
                                 LKR {formatLKR(grossCertifiedAmount)}
                             </td>
                         </tr>

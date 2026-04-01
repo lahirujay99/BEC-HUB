@@ -28,7 +28,7 @@ export function WelcomeHeader({ firstName, role, children }: WelcomeHeaderProps)
             <div className="space-y-1">
                 <p className="text-sm font-semibold tracking-wide text-slate-500 uppercase">{today}</p>
                 <h2 className="text-3xl font-extrabold tracking-tight text-slate-900">
-                    {greeting}, <span className="text-indigo-600">{firstName}</span> 👋
+                    {greeting}, <span className="text-primary">{firstName}</span> 👋
                 </h2>
                 <p className="text-slate-500 mt-2 text-base">
                     Here's what's happening in your {role === 'editor' ? 'operations center' : 'dashboard'} today.
@@ -43,14 +43,14 @@ export function WelcomeHeader({ firstName, role, children }: WelcomeHeaderProps)
                     </Button>
                 </Link>
                 <Link href="/dashboard/documents">
-                    <Button variant="outline" className="bg-white border-slate-200 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200 transition-all gap-2 hidden sm:flex">
-                        <FileText className="h-4 w-4 text-amber-500" />
+                    <Button variant="outline" className="bg-white border-slate-200 hover:bg-warning/10 hover:text-warning hover:border-warning/30 transition-all gap-2 hidden sm:flex">
+                        <FileText className="h-4 w-4 text-warning" />
                         <span>Documents</span>
                     </Button>
                 </Link>
                 <Link href="/dashboard/hr">
-                    <Button variant="outline" className="bg-white border-slate-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 transition-all gap-2 hidden lg:flex">
-                        <Users className="h-4 w-4 text-emerald-500" />
+                    <Button variant="outline" className="bg-white border-slate-200 hover:bg-success/10 hover:text-success hover:border-success/30 transition-all gap-2 hidden lg:flex">
+                        <Users className="h-4 w-4 text-success" />
                         <span>Directory</span>
                     </Button>
                 </Link>

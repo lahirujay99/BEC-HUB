@@ -82,10 +82,10 @@ export function AuditLogViewer() {
 
     const getActionBadge = (action: string) => {
         switch (action.toUpperCase()) {
-            case 'CREATE': return <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200">{action}</Badge>
-            case 'UPDATE': return <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">{action}</Badge>
-            case 'DELETE': return <Badge variant="outline" className="bg-rose-50 text-rose-700 border-rose-200">{action}</Badge>
-            case 'LOGIN': return <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">{action}</Badge>
+            case 'CREATE': return <Badge variant="outline" className="badge-success">{action}</Badge>
+            case 'UPDATE': return <Badge variant="outline" className="badge-info">{action}</Badge>
+            case 'DELETE': return <Badge variant="outline" className="badge-danger">{action}</Badge>
+            case 'LOGIN': return <Badge variant="outline" className="badge-info">{action}</Badge>
             default: return <Badge variant="secondary">{action}</Badge>
         }
     }
@@ -94,8 +94,8 @@ export function AuditLogViewer() {
         <section className="glass-card-solid rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="border-b border-slate-100 bg-white px-6 py-5">
                 <div className="flex items-center gap-3 mb-6">
-                    <div className="p-2 bg-indigo-50 rounded-lg">
-                        <FileClock className="h-5 w-5 text-indigo-600" />
+                    <div className="p-2 bg-primary/10 rounded-lg">
+                        <FileClock className="h-5 w-5 text-primary" />
                     </div>
                     <div>
                         <h2 className="text-xl font-bold text-slate-800">System Audit Log</h2>
@@ -165,7 +165,7 @@ export function AuditLogViewer() {
 
             <div className="bg-slate-50 p-6">
                 {error && (
-                    <div className="mb-4 p-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg">
+                    <div className="mb-4 p-4 text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg">
                         {error}
                     </div>
                 )}
@@ -187,7 +187,7 @@ export function AuditLogViewer() {
                                 {loading ? (
                                     <TableRow>
                                         <TableCell colSpan={6} className="h-32 text-center">
-                                            <Loader2 className="h-6 w-6 animate-spin text-indigo-500 mx-auto" />
+                                            <Loader2 className="h-6 w-6 animate-spin text-primary mx-auto" />
                                             <p className="text-sm text-slate-500 mt-2">Loading audit logs...</p>
                                         </TableCell>
                                     </TableRow>
@@ -232,7 +232,7 @@ export function AuditLogViewer() {
                                                 <Button
                                                     variant="ghost"
                                                     size="sm"
-                                                    className="h-8 text-slate-500 hover:text-indigo-600"
+                                                    className="h-8 text-slate-500 hover:text-primary"
                                                     disabled={!log.changes}
                                                     onClick={() => setViewChanges(log)}
                                                 >
@@ -250,7 +250,7 @@ export function AuditLogViewer() {
                     <div className="md:hidden flex flex-col p-4 bg-slate-50 gap-3">
                         {loading ? (
                             <div className="py-8 text-center flex flex-col items-center">
-                                <Loader2 className="h-6 w-6 animate-spin text-indigo-500 mb-2" />
+                                <Loader2 className="h-6 w-6 animate-spin text-primary mb-2" />
                                 <p className="text-sm text-slate-500">Loading audit logs...</p>
                             </div>
                         ) : logs.length === 0 ? (
@@ -286,7 +286,7 @@ export function AuditLogViewer() {
                                         <Button
                                             variant="ghost"
                                             size="sm"
-                                            className="h-8 text-slate-500 hover:text-indigo-600 w-full bg-slate-50/50"
+                                            className="h-8 text-slate-500 hover:text-primary w-full bg-slate-50/50"
                                             disabled={!log.changes}
                                             onClick={() => setViewChanges(log)}
                                         >

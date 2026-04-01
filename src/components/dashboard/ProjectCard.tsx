@@ -22,23 +22,23 @@ const getStatusConfig = (status: string) => {
         case "active":
         case "in_progress":
             return {
-                badge: "bg-[#2D8B5F]/10 text-[#2D8B5F] border-[#2D8B5F]/20",
+                badge: "bg-success/10 text-success border-success/20",
                 cardClass: "project-card-active card-hover-glow-active",
             }
         case "pending":
         case "suspended":
             return {
-                badge: "bg-[#D97706]/10 text-[#D97706] border-[#D97706]/20",
+                badge: "bg-warning/10 text-warning border-warning/20",
                 cardClass: "project-card-pending card-hover-glow-pending",
             }
         case "completed":
             return {
-                badge: "bg-[#1B3A6B]/10 text-[#1B3A6B] border-[#1B3A6B]/20",
+                badge: "bg-primary/10 text-primary border-primary/20",
                 cardClass: "project-card-completed card-hover-glow-completed",
             }
         default:
             return {
-                badge: "bg-[#6B7280]/10 text-[#6B7280] border-[#6B7280]/20",
+                badge: "bg-slate-500/10 text-slate-500 border-slate-500/20",
                 cardClass: "project-card-default card-hover-glow-default",
             }
     }
@@ -63,21 +63,21 @@ export function ProjectCard({
 
     let healthClass = "progress-completed"
     let healthText = "Completed"
-    let healthTextColor = "text-[#1B3A6B]"
+    let healthTextColor = "text-primary"
 
     if (!isCompleted) {
         if (daysRemaining < 0) {
             healthClass = "progress-critical"
             healthText = `${Math.abs(daysRemaining)} days overdue`
-            healthTextColor = "text-rose-600 font-semibold"
+            healthTextColor = "text-destructive font-semibold"
         } else if (daysRemaining <= 15) {
             healthClass = "progress-critical"
             healthText = `${daysRemaining} days left`
-            healthTextColor = "text-rose-600 font-semibold"
+            healthTextColor = "text-destructive font-semibold"
         } else if (daysRemaining <= 60) {
             healthClass = "progress-warning"
             healthText = `${daysRemaining} days left`
-            healthTextColor = "text-amber-600 font-medium"
+            healthTextColor = "text-warning font-medium"
         } else {
             healthClass = "progress-healthy"
             healthText = `${daysRemaining} days left`
@@ -125,7 +125,7 @@ export function ProjectCard({
 
                 {/* Title & Code */}
                 <div className="mb-5 flex-1">
-                    <h4 className="text-base font-bold text-slate-900 leading-tight mb-1 line-clamp-2 group-hover:text-[#1B3A6B] transition-colors">
+                    <h4 className="text-base font-bold text-slate-900 leading-tight mb-1 line-clamp-2 group-hover:text-primary transition-colors">
                         {name}
                     </h4>
                     <span className="text-xs text-slate-400 font-mono">{contractNo}</span>
@@ -169,7 +169,7 @@ export function ProjectCard({
 
                     {/* Fixed position arrow in bottom right corner */}
                     <div className="absolute bottom-0 right-0 opacity-0 group-hover:opacity-100 transform -translate-x-2 group-hover:translate-x-0 transition-all duration-300">
-                        <div className="text-[#1B3A6B] p-1.5 rounded-full bg-[#1B3A6B]/10 border border-[#1B3A6B]/20">
+                        <div className="text-primary p-1.5 rounded-full bg-primary/10 border border-primary/20">
                             <ArrowRight className="h-4 w-4" />
                         </div>
                     </div>

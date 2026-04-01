@@ -36,38 +36,38 @@ export function LogsStatsPanel({ logs, currentMonth }: LogsStatsPanelProps) {
         {
             label: 'Total Logs',
             value: totalLogs,
-            icon: <Calendar className="h-4 w-4 text-indigo-500" />,
-            color: 'bg-indigo-50 border-indigo-100',
+            icon: <Calendar className="h-4 w-4 text-primary" />,
+            color: 'bg-indigo-50',
         },
         {
             label: 'Sunny Days',
             value: weatherCounts.sunny,
-            icon: <Sun className="h-4 w-4 text-amber-500" />,
-            color: 'bg-amber-50 border-amber-100',
+            icon: <Sun className="h-4 w-4 text-primary" />,
+            color: 'bg-amber-50',
         },
         {
             label: 'Rain Days',
             value: weatherCounts.light_rain + weatherCounts.heavy_rain,
-            icon: <CloudRain className="h-4 w-4 text-blue-500" />,
-            color: 'bg-blue-50 border-blue-100',
+            icon: <CloudRain className="h-4 w-4 text-primary" />,
+            color: 'bg-blue-50',
         },
         {
             label: 'Halted Days',
             value: weatherCounts.heavy_rain,
-            icon: <CloudLightning className="h-4 w-4 text-red-500" />,
-            color: 'bg-red-50 border-red-100',
+            icon: <CloudLightning className="h-4 w-4 text-primary" />,
+            color: 'bg-red-50',
         },
         {
             label: 'Total Workers',
             value: totalWorkers,
-            icon: <HardHat className="h-4 w-4 text-orange-500" />,
-            color: 'bg-orange-50 border-orange-100',
+            icon: <HardHat className="h-4 w-4 text-primary" />,
+            color: 'bg-orange-50',
         },
         {
             label: 'Equip. Hours',
             value: totalEquipmentHours.toFixed(1),
-            icon: <Truck className="h-4 w-4 text-emerald-500" />,
-            color: 'bg-emerald-50 border-emerald-100',
+            icon: <Truck className="h-4 w-4 text-primary" />,
+            color: 'bg-emerald-50',
         },
     ]
 
@@ -76,9 +76,9 @@ export function LogsStatsPanel({ logs, currentMonth }: LogsStatsPanelProps) {
             {stats.map((stat) => (
                 <div
                     key={stat.label}
-                    className={`flex items-center gap-3 p-3 rounded-xl border ${stat.color} transition-all hover:shadow-sm`}
+                    className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-white glass-card-solid transition-all hover:scale-[1.02]"
                 >
-                    <div className="p-2 bg-white rounded-lg shadow-sm">
+                    <div className={`p-2 rounded-lg ${stat.color}`}>
                         {stat.icon}
                     </div>
                     <div>

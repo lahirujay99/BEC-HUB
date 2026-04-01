@@ -151,7 +151,7 @@ export function PaymentHistory({ projects, employees }: PaymentHistoryProps) {
                             </SelectContent>
                         </Select>
 
-                        <Button variant="ghost" size="icon" onClick={resetFilters} title="Reset Filters" className="text-slate-500 hover:text-indigo-600">
+                        <Button variant="ghost" size="icon" onClick={resetFilters} title="Reset Filters" className="text-slate-500 hover:text-primary">
                             <FilterX className="h-4 w-4" />
                         </Button>
                     </div>
@@ -173,7 +173,7 @@ export function PaymentHistory({ projects, employees }: PaymentHistoryProps) {
             {/* Results Table */}
             {
                 error && (
-                    <div className="p-4 bg-rose-50 text-rose-600 rounded-xl border border-rose-100 text-sm">
+                    <div className="p-4 bg-destructive/10 text-destructive rounded-xl border border-destructive/20 text-sm">
                         {error}
                     </div>
                 )
@@ -195,7 +195,7 @@ export function PaymentHistory({ projects, employees }: PaymentHistoryProps) {
                         {loading ? (
                             <TableRow>
                                 <TableCell colSpan={6} className="h-32 text-center">
-                                    <Loader2 className="h-6 w-6 animate-spin text-indigo-600 mx-auto" />
+                                    <Loader2 className="h-6 w-6 animate-spin text-primary mx-auto" />
                                 </TableCell>
                             </TableRow>
                         ) : payments.length > 0 ? (
@@ -207,7 +207,7 @@ export function PaymentHistory({ projects, employees }: PaymentHistoryProps) {
                                     <TableCell>
                                         <div className="flex items-center gap-2">
                                             <Avatar className="h-6 w-6">
-                                                <AvatarFallback className="text-[10px] bg-indigo-100 text-indigo-700 font-bold">
+                                                <AvatarFallback className="text-[10px] bg-primary/10 text-primary font-bold">
                                                     {payment.employee?.full_name?.substring(0, 2).toUpperCase() || '??'}
                                                 </AvatarFallback>
                                             </Avatar>

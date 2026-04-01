@@ -44,7 +44,7 @@ export function LabourDialog({
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button variant="outline" size="sm" className="text-orange-600 border-orange-200 hover:bg-orange-50">
+                <Button variant="outline" size="sm" className="text-primary border-primary/20 hover:bg-primary/5">
                     <HardHat className="mr-2 h-4 w-4" />
                     Add Labour
                 </Button>
@@ -87,7 +87,7 @@ export function LabourDialog({
                         <Input name="count" type="number" min="1" step="1" placeholder="Number of workers" required />
                     </div>
 
-                    <Button type="submit" disabled={loading} className="w-full bg-orange-600 hover:bg-orange-700">
+                    <Button type="submit" disabled={loading} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">
                         {loading ? "Adding..." : "Add Labour Entry"}
                     </Button>
                 </form>

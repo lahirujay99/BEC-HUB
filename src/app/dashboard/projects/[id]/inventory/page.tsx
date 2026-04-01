@@ -96,12 +96,12 @@ function StatCard({ label, value, icon, bg, alert }: {
   label: string; value: string; icon: React.ReactNode; bg: string; alert?: boolean
 }) {
   return (
-    <div className={`rounded-xl border p-4 ${bg} ${alert ? 'border-red-200 ring-1 ring-red-100' : 'border-transparent'}`}>
+    <div className={`glass-card-solid rounded-xl p-5 ${alert ? 'border-red-300 ring-1 ring-red-100' : ''}`}>
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{label}</span>
-        {icon}
+        <div className={`p-2 rounded-lg ${bg}`}>{icon}</div>
       </div>
-      <p className="mt-2 text-xl font-bold text-slate-900 truncate">{value}</p>
+      <p className="mt-4 text-2xl font-bold text-slate-900 truncate">{value}</p>
     </div>
   )
 }

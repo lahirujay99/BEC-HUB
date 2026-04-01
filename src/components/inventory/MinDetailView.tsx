@@ -120,16 +120,16 @@ export function MinDetailView({ min, projectId }: Props) {
                 <div className="flex items-center gap-2">
                     {min.status === 'received' && (
                         <>
-                            <Button onClick={() => handleStatusChange('verified')} disabled={statusLoading} className="bg-indigo-600 hover:bg-indigo-700">
+                            <Button onClick={() => handleStatusChange('verified')} disabled={statusLoading} className="bg-primary hover:bg-primary-hover text-primary-foreground">
                                 {statusLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle className="mr-2 h-4 w-4" />}
                                 Verify
                             </Button>
-                            <Button variant="outline" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => setShowDispute(!showDispute)}>
+                            <Button variant="outline" className="text-destructive border-destructive/20 hover:bg-destructive/10" onClick={() => setShowDispute(!showDispute)}>
                                 <AlertTriangle className="mr-2 h-4 w-4" /> Dispute
                             </Button>
                         </>
                     )}
-                    <Button variant="outline" className="text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700" onClick={handleDelete} disabled={statusLoading}>
+                    <Button variant="outline" className="text-destructive border-destructive/20 hover:bg-destructive/10 hover:text-destructive" onClick={handleDelete} disabled={statusLoading}>
                         {statusLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
                         Delete
                     </Button>
@@ -220,7 +220,7 @@ export function MinDetailView({ min, projectId }: Props) {
                                 <TableCell>
                                     <span className="font-medium text-slate-900">{item.item_description}</span>
                                     {item.is_new_item && (
-                                        <Badge variant="outline" className="ml-2 text-xs bg-blue-50 text-blue-600 border-blue-200">New</Badge>
+                                        <Badge variant="outline" className="ml-2 text-xs badge-info">New</Badge>
                                     )}
                                 </TableCell>
                                 <TableCell className="text-center text-sm text-slate-600">{item.unit}</TableCell>
@@ -239,7 +239,7 @@ export function MinDetailView({ min, projectId }: Props) {
                             <TableCell colSpan={7} className="text-right font-bold text-sm uppercase tracking-wider">
                                 Grand Total
                             </TableCell>
-                            <TableCell className="text-right font-mono text-base font-bold text-indigo-700 print:text-black">
+                            <TableCell className="text-right font-mono text-base font-bold text-primary print:text-black">
                                 {formatLKR(calcGrandTotal || Number(min.grand_total))}
                             </TableCell>
                             <TableCell></TableCell>
@@ -261,7 +261,7 @@ export function MinDetailView({ min, projectId }: Props) {
             {/* Evidence Link */}
             {min.evidence_url && (
                 <div className="print:hidden">
-                    <a href={min.evidence_url} target="_blank" rel="noopener noreferrer" className="text-sm text-indigo-600 underline flex items-center gap-1">
+                    <a href={min.evidence_url} target="_blank" rel="noopener noreferrer" className="text-sm text-primary underline flex items-center gap-1">
                         <FileText className="h-4 w-4" /> View Uploaded Evidence
                     </a>
                 </div>
@@ -274,7 +274,7 @@ function InfoField({ label, value, highlight }: { label: string; value: string |
     return (
         <div>
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{label}</span>
-            <p className={`mt-0.5 font-medium ${highlight ? 'text-indigo-700 font-mono' : 'text-slate-900'}`}>
+            <p className={`mt-0.5 font-medium ${highlight ? 'text-primary font-mono' : 'text-slate-900'}`}>
                 {value || '-'}
             </p>
         </div>

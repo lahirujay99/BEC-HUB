@@ -52,7 +52,7 @@ export function DeleteUserDialog({ user }: { user: Profile }) {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-rose-600 hover:bg-rose-50">
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-destructive hover:bg-destructive/10">
                     <Trash2 className="h-4 w-4" />
                     <span className="sr-only">Delete User</span>
                 </Button>
@@ -60,8 +60,8 @@ export function DeleteUserDialog({ user }: { user: Profile }) {
             <DialogContent className="sm:max-w-[425px]">
                 <DialogHeader>
                     <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-rose-100">
-                            <AlertTriangle className="h-5 w-5 text-rose-600" />
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-destructive/10">
+                            <AlertTriangle className="h-5 w-5 text-destructive" />
                         </div>
                         <DialogTitle>Delete System User</DialogTitle>
                     </div>
@@ -70,7 +70,7 @@ export function DeleteUserDialog({ user }: { user: Profile }) {
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="bg-rose-50 border border-rose-200 rounded-lg p-4 text-sm text-rose-800">
+                <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4 text-sm text-destructive">
                     <p><strong>Warning:</strong> This action is strictly irreversible.</p>
                     <ul className="list-disc pl-5 mt-2 space-y-1">
                         <li>Their authentication account will be destroyed.</li>
@@ -80,7 +80,7 @@ export function DeleteUserDialog({ user }: { user: Profile }) {
                 </div>
 
                 {error && (
-                    <div className="bg-red-50 text-red-600 p-3 rounded-md text-sm font-medium">
+                    <div className="bg-destructive/10 text-destructive p-3 rounded-md text-sm font-medium">
                         {error}
                     </div>
                 )}

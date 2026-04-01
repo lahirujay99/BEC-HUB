@@ -44,7 +44,7 @@ export function LeaveRequestDialog({ employees, leaveTypes }: { employees: any[]
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button className="bg-indigo-600 hover:bg-indigo-700 shadow-sm text-white">
+                <Button className="bg-primary hover:bg-primary-hover shadow-sm text-primary-foreground">
                     <CalendarPlus className="mr-2 h-4 w-4" />
                     New Leave Request
                 </Button>
@@ -117,7 +117,7 @@ export function LeaveRequestDialog({ employees, leaveTypes }: { employees: any[]
                         <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                             Cancel
                         </Button>
-                        <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700" disabled={loading}>
+                        <Button type="submit" className="bg-primary hover:bg-primary-hover text-primary-foreground" disabled={loading}>
                             {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                             Submit Request
                         </Button>

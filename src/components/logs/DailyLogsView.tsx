@@ -199,7 +199,7 @@ export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false, 
                 variant="outline"
                 size="sm"
                 onClick={goToToday}
-                className="text-indigo-600 border-indigo-200 hover:bg-indigo-50 hidden sm:flex"
+                className="text-primary border-primary/20 hover:bg-primary/5 hidden sm:flex"
               >
                 Today
               </Button>
@@ -245,7 +245,7 @@ export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false, 
                   >
                     <div className={`
                       text-xs sm:text-sm font-medium h-5 w-5 sm:h-7 sm:w-7 flex items-center justify-center rounded-full mb-0.5 sm:mb-2
-                      ${isTodayDate ? 'bg-indigo-600 text-white' : ''}
+                      ${isTodayDate ? 'bg-primary text-primary-foreground' : ''}
                     `}>
                       {format(day, 'd')}
                     </div>
@@ -264,7 +264,7 @@ export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false, 
                           {(log.work_description?.length || 0) > 35 ? '...' : ''}
                         </div>
                         {/* Mobile: just a dot indicator */}
-                        <div className="sm:hidden w-2 h-2 rounded-full bg-indigo-400 mx-auto mt-0.5" />
+                        <div className="sm:hidden w-2 h-2 rounded-full bg-primary/60 mx-auto mt-0.5" />
                       </div>
                     )}
                   </button>
@@ -280,7 +280,7 @@ export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false, 
         <DialogContent className="sm:max-w-[800px] max-h-[85vh] overflow-y-auto">
           <DialogHeader className="mb-4">
             <DialogTitle className="flex items-center gap-2 text-xl">
-              <CalendarDays className="h-6 w-6 text-indigo-500" />
+              <CalendarDays className="h-6 w-6 text-primary" />
               {selectedDate && format(selectedDate, 'EEEE, MMMM do, yyyy')}
             </DialogTitle>
             <DialogDescription>
@@ -317,13 +317,13 @@ export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false, 
                 <div className="flex flex-wrap gap-3">
                   {selectedLog.section_chainage && (
                     <div className="flex items-center gap-1.5 text-sm text-slate-600 bg-slate-50 px-3 py-1.5 rounded-lg border">
-                      <MapPin className="h-3.5 w-3.5 text-indigo-400" />
+                      <MapPin className="h-3.5 w-3.5 text-primary/70" />
                       {selectedLog.section_chainage}
                     </div>
                   )}
                   {selectedLog.progress_percentage !== null && selectedLog.progress_percentage !== undefined && (
                     <div className="flex items-center gap-1.5 text-sm text-slate-600 bg-slate-50 px-3 py-1.5 rounded-lg border">
-                      <Activity className="h-3.5 w-3.5 text-emerald-400" />
+                      <Activity className="h-3.5 w-3.5 text-success" />
                       Progress: {selectedLog.progress_percentage}%
                     </div>
                   )}
@@ -342,7 +342,7 @@ export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false, 
               {selectedLog.daily_material_usage && selectedLog.daily_material_usage.length > 0 && (
                 <div className="space-y-2">
                   <h4 className="text-sm font-semibold text-slate-900 border-b pb-1 flex items-center gap-2">
-                    <ArrowDown className="h-4 w-4 text-indigo-500" /> Material Deducted
+                    <ArrowDown className="h-4 w-4 text-primary" /> Material Deducted
                   </h4>
                   <div className="bg-slate-50 rounded-lg border border-slate-100 p-1">
                     <ul className="divide-y divide-slate-100">
@@ -363,10 +363,10 @@ export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false, 
               {selectedLog.daily_labour && selectedLog.daily_labour.length > 0 && (
                 <div className="space-y-2">
                   <h4 className="text-sm font-semibold text-slate-900 border-b pb-1 flex items-center gap-2">
-                    <HardHat className="h-4 w-4 text-orange-500" /> Workforce
+                    <HardHat className="h-4 w-4 text-primary" /> Workforce
                   </h4>
-                  <div className="bg-orange-50/50 rounded-lg border border-orange-100 p-1">
-                    <ul className="divide-y divide-orange-100">
+                  <div className="bg-primary/5 rounded-lg border border-primary/10 p-1">
+                    <ul className="divide-y divide-primary/10">
                       {selectedLog.daily_labour.map((entry) => (
                         <li key={entry.id} className="flex justify-between items-center p-2 text-sm">
                           <span className="text-slate-600">{entry.category}</span>
@@ -392,10 +392,10 @@ export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false, 
               {selectedLog.daily_equipment && selectedLog.daily_equipment.length > 0 && (
                 <div className="space-y-2">
                   <h4 className="text-sm font-semibold text-slate-900 border-b pb-1 flex items-center gap-2">
-                    <Truck className="h-4 w-4 text-emerald-500" /> Equipment
+                    <Truck className="h-4 w-4 text-primary" /> Equipment
                   </h4>
-                  <div className="bg-emerald-50/50 rounded-lg border border-emerald-100 p-1">
-                    <ul className="divide-y divide-emerald-100">
+                  <div className="bg-primary/5 rounded-lg border border-primary/10 p-1">
+                    <ul className="divide-y divide-primary/10">
                       {selectedLog.daily_equipment.map((entry) => (
                         <li key={entry.id} className="flex justify-between items-center p-2 text-sm">
                           <div>
@@ -426,10 +426,10 @@ export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false, 
               {selectedLog.daily_visitors && selectedLog.daily_visitors.length > 0 && (
                 <div className="space-y-2">
                   <h4 className="text-sm font-semibold text-slate-900 border-b pb-1 flex items-center gap-2">
-                    <UserCheck className="h-4 w-4 text-violet-500" /> Visitors / Inspections
+                    <UserCheck className="h-4 w-4 text-primary" /> Visitors / Inspections
                   </h4>
-                  <div className="bg-violet-50/50 rounded-lg border border-violet-100 p-1">
-                    <ul className="divide-y divide-violet-100">
+                  <div className="bg-primary/5 rounded-lg border border-primary/10 p-1">
+                    <ul className="divide-y divide-primary/10">
                       {selectedLog.daily_visitors.map((entry) => (
                         <li key={entry.id} className="p-2 text-sm">
                           <div className="flex justify-between items-start">
@@ -465,7 +465,7 @@ export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false, 
               {selectedLog.weather_evidence && selectedLog.weather_evidence.length > 0 && (
                 <div className="space-y-2">
                   <h4 className="text-sm font-semibold text-slate-900 border-b pb-1 flex items-center gap-2">
-                    <ImageIcon className="h-4 w-4 text-blue-500" /> Weather Proof
+                    <ImageIcon className="h-4 w-4 text-primary" /> Weather Proof
                   </h4>
                   <div className="grid grid-cols-2 gap-3">
                     {selectedLog.weather_evidence.map((evidence) => (
@@ -490,13 +490,13 @@ export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false, 
               {selectedLog.daily_dpr_documents && selectedLog.daily_dpr_documents.length > 0 && (
                 <div className="space-y-2">
                   <h4 className="text-sm font-semibold text-slate-900 border-b pb-1 flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-teal-500" /> Physical DPR Scans
+                    <FileText className="h-4 w-4 text-primary" /> Physical DPR Scans
                   </h4>
                   <div className="grid grid-cols-2 gap-3">
                     {selectedLog.daily_dpr_documents.map((doc) => {
                       const isImage = doc.file_type.startsWith('image/')
                       return (
-                        <div key={doc.id} className="group relative rounded-lg border border-slate-200 bg-white overflow-hidden flex flex-col items-center justify-center p-2 shadow-sm hover:border-teal-300 transition-colors">
+                        <div key={doc.id} className="group relative rounded-lg border border-slate-200 bg-white overflow-hidden flex flex-col items-center justify-center p-2 shadow-sm hover:border-primary/30 transition-colors">
                           {isImage ? (
                             <a href={doc.file_url} target="_blank" rel="noopener noreferrer" className="relative w-full aspect-square block mb-2 rounded bg-slate-50 border border-slate-100 overflow-hidden">
                               <img src={doc.file_url} alt={doc.file_name} className="w-full h-full object-contain" />
@@ -507,7 +507,7 @@ export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false, 
                             </div>
                           )}
                           <div className="w-full text-center truncate px-1">
-                            <a href={doc.file_url} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-slate-700 hover:text-teal-600 hover:underline flex items-center justify-center gap-1 mx-auto" title={doc.file_name}>
+                            <a href={doc.file_url} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-slate-700 hover:text-primary hover:underline flex items-center justify-center gap-1 mx-auto" title={doc.file_name}>
                               <Download className="h-3 w-3" /> <span className="truncate">{doc.file_name}</span>
                             </a>
                           </div>
@@ -543,7 +543,7 @@ export function DailyLogsView({ logs, projectId, inventory, isReadOnly = false, 
                     size="sm"
                     onClick={handleDeleteLog}
                     disabled={deleting}
-                    className="text-red-600 border-red-200 hover:bg-red-50"
+                    className="text-destructive border-destructive/20 hover:bg-destructive/10"
                   >
                     <Trash2 className="mr-2 h-4 w-4" />
                     {deleting ? 'Deleting...' : 'Delete Log'}

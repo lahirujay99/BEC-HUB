@@ -34,7 +34,7 @@ export function DprUploadDialog({ projectId, logId }: { projectId: string, logId
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button variant="outline" size="sm" className="text-teal-600 border-teal-200 hover:bg-teal-50">
+                <Button variant="outline" size="sm" className="text-primary border-primary/20 hover:bg-primary/5">
                     <FileText className="mr-2 h-4 w-4" />
                     Add DPR Scan
                 </Button>
@@ -63,8 +63,8 @@ export function DprUploadDialog({ projectId, logId }: { projectId: string, logId
                         </p>
                     </div>
 
-                    <Button type="submit" disabled={loading} className="w-full bg-teal-600 hover:bg-teal-700">
-                        {loading ? "Uploading..." : "Save Document"}
+                    <Button type="submit" disabled={loading} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">
+                        {loading ? "Uploading..." : "Upload Document"}
                     </Button>
                 </form>
             </DialogContent>

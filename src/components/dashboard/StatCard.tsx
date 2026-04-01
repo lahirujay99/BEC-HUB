@@ -12,33 +12,26 @@ interface StatCardProps {
         isPositive: boolean
     }
     icon: LucideIcon
-    color: "blue" | "emerald" | "amber" | "rose"
+    color: "primary" | "success" | "warning" | "destructive"
     delay?: number
 }
 
-const colorMap = {
-    blue: "#1B3A6B",
-    emerald: "#2D8B5F",
-    amber: "#D97706",
-    rose: "#DC2626",
-}
-
 const colorClasses = {
-    blue: {
-        accent: "stat-accent-blue",
-        iconBg: "icon-bg-blue",
+    primary: {
+        accent: "stat-accent-primary",
+        iconBg: "icon-bg-primary",
     },
-    emerald: {
-        accent: "stat-accent-emerald",
-        iconBg: "icon-bg-emerald",
+    success: {
+        accent: "stat-accent-success",
+        iconBg: "icon-bg-success",
     },
-    amber: {
-        accent: "stat-accent-amber",
-        iconBg: "icon-bg-amber",
+    warning: {
+        accent: "stat-accent-warning",
+        iconBg: "icon-bg-warning",
     },
-    rose: {
-        accent: "stat-accent-rose",
-        iconBg: "icon-bg-rose",
+    destructive: {
+        accent: "stat-accent-destructive",
+        iconBg: "icon-bg-destructive",
     },
 }
 
@@ -89,7 +82,7 @@ export function StatCard({
                 <div
                     className={cn(
                         "flex items-center gap-1.5 text-sm font-medium",
-                        trend.isPositive ? "text-emerald-600" : "text-rose-600"
+                        trend.isPositive ? "text-success" : "text-destructive"
                     )}
                 >
                     <span>{trend.isPositive ? "↑" : "↓"}</span>

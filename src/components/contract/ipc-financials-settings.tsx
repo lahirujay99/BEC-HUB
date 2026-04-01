@@ -76,7 +76,7 @@ export function IpcFinancialsSettings({
         <Card className="h-full border-slate-200 shadow-sm flex flex-col">
             <CardHeader className="bg-slate-50 border-b border-slate-100 pb-4">
                 <CardTitle className="text-base font-semibold flex items-center text-slate-800">
-                    <Wallet className="w-4 h-4 mr-2 text-indigo-600" />
+                    <Wallet className="w-4 h-4 mr-2 text-primary" />
                     Financial Summary & Deductions
                 </CardTitle>
             </CardHeader>
@@ -127,12 +127,12 @@ export function IpcFinancialsSettings({
 
                         if (retAmt > remainingAllowable) {
                             return (
-                                <div className="flex items-start text-xs text-amber-700 bg-amber-50 p-3 rounded-md border border-amber-200 col-span-2">
+                                <div className="flex items-start text-xs text-warning bg-warning/10 p-3 rounded-md border border-warning/20 col-span-2">
                                     <AlertCircle className="w-4 h-4 mr-2 shrink-0 mt-0.5" />
                                     <div>
                                         <p className="font-semibold mb-1">Retention Ceiling Exceeded</p>
                                         <p>You can only hold LKR {formatLKR(remainingAllowable)} for this IPC.</p>
-                                        <p className="text-amber-600/80 mt-1 flex flex-col gap-0.5">
+                                        <p className="text-warning/80 mt-1 flex flex-col gap-0.5">
                                             <span>• Maximum limit (5%): LKR {formatLKR(maxRetention)}</span>
                                             <span>• Already held in prior IPCs: LKR {formatLKR(previousRetentionTotal)}</span>
                                         </p>
@@ -158,7 +158,7 @@ export function IpcFinancialsSettings({
                         </div>
                     </div>
 
-                    <div className="flex justify-between items-center pt-2 text-sm font-semibold text-rose-600 border-t border-slate-200">
+                    <div className="flex justify-between items-center pt-2 text-sm font-semibold text-destructive border-t border-slate-200">
                         <span>Total Deductions:</span>
                         <span>- LKR {formatLKR(totalDeductions)}</span>
                     </div>
@@ -171,13 +171,13 @@ export function IpcFinancialsSettings({
                     </div>
 
                     <div className="flex justify-between items-center text-sm">
-                        <span className="text-amber-700 font-medium pb-1 border-b border-amber-200 border-dotted mb-1" title="1/3 of VAT is withheld directly by the government">Govt. Withholding (1/3 of VAT):</span>
-                        <span className="font-medium text-amber-700">- LKR {formatLKR(pWithheld)}</span>
+                        <span className="text-warning font-medium pb-1 border-b border-warning/20 border-dotted mb-1" title="1/3 of VAT is withheld directly by the government">Govt. Withholding (1/3 of VAT):</span>
+                        <span className="font-medium text-warning">- LKR {formatLKR(pWithheld)}</span>
                     </div>
 
-                    <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-lg flex justify-between items-center mt-2">
-                        <span className="font-bold text-indigo-900">Net Payment Due:</span>
-                        <span className="font-bold text-indigo-700 text-lg">LKR {formatLKR(pNet)}</span>
+                    <div className="p-4 bg-primary/5 border border-primary/10 rounded-lg flex justify-between items-center mt-2">
+                        <span className="font-bold text-primary">Net Payment Due:</span>
+                        <span className="font-bold text-primary text-lg">LKR {formatLKR(pNet)}</span>
                     </div>
 
                     {isLocked && (
@@ -199,7 +199,7 @@ export function IpcFinancialsSettings({
                     <Button
                         onClick={handleSave}
                         disabled={isSaving || !isDirty}
-                        className="w-full bg-slate-900 hover:bg-slate-800"
+                        className="w-full bg-primary hover:bg-primary-hover text-primary-foreground"
                     >
                         {isSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
                         {isSaving ? "Saving..." : "Save Financial Deductions"}

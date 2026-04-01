@@ -51,7 +51,7 @@
 
 :root {
   --radius: 0.5rem;
-  --background: #F7F8FB;
+  --background: #FFFFFF;
   --foreground: #1A1D26;
   --card: #FFFFFF;
   --card-foreground: #1A1D26;
@@ -59,11 +59,11 @@
   --popover-foreground: #1A1D26;
   --primary: #1B3A6B;
   --primary-foreground: #FFFFFF;
-  --secondary: #F8F9FC;
+  --secondary: #DCE1EC;
   --secondary-foreground: #1B3A6B;
-  --muted: #F8F9FC;
+  --muted: #DCE1EC;
   --muted-foreground: #6B7280;
-  --accent: #F8F9FC;
+  --accent: #DCE1EC;
   --accent-foreground: #1B3A6B;
   --destructive: #DC2626;
   --border: #E2E5EB;
@@ -148,16 +148,17 @@
 
 /* Glassmorphism Card Effect */
 .glass-card {
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.85);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 1px 3px rgba(15, 23, 41, 0.08), 0 4px 12px rgba(15, 23, 41, 0.04);
 }
 
 .glass-card-solid {
   background: white;
-  box-shadow: 0 1px 3px rgba(15, 23, 41, 0.04), 0 1px 2px rgba(15, 23, 41, 0.06);
-  border: 1px solid rgba(226, 229, 235, 0.8); /* Replaced slate color with border */
+  box-shadow: 0 1px 3px rgba(15, 23, 41, 0.08), 0 4px 12px rgba(15, 23, 41, 0.04);
+  border: 1px solid rgba(226, 229, 235, 0.8);
 }
 
 /* Gradient Accent Line */
@@ -183,7 +184,7 @@
 }
 
 /* Stat Card Top Accent Lines */
-.stat-accent-blue::before {
+.stat-accent-primary::before {
   content: '';
   position: absolute;
   top: 0;
@@ -191,10 +192,10 @@
   right: 0;
   height: 4px;
   border-radius: 12px 12px 0 0;
-  background: linear-gradient(90deg, #1B3A6B, #234B87);
+  background: linear-gradient(90deg, var(--primary), var(--primary-hover));
 }
 
-.stat-accent-emerald::before {
+.stat-accent-success::before {
   content: '';
   position: absolute;
   top: 0;
@@ -202,10 +203,10 @@
   right: 0;
   height: 4px;
   border-radius: 12px 12px 0 0;
-  background: linear-gradient(90deg, #2D8B5F, #34d399);
+  background: linear-gradient(90deg, var(--success), color-mix(in srgb, var(--success) 70%, white));
 }
 
-.stat-accent-amber::before {
+.stat-accent-warning::before {
   content: '';
   position: absolute;
   top: 0;
@@ -213,10 +214,10 @@
   right: 0;
   height: 4px;
   border-radius: 12px 12px 0 0;
-  background: linear-gradient(90deg, #D97706, #fbbf24);
+  background: linear-gradient(90deg, var(--warning), color-mix(in srgb, var(--warning) 70%, white));
 }
 
-.stat-accent-rose::before {
+.stat-accent-destructive::before {
   content: '';
   position: absolute;
   top: 0;
@@ -224,49 +225,49 @@
   right: 0;
   height: 4px;
   border-radius: 12px 12px 0 0;
-  background: linear-gradient(90deg, #DC2626, #fb7185);
+  background: linear-gradient(90deg, var(--destructive), color-mix(in srgb, var(--destructive) 70%, white));
 }
 
 /* Icon Background Colors */
-.icon-bg-blue {
-  background: rgba(27, 58, 107, 0.1);
-  color: #1B3A6B;
+.icon-bg-primary {
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  color: var(--primary);
 }
 
-.icon-bg-emerald {
-  background: rgba(45, 139, 95, 0.1);
-  color: #2D8B5F;
+.icon-bg-success {
+  background: color-mix(in srgb, var(--success) 10%, transparent);
+  color: var(--success);
 }
 
-.icon-bg-amber {
-  background: rgba(217, 119, 6, 0.1);
-  color: #D97706;
+.icon-bg-warning {
+  background: color-mix(in srgb, var(--warning) 10%, transparent);
+  color: var(--warning);
 }
 
-.icon-bg-rose {
-  background: rgba(220, 38, 38, 0.1);
-  color: #DC2626;
+.icon-bg-destructive {
+  background: color-mix(in srgb, var(--destructive) 10%, transparent);
+  color: var(--destructive);
 }
 
 /* Timeline Dots */
-.timeline-dot-green {
-  background: rgba(45, 139, 95, 0.15);
-  color: #2D8B5F;
+.timeline-dot-success {
+  background: color-mix(in srgb, var(--success) 15%, transparent);
+  color: var(--success);
 }
 
-.timeline-dot-blue {
-  background: rgba(27, 58, 107, 0.15);
-  color: #1B3A6B;
+.timeline-dot-primary {
+  background: color-mix(in srgb, var(--primary) 15%, transparent);
+  color: var(--primary);
 }
 
-.timeline-dot-amber {
-  background: rgba(217, 119, 6, 0.15);
-  color: #D97706;
+.timeline-dot-warning {
+  background: color-mix(in srgb, var(--warning) 15%, transparent);
+  color: var(--warning);
 }
 
-.timeline-dot-rose {
-  background: rgba(220, 38, 38, 0.15);
-  color: #DC2626;
+.timeline-dot-destructive {
+  background: color-mix(in srgb, var(--destructive) 15%, transparent);
+  color: var(--destructive);
 }
 
 /* Animations */
@@ -386,6 +387,30 @@
 
 .progress-completed {
   background: linear-gradient(90deg, #1B3A6B, #234B87);
+}
+
+@layer components {
+  /* Semantic Badges */
+  .badge-success {
+    @apply bg-[var(--success)]/10 text-[var(--success)] border-[var(--success)]/20;
+  }
+  .badge-warning {
+    @apply bg-[var(--warning)]/10 text-[var(--warning)] border-[var(--warning)]/20;
+  }
+  .badge-danger {
+    @apply bg-[var(--destructive)]/10 text-[var(--destructive)] border-[var(--destructive)]/20;
+  }
+  .badge-info {
+    @apply bg-[var(--primary)]/10 text-[var(--primary)] border-[var(--primary)]/20;
+  }
+  .badge-neutral {
+    @apply bg-[var(--muted-foreground)]/10 text-[var(--muted-foreground)] border-[var(--muted-foreground)]/20;
+  }
+
+  /* Unified Secondary Action Button */
+  .btn-action-secondary {
+    @apply text-[var(--primary)] border-[var(--primary)]/20 hover:bg-[var(--primary)]/5;
+  }
 }
 
 /* ========== Print Styles for IPC Certificates ========== */

@@ -61,7 +61,7 @@ export function AttendanceSummaryCards() {
             <Card className="bg-white border-slate-200 shadow-sm">
                 <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
                     <CardTitle className="text-sm font-medium text-slate-500">Present Today</CardTitle>
-                    <UserCheck className="h-4 w-4 text-emerald-500" />
+                    <UserCheck className="h-4 w-4 text-success" />
                 </CardHeader>
                 <CardContent>
                     <div className="text-2xl font-bold text-slate-900">{summary.present + summary.late} <span className="text-sm font-normal text-slate-500">/ {summary.total}</span></div>
@@ -74,11 +74,11 @@ export function AttendanceSummaryCards() {
             <Card className="bg-white border-slate-200 shadow-sm">
                 <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
                     <CardTitle className="text-sm font-medium text-slate-500">Absent</CardTitle>
-                    <UserX className="h-4 w-4 text-rose-500" />
+                    <UserX className="h-4 w-4 text-destructive" />
                 </CardHeader>
                 <CardContent>
                     <div className="text-2xl font-bold text-slate-900">{summary.absent}</div>
-                    <p className="text-xs text-rose-600 font-medium mt-1">
+                    <p className="text-xs text-destructive font-medium mt-1">
                         Unplanned absences
                     </p>
                 </CardContent>
@@ -87,11 +87,11 @@ export function AttendanceSummaryCards() {
             <Card className="bg-white border-slate-200 shadow-sm">
                 <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
                     <CardTitle className="text-sm font-medium text-slate-500">Late Arrivals</CardTitle>
-                    <Clock className="h-4 w-4 text-amber-500" />
+                    <Clock className="h-4 w-4 text-warning" />
                 </CardHeader>
                 <CardContent>
                     <div className="text-2xl font-bold text-slate-900">{summary.late}</div>
-                    <p className="text-xs text-amber-600 font-medium mt-1">
+                    <p className="text-xs text-warning font-medium mt-1">
                         Marked as late today
                     </p>
                 </CardContent>

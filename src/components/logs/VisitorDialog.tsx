@@ -41,7 +41,7 @@ export function VisitorDialog({
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button variant="outline" size="sm" className="text-violet-600 border-violet-200 hover:bg-violet-50">
+                <Button variant="outline" size="sm" className="text-primary border-primary/20 hover:bg-primary/5">
                     <UserCheck className="mr-2 h-4 w-4" />
                     Add Visitor
                 </Button>
@@ -72,8 +72,8 @@ export function VisitorDialog({
                         <Textarea name="remarks" placeholder="Observations, instructions given..." rows={2} />
                     </div>
 
-                    <Button type="submit" disabled={loading} className="w-full bg-violet-600 hover:bg-violet-700">
-                        {loading ? "Adding..." : "Add Visitor Entry"}
+                    <Button type="submit" disabled={loading} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">
+                        {loading ? "Adding..." : "Add Visitor Record"}
                     </Button>
                 </form>
             </DialogContent>

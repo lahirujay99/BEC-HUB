@@ -28,7 +28,7 @@ export async function PersonalView({ userId, role }: { userId: string, role?: st
       {/* Welcome Header */}
       <div className="glass-card rounded-2xl p-6 animate-fade-in-up">
         <div className="flex items-center gap-5">
-          <div className="gradient-indigo p-4 rounded-2xl shadow-lg shadow-indigo-500/30">
+          <div className="gradient-brand p-4 rounded-2xl shadow-lg shadow-primary/30">
             <User className="h-8 w-8 text-white" />
           </div>
           <div>
@@ -36,7 +36,7 @@ export async function PersonalView({ userId, role }: { userId: string, role?: st
               Welcome back, {profile?.full_name?.split(' ')[0] || "Employee"}!
             </h2>
             <p className="text-slate-500 mt-1">Here&apos;s your personal dashboard overview</p>
-            <Badge variant="outline" className="mt-2 capitalize text-indigo-600 border-indigo-200 bg-indigo-50">
+            <Badge variant="outline" className="mt-2 capitalize text-primary border-primary/20 bg-primary/10">
               {profile?.role} Account
             </Badge>
           </div>
@@ -46,10 +46,10 @@ export async function PersonalView({ userId, role }: { userId: string, role?: st
       {/* Summary Stats - Hidden for Auditors */}
       {role !== 'auditor' && (
         <div className="grid gap-5 md:grid-cols-2">
-          <div className="glass-card relative overflow-hidden rounded-2xl p-6 hover-elevate stat-accent-indigo animate-fade-in-up-delay-1">
+          <div className="glass-card relative overflow-hidden rounded-2xl p-6 hover-elevate stat-accent-primary animate-fade-in-up-delay-1">
             <div className="flex items-center justify-between mb-4">
               <span className="text-sm font-medium text-slate-500">Total Advances Taken</span>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl icon-bg-indigo">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl icon-bg-primary">
                 <Banknote className="h-5 w-5" />
               </div>
             </div>
@@ -60,15 +60,15 @@ export async function PersonalView({ userId, role }: { userId: string, role?: st
             </div>
           </div>
 
-          <div className="glass-card relative overflow-hidden rounded-2xl p-6 hover-elevate stat-accent-emerald animate-fade-in-up-delay-2">
+          <div className="glass-card relative overflow-hidden rounded-2xl p-6 hover-elevate stat-accent-success animate-fade-in-up-delay-2">
             <div className="flex items-center justify-between mb-4">
               <span className="text-sm font-medium text-slate-500">Recent Activity</span>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl icon-bg-emerald">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl icon-bg-success">
                 <Calendar className="h-5 w-5" />
               </div>
             </div>
             <div className="text-3xl font-extrabold text-slate-900">{advanceCount}</div>
-            <div className="flex items-center gap-1.5 text-sm font-medium text-emerald-600 mt-2">
+            <div className="flex items-center gap-1.5 text-sm font-medium text-success mt-2">
               <span>↑</span>
               <span>Total records</span>
             </div>
@@ -101,7 +101,7 @@ export async function PersonalView({ userId, role }: { userId: string, role?: st
                       <div className="text-xs text-slate-400 mt-1 italic">Note: {adv.notes}</div>
                     )}
                   </div>
-                  <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 font-semibold">
+                  <Badge className="bg-success/10 text-success border-success/30 font-semibold">
                     Approved
                   </Badge>
                 </div>

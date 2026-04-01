@@ -31,9 +31,9 @@ interface Props {
 
 const statusConfig: Record<string, { label: string; className: string }> = {
     draft: { label: 'Draft', className: 'bg-slate-100 text-slate-600 border-slate-200' },
-    received: { label: 'Received', className: 'bg-green-50 text-green-700 border-green-200' },
-    verified: { label: 'Verified', className: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
-    disputed: { label: 'Disputed', className: 'bg-red-50 text-red-700 border-red-200' },
+    received: { label: 'Received', className: 'badge-success' },
+    verified: { label: 'Verified', className: 'badge-info' },
+    disputed: { label: 'Disputed', className: 'badge-danger' },
 }
 
 export function MinHistoryTable({ data, projectId }: Props) {
@@ -87,7 +87,7 @@ export function MinHistoryTable({ data, projectId }: Props) {
                                 return (
                                     <TableRow key={min.id} className="cursor-pointer hover:bg-slate-50" onClick={() => router.push(`/dashboard/projects/${projectId}/inventory/mins/${min.id}`)}>
                                         <TableCell>
-                                            <div className="font-mono font-semibold text-sm text-indigo-700">{min.min_number}</div>
+                                            <div className="font-mono font-semibold text-sm text-primary">{min.min_number}</div>
                                             <div className="text-xs text-slate-400">{format(new Date(min.created_at), 'MMM d, yyyy')}</div>
                                         </TableCell>
                                         <TableCell className="text-sm text-slate-600">

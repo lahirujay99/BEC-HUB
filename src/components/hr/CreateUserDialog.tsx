@@ -84,7 +84,7 @@ export function CreateUserDialog({ projects, departments, designations }: Create
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button className="bg-indigo-600 hover:bg-indigo-700">
+                <Button className="bg-primary hover:bg-primary-hover text-primary-foreground">
                     <UserPlus className="mr-2 h-4 w-4" />
                     Create User
                 </Button>
@@ -102,7 +102,7 @@ export function CreateUserDialog({ projects, departments, designations }: Create
                     {/* SECTION: Account & Access */}
                     <div className="space-y-4">
                         <div className="flex items-center gap-2 pb-2 border-b">
-                            <UserPlus className="h-4 w-4 text-indigo-500" />
+                            <UserPlus className="h-4 w-4 text-primary" />
                             <h3 className="text-sm font-semibold text-slate-900">Account & Access</h3>
                         </div>
 
@@ -141,7 +141,7 @@ export function CreateUserDialog({ projects, departments, designations }: Create
                                 ) : (
                                     <>
                                         <Label>Authentication</Label>
-                                        <div className="h-10 px-3 py-2 bg-indigo-50/50 border border-indigo-100 rounded-md text-sm text-indigo-700 font-medium flex items-center">
+                                        <div className="h-10 px-3 py-2 bg-primary/5 border border-primary/20 rounded-md text-sm text-primary font-medium flex items-center">
                                             Invitation code will be sent to their email
                                         </div>
                                     </>
@@ -151,10 +151,10 @@ export function CreateUserDialog({ projects, departments, designations }: Create
 
                         {/* Auditor Project Selection */}
                         {role === 'auditor' && (
-                            <div className="space-y-3 p-4 border border-indigo-100 bg-indigo-50/50 rounded-lg">
-                                <div className="space-y-1">
-                                    <Label className="text-indigo-900">Project Permissions</Label>
-                                    <p className="text-xs text-indigo-700/80">Select which projects this auditor can view.</p>
+                            <div className="space-y-3 p-4 border border-primary/20 bg-primary/5 rounded-lg">
+                                <div>
+                                    <Label className="text-primary">Project Permissions</Label>
+                                    <p className="text-xs text-primary/80">Select which projects this auditor can view.</p>
                                 </div>
 
                                 <div className="space-y-2 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
@@ -183,7 +183,7 @@ export function CreateUserDialog({ projects, departments, designations }: Create
                     {/* SECTION: Employee Details */}
                     <div className="space-y-4">
                         <div className="flex items-center gap-2 pb-2 border-b">
-                            <Building2 className="h-4 w-4 text-indigo-500" />
+                            <Building2 className="h-4 w-4 text-primary" />
                             <h3 className="text-sm font-semibold text-slate-900">Employee Details (Optional)</h3>
                         </div>
 
@@ -256,7 +256,7 @@ export function CreateUserDialog({ projects, departments, designations }: Create
                         <Button type="button" variant="outline" onClick={() => setOpen(false)} className="mr-3">
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={loading} className="bg-indigo-600 w-32">
+                        <Button type="submit" disabled={loading} className="bg-primary hover:bg-primary-hover text-primary-foreground w-32">
                             {loading ? "Creating..." : "Create User"}
                         </Button>
                     </div>

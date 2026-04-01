@@ -16,49 +16,49 @@ interface OverviewStatCardProps {
 
 const colorMap = {
     blue: {
-        bg: "bg-[#1B3A6B]/5",
+        bg: "bg-white",
         border: "border-l-[#1B3A6B]",
         icon: "text-[#1B3A6B]",
         iconBg: "bg-[#1B3A6B]/10 ring-[#1B3A6B]/20",
         value: "text-[#1B3A6B]"
     },
     emerald: {
-        bg: "bg-[#2D8B5F]/5",
+        bg: "bg-white",
         border: "border-l-[#2D8B5F]",
         icon: "text-[#2D8B5F]",
         iconBg: "bg-[#2D8B5F]/10 ring-[#2D8B5F]/20",
         value: "text-[#2D8B5F]"
     },
     amber: {
-        bg: "bg-amber-50/50",
+        bg: "bg-white",
         border: "border-l-amber-500",
         icon: "text-amber-600",
         iconBg: "bg-amber-100 ring-amber-200/50",
         value: "text-amber-700"
     },
     rose: {
-        bg: "bg-rose-50/50",
+        bg: "bg-white",
         border: "border-l-rose-500",
         icon: "text-rose-600",
         iconBg: "bg-rose-100 ring-rose-200/50",
         value: "text-rose-700"
     },
     cyan: {
-        bg: "bg-cyan-50/50",
+        bg: "bg-white",
         border: "border-l-cyan-500",
         icon: "text-cyan-600",
         iconBg: "bg-cyan-100 ring-cyan-200/50",
         value: "text-cyan-700"
     },
     purple: {
-        bg: "bg-purple-50/50",
+        bg: "bg-white",
         border: "border-l-purple-500",
         icon: "text-purple-600",
         iconBg: "bg-purple-100 ring-purple-200/50",
         value: "text-purple-700"
     },
     slate: {
-        bg: "bg-slate-50/50",
+        bg: "bg-white",
         border: "border-l-slate-500",
         icon: "text-slate-600",
         iconBg: "bg-slate-100 ring-slate-200/50",

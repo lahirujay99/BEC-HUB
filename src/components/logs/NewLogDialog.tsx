@@ -86,7 +86,7 @@ export function NewLogDialog({
                 variant="ghost"
                 size="sm"
                 onClick={handleCopyPrevious}
-                className="text-xs text-indigo-600 hover:text-indigo-700"
+                className="text-xs text-primary hover:text-primary/90"
               >
                 <Copy className="mr-1 h-3 w-3" />
                 Copy Previous Log
@@ -165,7 +165,7 @@ export function NewLogDialog({
             </p>
           </div>
 
-          <Button type="submit" disabled={loading} className="w-full">
+          <Button type="submit" disabled={loading} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">
             {loading ? "Saving Report..." : "Save Log Entry"}
           </Button>
         </form>

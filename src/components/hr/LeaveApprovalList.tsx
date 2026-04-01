@@ -29,9 +29,9 @@ interface LeaveApprovalListProps {
 }
 
 const STATUS_CONFIG: Record<string, { label: string, color: string, icon: any }> = {
-    pending: { label: 'Pending', color: 'bg-amber-100 text-amber-800 border-amber-200', icon: Clock },
-    approved: { label: 'Approved', color: 'bg-emerald-100 text-emerald-800 border-emerald-200', icon: CheckCircle2 },
-    rejected: { label: 'Rejected', color: 'bg-rose-100 text-rose-800 border-rose-200', icon: XCircle },
+    pending: { label: 'Pending', color: 'badge-warning', icon: Clock },
+    approved: { label: 'Approved', color: 'badge-success', icon: CheckCircle2 },
+    rejected: { label: 'Rejected', color: 'badge-danger', icon: XCircle },
     cancelled: { label: 'Cancelled', color: 'bg-slate-100 text-slate-800 border-slate-200', icon: XCircle }
 }
 
@@ -151,7 +151,7 @@ export function LeaveApprovalList({ employees, leaveTypes, isExecutive }: LeaveA
                     </div>
 
                     <div className="flex gap-2">
-                        <Button variant="ghost" size="icon" onClick={resetFilters} title="Reset Filters" className="text-slate-500 hover:text-indigo-600">
+                        <Button variant="ghost" size="icon" onClick={resetFilters} title="Reset Filters" className="text-slate-500 hover:text-primary">
                             <FilterX className="h-4 w-4" />
                         </Button>
                     </div>
@@ -185,12 +185,12 @@ export function LeaveApprovalList({ employees, leaveTypes, isExecutive }: LeaveA
                         {loading ? (
                             <TableRow>
                                 <TableCell colSpan={6} className="h-24 text-center">
-                                    <Loader2 className="h-6 w-6 animate-spin text-indigo-600 mx-auto" />
+                                    <Loader2 className="h-6 w-6 animate-spin text-primary mx-auto" />
                                 </TableCell>
                             </TableRow>
                         ) : error ? (
                             <TableRow>
-                                <TableCell colSpan={6} className="h-24 text-center text-rose-500">
+                                <TableCell colSpan={6} className="h-24 text-center text-destructive">
                                     {error}
                                 </TableCell>
                             </TableRow>
@@ -233,7 +233,7 @@ export function LeaveApprovalList({ employees, leaveTypes, isExecutive }: LeaveA
                                                         <Button
                                                             size="sm"
                                                             variant="outline"
-                                                            className="h-8 text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-rose-200"
+                                                            className="h-8 text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/20"
                                                             onClick={() => setActionDialog({ open: true, id: req.id, action: 'reject' })}
                                                             disabled={processingId === req.id}
                                                         >
@@ -241,7 +241,7 @@ export function LeaveApprovalList({ employees, leaveTypes, isExecutive }: LeaveA
                                                         </Button>
                                                         <Button
                                                             size="sm"
-                                                            className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white"
+                                                            className="h-8 bg-success hover:bg-success/90 text-primary-foreground"
                                                             onClick={() => setActionDialog({ open: true, id: req.id, action: 'approve' })}
                                                             disabled={processingId === req.id}
                                                         >
@@ -318,7 +318,7 @@ export function LeaveApprovalList({ employees, leaveTypes, isExecutive }: LeaveA
                             <Button type="button" variant="outline" onClick={() => setActionDialog({ open: false, id: null, action: null })} disabled={processingId !== null}>
                                 Cancel
                             </Button>
-                            <Button type="submit" className={actionDialog.action === 'approve' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'} disabled={processingId !== null}>
+                            <Button type="submit" className={actionDialog.action === 'approve' ? 'bg-success hover:bg-success/90 text-primary-foreground' : 'bg-destructive hover:bg-destructive/90 text-destructive-foreground'} disabled={processingId !== null}>
                                 {processingId ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                                 Confirm {actionDialog.action === 'approve' ? 'Approval' : 'Rejection'}
                             </Button>

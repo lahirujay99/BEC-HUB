@@ -81,26 +81,26 @@ export function VariationList({
     const getStatusBadge = (status: string) => {
         switch (status) {
             case 'Approved':
-                return <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100"><CheckCircle2 className="w-3 h-3 mr-1" /> Approved</Badge>
+                return <Badge className="badge-success"><CheckCircle2 className="w-3 h-3 mr-1" /> Approved</Badge>
             case 'Rejected':
-                return <Badge className="bg-rose-100 text-rose-800 hover:bg-rose-100"><XCircle className="w-3 h-3 mr-1" /> Rejected</Badge>
+                return <Badge className="badge-danger"><XCircle className="w-3 h-3 mr-1" /> Rejected</Badge>
             case 'Pending':
-                return <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100"><Clock className="w-3 h-3 mr-1" /> Pending</Badge>
+                return <Badge className="badge-warning"><Clock className="w-3 h-3 mr-1" /> Pending</Badge>
             case 'Awaiting_CEO':
-                return <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-100"><Clock className="w-3 h-3 mr-1" /> Awaiting CEO</Badge>
+                return <Badge className="badge-warning"><Clock className="w-3 h-3 mr-1" /> Awaiting CEO</Badge>
             default:
-                return <Badge className="bg-slate-100 text-slate-800 hover:bg-slate-100 text-xs">Draft</Badge>
+                return <Badge className="badge-neutral text-xs">Draft</Badge>
         }
     }
 
     const getTypeBadge = (type: string) => {
         switch (type) {
             case 'EWO':
-                return <span className="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-1 rounded">EWO (Extra)</span>
+                return <span className="text-xs font-semibold text-primary bg-primary/10 px-2 py-1 rounded">EWO (Extra)</span>
             case 'OMISSION':
-                return <span className="text-xs font-semibold text-rose-700 bg-rose-50 px-2 py-1 rounded">OMISSION</span>
+                return <span className="text-xs font-semibold text-destructive bg-destructive/10 px-2 py-1 rounded">OMISSION</span>
             case 'SSR':
-                return <span className="text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-1 rounded">SSR (New Rate)</span>
+                return <span className="text-xs font-semibold text-warning bg-warning/10 px-2 py-1 rounded">SSR (New Rate)</span>
             default:
                 return type
         }
@@ -114,13 +114,13 @@ export function VariationList({
                         <button
                             key={status}
                             onClick={() => setFilter(status)}
-                            className={`px-3 py-1.5 text-sm font-medium rounded-md transition ${filter === status ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                            className={`px-3 py-1.5 text-sm font-medium rounded-md transition ${filter === status ? 'bg-primary text-primary-foreground' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                         >
                             {status}
                         </button>
                     ))}
                 </div>
-                <Button onClick={() => setIsModalOpen(true)} className="bg-indigo-600 hover:bg-indigo-700">
+                <Button onClick={() => setIsModalOpen(true)} className="bg-primary hover:bg-primary/90 text-primary-foreground">
                     <Plus className="w-4 h-4 mr-2" />
                     Add Variation
                 </Button>
@@ -155,7 +155,7 @@ export function VariationList({
                                     <div className="flex items-center gap-2">
                                         <p className="font-medium text-slate-800">{variation.description}</p>
                                         {variation.variation_type === 'SSR' && (
-                                            <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold uppercase tracking-wide">
+                                            <span className="px-1.5 py-0.5 rounded bg-warning/10 text-warning text-[10px] font-bold uppercase tracking-wide">
                                                 New Item
                                             </span>
                                         )}
@@ -175,7 +175,7 @@ export function VariationList({
                                     )}
                                 </td>
                                 <td className="p-3 text-right">
-                                    <span className={`font-medium ${variation.qty_delta > 0 ? 'text-indigo-600' : 'text-rose-600'}`}>
+                                    <span className={`font-medium ${variation.qty_delta > 0 ? 'text-primary' : 'text-destructive'}`}>
                                         {variation.qty_delta > 0 ? '+' : ''}{formatQty(variation.qty_delta)}
                                     </span>
                                 </td>
@@ -193,7 +193,7 @@ export function VariationList({
                                             const effect = variation.qty_delta * rate;
                                             return (
                                                 <div className="flex flex-col items-end">
-                                                    <span className={`font-semibold ${effect > 0 ? 'text-indigo-700' : effect < 0 ? 'text-rose-700' : 'text-slate-900'}`}>
+                                                    <span className={`font-semibold ${effect > 0 ? 'text-primary' : effect < 0 ? 'text-destructive' : 'text-slate-900'}`}>
                                                         {effect > 0 ? '+' : ''}LKR {formatLKR(effect)}
                                                     </span>
                                                     <span className="text-[10px] text-slate-400">

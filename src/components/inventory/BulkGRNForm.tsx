@@ -333,11 +333,11 @@ export function BulkGRNForm({ projectId, inventoryItems }: Props) {
             {/* ═══════════════════════════════════════════════════ */}
             {/* SMART FILL — AI Extraction                        */}
             {/* ═══════════════════════════════════════════════════ */}
-            <Card className="border-2 border-dashed border-indigo-200 bg-gradient-to-br from-indigo-50 to-purple-50">
+            <Card className="border-2 border-dashed border-primary/20 bg-gradient-to-br from-primary/5 to-primary/10">
                 <CardContent className="pt-6">
                     <div className="flex items-center gap-2 mb-4">
-                        <div className="h-8 w-8 rounded-lg bg-indigo-100 flex items-center justify-center">
-                            <Sparkles className="h-4 w-4 text-indigo-600" />
+                        <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                            <Sparkles className="h-4 w-4 text-primary" />
                         </div>
                         <div>
                             <h4 className="font-semibold text-slate-800">Smart Fill</h4>
@@ -355,29 +355,29 @@ export function BulkGRNForm({ projectId, inventoryItems }: Props) {
 
                     <div
                         onClick={() => extractInputRef.current?.click()}
-                        className="flex flex-col items-center justify-center py-8 px-4 rounded-lg border border-indigo-100 bg-white/60 cursor-pointer hover:bg-white/80 transition-all hover:shadow-md"
+                        className="flex flex-col items-center justify-center py-8 px-4 rounded-lg border border-primary/20 bg-white/60 cursor-pointer hover:bg-white/80 transition-all hover:shadow-md"
                     >
                         {isExtracting ? (
                             <>
-                                <Loader2 className="h-10 w-10 text-indigo-500 animate-spin mb-3" />
-                                <p className="text-sm font-medium text-indigo-700">Analyzing Material Issue Note...</p>
+                                <Loader2 className="h-10 w-10 text-primary animate-spin mb-3" />
+                                <p className="text-sm font-medium text-primary">Analyzing Material Issue Note...</p>
                                 <p className="text-xs text-slate-500">Reading header fields, line items, rates...</p>
                             </>
                         ) : extractionStatus === 'success' ? (
                             <>
-                                <CheckCircle2 className="h-10 w-10 text-emerald-500 mb-3" />
-                                <p className="text-sm font-medium text-emerald-700">Data Extracted Successfully!</p>
+                                <CheckCircle2 className="h-10 w-10 text-success mb-3" />
+                                <p className="text-sm font-medium text-success">Data Extracted Successfully!</p>
                                 <p className="text-xs text-slate-500">Review all fields below, then click &quot;Save MIN Receipt&quot;</p>
                             </>
                         ) : extractionStatus === 'error' ? (
                             <>
-                                <AlertCircle className="h-10 w-10 text-amber-500 mb-3" />
-                                <p className="text-sm font-medium text-amber-700">Extraction Failed</p>
+                                <AlertCircle className="h-10 w-10 text-warning mb-3" />
+                                <p className="text-sm font-medium text-warning">Extraction Failed</p>
                                 <p className="text-xs text-slate-500">Click to retry or enter manually below</p>
                             </>
                         ) : (
                             <>
-                                <Upload className="h-10 w-10 text-indigo-400 mb-3" />
+                                <Upload className="h-10 w-10 text-primary/60 mb-3" />
                                 <p className="text-sm font-medium text-slate-700">Upload MIN Photo or PDF</p>
                                 <p className="text-xs text-slate-500">Take a photo of the paper bill for instant data extraction</p>
                             </>
@@ -405,8 +405,8 @@ export function BulkGRNForm({ projectId, inventoryItems }: Props) {
             <Card>
                 <CardHeader className="pb-4">
                     <div className="flex items-center gap-2">
-                        <div className="h-8 w-8 rounded-lg bg-indigo-100 flex items-center justify-center">
-                            <FileText className="h-4 w-4 text-indigo-600" />
+                        <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                            <FileText className="h-4 w-4 text-primary" />
                         </div>
                         <div>
                             <CardTitle>Material Issue Note (MIN) Details</CardTitle>
@@ -663,7 +663,7 @@ export function BulkGRNForm({ projectId, inventoryItems }: Props) {
                                         Grand Total
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <span className="font-mono text-base font-bold text-indigo-700">
+                                        <span className="font-mono text-base font-bold text-primary">
                                             {formatLKR(grandTotal)}
                                         </span>
                                     </TableCell>
@@ -696,7 +696,7 @@ export function BulkGRNForm({ projectId, inventoryItems }: Props) {
             {/* Submit Actions */}
             <div className="flex justify-end gap-3 sticky bottom-4">
                 <Button variant="outline" onClick={() => router.back()}>Cancel</Button>
-                <Button size="lg" className="bg-green-700 hover:bg-green-800" onClick={handleSubmit} disabled={loading}>
+                <Button size="lg" className="bg-success hover:bg-success/90 text-success-foreground" onClick={handleSubmit} disabled={loading}>
                     {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                     Save MIN Receipt
                 </Button>

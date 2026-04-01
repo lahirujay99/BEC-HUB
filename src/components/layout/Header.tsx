@@ -39,10 +39,22 @@ function generateBreadcrumbs(pathname: string) {
     let currentPath = ''
     segments.forEach((segment, index) => {
         currentPath += `/${segment}`
-        const label = segment
-            .split('-')
-            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-            .join(' ')
+        let label = segment
+        
+        // Handle UUIDs in URL
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        if (uuidRegex.test(segment)) {
+            if (segments[index - 1] === 'projects') {
+                label = 'Project Details'
+            } else {
+                label = 'Details'
+            }
+        } else {
+            label = segment
+                .split('-')
+                .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+                .join(' ')
+        }
 
         breadcrumbs.push({
             label,
