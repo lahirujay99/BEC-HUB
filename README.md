@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BEC-HUB — Construction Project Management ORP System
 
-## Getting Started
+## The Story of BEC-HUB
 
-First, run the development server:
+Heavy civil engineering is a world of moving parts. On any given day at **Brian's Engineers Consortium**, hundreds of laborers, massive pieces of equipment, and tons of raw materials are moving across multiple project sites. 
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Historically, tracking all of this meant mountains of paperwork: handwritten daily logs delayed by weather, Bills of Quantities (BOQs) buried in hundreds of PDF pages, payment certificates calculated manually, and HR requests lost in transit between the site and the main office. When data is disconnected, projects slow down, miscommunications happen, and margins shrink.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+**Enter BEC-HUB.**
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+BEC-HUB was born out of a simple necessity: to bring the entire heavy civil engineering operation under one digital roof. It isn't just software; it's the central nervous system for Brian's Engineers Consortium—a true Operations Resource Planning (ORP) system.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Connecting the Site to the Office
 
-## Learn More
+Imagine a Site Engineer standing in the middle of a highway project. Instead of filling out a triplicate paper form at the end of the day, they log into BEC-HUB on their tablet. In minutes, they record the day's weather, the laborers present, equipment utilized, and the materials consumed. That data instantly populates the Project Dashboard at headquarters, giving Executives a real-time pulse of the operation.
 
-To learn more about Next.js, take a look at the following resources:
+### Automating the Impossible
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Construction relies heavily on massive, complex documents like Contracts, Meeting Minutes (MINs), and Bills of Quantities. Entering these into a database manually takes days and invites human error. 
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+BEC-HUB changes the game by employing a custom-built **AI Extraction Pipeline**. When an Editor uploads a 50-page BOQ image or a scanned PDF contract, BEC-HUB's AI engine reads the document, understands the context of the construction terminology, and automatically extracts every line item, quantity, and rate directly into the database. What used to take days now takes seconds.
 
-## Deploy on Vercel
+### One Source of Truth
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+With BEC-HUB, every aspect of the project lifecycle is integrated:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **The Project Dashboard**: The command center. Every active project, its financial health, schedule, and daily logs are visible at a glance.
+- **Inventory & Materials**: No more wondering where the cement went. Every bag is tracked from arrival to usage across different sites.
+- **HR & Payroll**: Laborers, auditors, and executives are all managed here. Attendance feeds directly into payment systems, and salary advances are tracked automatically.
+- **Billing & Variations**: Interim Payment Certificates (IPCs) and Variation Orders are generated, reviewed, and approved within the system, ensuring cash flow never stops.
+- **The Evidence Vault**: A categorized, secure photo library documenting site progress and weather events, protecting the consortium from unjustified claims.
+
+### Built on Trust and Security
+
+In construction, who signs off on what is critical. BEC-HUB handles this with an ironclad, dual-layer security system. A strictly enforced Role-Based Access Control (RBAC) ensures that a Laborer can only view their own payslips, an Auditor sees only the projects they are assigned to, an Editor manages the daily operations, and Executives have a bird's-eye view of the entire enterprise. 
+
+### The Future of Construction
+
+BEC-HUB isn't just about going paperless; it's about building faster, smarter, and with total transparency. It equips Brian's Engineers Consortium with the tools to tackle larger projects, deliver them on time, and build the infrastructure of tomorrow.
+
+Welcome to the Hub.

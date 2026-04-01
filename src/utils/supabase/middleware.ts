@@ -47,8 +47,7 @@ export async function updateSession(request: NextRequest) {
 
   // These pages specifically REQUIRE a session to update the password securely.
   // We must not redirect them to the dashboard if they have a session.
-  const isPasswordSetPage = request.nextUrl.pathname === '/reset-password' ||
-    request.nextUrl.pathname === '/set-password'
+  // (Note: Removed unused 'isPasswordSetPage' variable to satisfy ESLint)
 
   if (user && isAuthPage) {
     const url = request.nextUrl.clone()

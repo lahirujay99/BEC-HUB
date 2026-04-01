@@ -1,11 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AI_PROGRESS_STAGES, AIProgressStage } from "@/lib/ai/ai-progress";
+import { requireAuth } from "@/lib/auth-check";
 
 /**
  * SSE Endpoint for tracking AI Extraction Progress.
  * Clients connect to this expecting text/event-stream.
  */
 export async function GET(req: NextRequest) {
+    // 1. Enforce Authentication
+    try {
+        await requireAuth();
+    } catch (authError: any) {
+        return new NextResponse("Unauthorized", { status: 401 });
+    }
+
     const searchParams = req.nextUrl.searchParams;
     const jobId = searchParams.get("jobId");
 

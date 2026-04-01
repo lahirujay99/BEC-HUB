@@ -10,17 +10,28 @@ interface WelcomeHeaderProps {
 }
 
 export function WelcomeHeader({ firstName, role, children }: WelcomeHeaderProps) {
-    // Determine greeting based on current time
-    const hour = new Date().getHours()
+    // Get current time in Sri Lanka
+    const now = new Date();
+    
+    // Determine greeting based on Sri Lankan time
+    const hour = parseInt(
+        new Intl.DateTimeFormat("en-US", {
+            hour: "numeric",
+            hourCycle: "h23",
+            timeZone: "Asia/Colombo",
+        }).format(now)
+    );
+    
     let greeting = "Good Evening"
     if (hour < 12) greeting = "Good Morning"
     else if (hour < 18) greeting = "Good Afternoon"
 
-    // Format current date
-    const today = new Date().toLocaleDateString("en-US", {
+    // Format current date for Sri Lanka
+    const today = now.toLocaleDateString("en-US", {
         weekday: "long",
         month: "long",
         day: "numeric",
+        timeZone: "Asia/Colombo",
     })
 
     return (

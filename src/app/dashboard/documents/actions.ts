@@ -213,22 +213,8 @@ export async function incrementDownloadCount(id: string): Promise<ActionResponse
         process.env.SUPABASE_SERVICE_ROLE_KEY!
     )
 
-    // Use RPC method for atomic increment if available, otherwise just use standard update
-    // Since we haven't created an RPC, we'll fetch then update. (For MVP this is fine)
-    const { data, error: fetchError } = await supabaseAdmin
-        .from('doc_library')
-        .select('download_count')
-        .eq('id', id)
-        .single()
-
-    if (fetchError || !data) {
-        return { success: false, message: "Failed to fetch document." }
-    }
-
-    const { error } = await supabaseAdmin
-        .from('doc_library')
-        .update({ download_count: (data.download_count || 0) + 1 })
-        .eq('id', id)
+    // Use atomic RPC to prevent race conditions under high load
+    const { error } = await supabaseAdmin.rpc('increment_doc_download', { doc_id: id });
 
     if (error) {
         console.error("Increment Download Error:", error)

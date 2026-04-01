@@ -6,6 +6,7 @@ import { computeContentHash, getCachedResult, setCachedResult } from "@/lib/ai/a
 import { logAIUsage } from "@/lib/ai/ai-audit";
 import { createLogger } from "@/lib/logger";
 import { rateLimit } from "@/lib/rate-limit";
+import { requireAuth } from "@/lib/auth-check";
 
 const logger = createLogger('boq-extract-api');
 
@@ -15,6 +16,12 @@ export const dynamic = 'force-dynamic'; // Prevent caching
 
 export async function POST(req: NextRequest) {
     try {
+        // Enforce Authentication
+        try {
+            await requireAuth();
+        } catch (authError: any) {
+            return NextResponse.json({ success: false, error: authError.message || "Unauthorized" }, { status: 401 });
+        }
         // Apply rate limiting (e.g., max 5 requests per minute per IP)
         const ip = req.headers.get('x-forwarded-for') || 'anonymous';
         const rl = rateLimit(ip, 5, 60 * 1000); // 5 reqs / 60s
