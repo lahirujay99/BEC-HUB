@@ -6,6 +6,7 @@ import { getGeminiModel, generateContentWithResilience } from "@/lib/ai/gemini-c
 import { computeContentHash, getCachedResult, setCachedResult } from "@/lib/ai/ai-cache";
 import { logAIUsage } from "@/lib/ai/ai-audit";
 import { createLogger } from "@/lib/logger";
+import { requireAuth } from "@/lib/auth-check";
 
 const logger = createLogger('boq-extraction');
 
@@ -24,6 +25,8 @@ export async function extractBOQPageAction(
     mimeType: string
 ): Promise<ExtractionResult> {
     try {
+        await requireAuth();
+
         const model = getGeminiModel("boq", {
             maxOutputTokens: 8192,
             responseMimeType: "application/json",

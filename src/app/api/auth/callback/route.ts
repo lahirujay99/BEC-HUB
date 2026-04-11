@@ -8,7 +8,8 @@ export async function GET(request: Request) {
   const type = searchParams.get("type") as any;
 
   // The 'next' param is used to determine where to send the user after successful verification.
-  const next = searchParams.get("next") ?? "/dashboard";
+  const nextParam = searchParams.get("next") ?? "/dashboard";
+  const next = nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/dashboard';
 
   if (token_hash && type) {
     const supabase = await createClient();

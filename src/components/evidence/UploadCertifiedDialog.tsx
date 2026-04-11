@@ -117,7 +117,7 @@ export function UploadCertifiedDialog({
                             ) : (
                                 <>
                                     <FileUp className="h-8 w-8 mx-auto text-slate-400 mb-2" />
-                                    <span className="text-sm font-medium text-slate-600">Select Certified File (PDF/Image)</span>
+                                    <span className="text-sm font-medium text-slate-600">Select Certified File (any type)</span>
                                 </>
                             )}
                         </Label>
@@ -127,7 +127,6 @@ export function UploadCertifiedDialog({
                             type="file"
                             required={!selectedFile}
                             className="hidden"
-                            accept=".pdf,.jpg,.jpeg,.png,.docx,.doc,.xls,.xlsx"
                             onChange={handleFileChange}
                         />
                     </div>

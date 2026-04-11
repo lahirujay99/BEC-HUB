@@ -52,6 +52,26 @@ export async function uploadTemplate(formData: FormData): Promise<ActionResponse
         return { success: false, message: 'File and Name are required.' }
     }
 
+    // SECURITY: Validate File Type and Size
+    const ALLOWED_MIMES = [
+        'application/pdf', 
+        'application/msword', 
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.ms-excel',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'image/jpeg', 
+        'image/png'
+    ]
+    const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
+
+    if (!ALLOWED_MIMES.includes(file.type)) {
+        return { success: false, message: 'Invalid file type. Only PDF, Word, Excel, JPG, and PNG are allowed.' }
+    }
+
+    if (file.size > MAX_FILE_SIZE) {
+        return { success: false, message: 'File size exceeds the 10MB limit.' }
+    }
+
     // 3. Upload File to Storage
     const fileExt = file.name.split('.').pop() || ''
     const cleanFileName = sanitizeFilename(file.name)

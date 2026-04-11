@@ -17,6 +17,8 @@ export interface AttendanceQueryOptions {
 export async function getAttendanceData(options: AttendanceQueryOptions) {
     try {
         const supabase = await createServerClient()
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) throw new Error("Unauthorized")
 
         const { startDate, endDate, projectId, departmentId } = options
 

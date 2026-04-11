@@ -32,11 +32,14 @@ export async function getUnreadNotifications() {
 // Mark a single notification as read
 export async function markNotificationAsRead(notificationId: string) {
     const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { success: false, error: "Unauthorized" }
 
     const { error } = await supabase
         .from('notifications')
         .update({ is_read: true })
         .eq('id', notificationId)
+        .eq('profile_id', user.id)
 
     if (error) {
         logger.error({ err: error }, 'Error marking notification as read:')
@@ -102,11 +105,14 @@ export async function createNotification(
 // Delete a single notification
 export async function deleteNotification(notificationId: string) {
     const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { success: false, error: "Unauthorized" }
 
     const { error } = await supabase
         .from('notifications')
         .delete()
         .eq('id', notificationId)
+        .eq('profile_id', user.id)
 
     if (error) {
         logger.error({ err: error }, 'Error deleting notification:')

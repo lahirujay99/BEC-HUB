@@ -213,6 +213,9 @@ export async function deleteLeaveType(id: string) {
 export async function getLeaveTypes() {
     try {
         const supabase = await createServerClient()
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) throw new Error("Unauthorized")
+
         const { data, error } = await supabase
             .from('leave_types')
             .select('*')
@@ -236,6 +239,9 @@ export interface LeaveQueryOptions {
 export async function getLeaveRequests(options: LeaveQueryOptions = {}) {
     try {
         const supabase = await createServerClient()
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) throw new Error("Unauthorized")
+
         const { status, employeeId, page = 1, limit = 10 } = options
 
         let query = supabase

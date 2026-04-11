@@ -5,6 +5,7 @@ import { createClient as createServerClient } from "@/utils/supabase/server"
 import { revalidatePath } from "next/cache"
 import { createSystemUser } from '@/lib/actions/user-management'
 import { createLogger } from '@/lib/logger'
+import { requireSuperAdmin } from '@/lib/auth-check'
 
 const logger = createLogger('settings-actions')
 
@@ -16,24 +17,7 @@ const supabaseAdmin = createClient(
     process.env.SUPABASE_SERVICE_ROLE_KEY!
 )
 
-/**
- * Helper to ensure the caller is an Editor
- */
-async function verifyEditor() {
-    const supabase = await createServerClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) throw new Error("Not authenticated")
 
-    const { data: profile } = await supabase
-        .from('profiles')
-        .select('role')
-        .eq('id', user.id)
-        .single()
-
-    if (!['editor', 'super_admin'].includes(profile?.role || '')) {
-        throw new Error("Unauthorized - Editor or Super Admin role required")
-    }
-}
 
 /**
  * Server Action: Update User Profile & Role
@@ -53,8 +37,14 @@ export async function updateUserProfile(
     }
 ) {
     try {
-        // 1. Authenticate the Editor
-        await verifyEditor()
+        // 1. Authenticate as Super Admin
+        await requireSuperAdmin()
+
+        // Validate role input
+        const allowedRoles = ['super_admin', 'editor', 'auditor', 'executive', 'laborer']
+        if (!allowedRoles.includes(role)) {
+            return { success: false, error: "Invalid role specified." }
+        }
 
         const updatePayload: any = {
             full_name: fullName,
@@ -129,8 +119,8 @@ export async function updateUserProfile(
  */
 export async function deleteSystemUser(userId: string) {
     try {
-        // 1. Authenticate the Editor
-        await verifyEditor()
+        // 1. Authenticate as Super Admin
+        await requireSuperAdmin()
 
         // 1.5 Prevent self-deletion
         const currentUser = (await createServerClient()).auth.getUser()
@@ -220,7 +210,13 @@ export async function createUser(data: { email: string, password?: string, fullN
  */
 export async function resetUserPassword(userId: string, newPassword: string) {
     try {
-        await verifyEditor()
+        await requireSuperAdmin()
+
+        const passwordRegex = /^(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}$/
+        if (!passwordRegex.test(newPassword)) {
+            return { success: false, error: "Password must be at least 8 characters, contain an uppercase letter, a number, and a special character." }
+        }
+
         const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, {
             password: newPassword
         })
@@ -238,7 +234,7 @@ export async function resetUserPassword(userId: string, newPassword: string) {
  */
 export async function toggleUserStatus(userId: string, isActive: boolean) {
     try {
-        await verifyEditor()
+        await requireSuperAdmin()
 
         // Prevent self-deactivation
         const currentUser = (await createServerClient()).auth.getUser()

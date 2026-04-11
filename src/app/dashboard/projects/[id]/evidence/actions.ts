@@ -28,6 +28,12 @@ export async function uploadEvidence(formData: FormData, projectId: string) {
     return { success: false, message: "Missing required fields" }
   }
 
+  // SECURITY: Enforce max file size (25MB) — no MIME restriction per client request
+  const MAX_PROJECT_FILE_SIZE = 25 * 1024 * 1024
+  if (file.size > MAX_PROJECT_FILE_SIZE) {
+    return { success: false, message: 'File size exceeds the 25MB limit.' }
+  }
+
   // 3. Upload File to Storage
   // Logic: project_id / category / timestamp_filename
   const fileExt = file.name.split('.').pop()
@@ -87,6 +93,12 @@ export async function certifyDocument(formData: FormData, projectId: string, doc
   const file = formData.get('file') as File
   if (!file || !docId) {
     return { success: false, message: "Missing required fields" }
+  }
+
+  // SECURITY: Enforce max file size (25MB) — no MIME restriction per client request
+  const MAX_PROJECT_FILE_SIZE = 25 * 1024 * 1024
+  if (file.size > MAX_PROJECT_FILE_SIZE) {
+    return { success: false, message: 'File size exceeds the 25MB limit.' }
   }
 
   // 1.5 Fetch existing document to check for old certified file

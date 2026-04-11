@@ -114,7 +114,7 @@ export function UploadEvidenceDialog({ projectId, isReadOnly = false }: { projec
               ) : (
                  <>
                     <FileUp className="h-8 w-8 mx-auto text-slate-400 mb-2" />
-                    <span className="text-sm font-medium text-slate-600">Click to Select File (PDF / Image)</span>
+                    <span className="text-sm font-medium text-slate-600">Click to Select File (any type)</span>
                  </>
               )}
             </Label>
@@ -124,7 +124,6 @@ export function UploadEvidenceDialog({ projectId, isReadOnly = false }: { projec
                 type="file" 
                 required={!selectedFile}
                 className="hidden" 
-                accept=".pdf,.jpg,.jpeg,.png,.docx,.doc,.xls,.xlsx" 
                 onChange={handleFileChange}
             />
           </div>

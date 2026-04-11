@@ -3,6 +3,7 @@
 import { createClient } from "@/utils/supabase/server"
 import { CreateIpcInput, CreateIpcSchema, UpdateIpcLineItemInput, UpdateIpcLineItemSchema, UpdateIpcStatusInput, UpdateIpcStatusSchema, CertifyIpcLineItemInput, CertifyIpcLineItemSchema, UpdateIpcFinancialsInput, UpdateIpcFinancialsSchema, UpdateProjectFinancialSettingsSchema } from "@/lib/schemas/ipc-billing"
 import { revalidatePath } from "next/cache"
+import { requireProjectAccess } from "@/lib/auth-check"
 
 import { ActionResponse } from '@/types/actions'
 import { createLogger } from "@/lib/logger";
@@ -105,6 +106,11 @@ export async function createIpcAction(
  * Gets all IPCs for a project.
  */
 export async function getProjectIpcsAction(projectId: string): Promise<ActionResponse<any[]>> {
+    try {
+        await requireProjectAccess(projectId)
+    } catch (err: any) {
+        return { success: false, error: err.message || "Unauthorized" }
+    }
     const supabase = await createClient()
 
     const { data, error } = await supabase
@@ -135,6 +141,27 @@ export async function updateIpcClaimAction(
     const validated = UpdateIpcLineItemSchema.safeParse(input)
     if (!validated.success) {
         return { success: false, error: validated.error.issues[0].message }
+    }
+
+    // Verify line item belongs to this project via its IPC header
+    const { data: lineCheck } = await supabase
+        .from('ipc_line_items')
+        .select('id, ipc_header_id')
+        .eq('id', lineItemId)
+        .single()
+
+    if (lineCheck) {
+        const { data: headerCheck } = await supabase
+            .from('ipc_headers')
+            .select('id')
+            .eq('id', lineCheck.ipc_header_id)
+            .eq('project_id', projectId)
+            .single()
+        if (!headerCheck) {
+            return { success: false, error: "Line item not found in this project." }
+        }
+    } else {
+        return { success: false, error: "Line item not found." }
     }
 
     const updateData: Record<string, number> = { claimed_qty: validated.data.claimed_qty };
@@ -366,6 +393,11 @@ export async function updateIpcStatusAction(
  * Gets specific IPC Details (Header + Line Items).
  */
 export async function getIpcDetailsAction(projectId: string, ipcId: string): Promise<ActionResponse<any>> {
+    try {
+        await requireProjectAccess(projectId)
+    } catch (err: any) {
+        return { success: false, error: err.message || "Unauthorized" }
+    }
     const supabase = await createClient()
 
     // Get the header (without profile join due to missing FK constraint)

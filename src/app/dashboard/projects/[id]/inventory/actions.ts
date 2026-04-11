@@ -3,7 +3,7 @@
 import { createClient } from '@/utils/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
-import { requireWriteAccess } from '@/lib/auth-check'
+import { requireWriteAccess, requireAuth } from '@/lib/auth-check'
 
 export async function manageStock(
   projectId: string,
@@ -185,6 +185,22 @@ export async function uploadGRNEvidence(projectId: string, formData: FormData) {
 
     const file = formData.get('file') as File
     if (!file) throw new Error("No file uploaded")
+
+    // SECURITY: Validate File Type and Size
+    const ALLOWED_MIMES = [
+        'application/pdf', 
+        'image/jpeg', 
+        'image/png'
+    ]
+    const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
+
+    if (!ALLOWED_MIMES.includes(file.type)) {
+        throw new Error("Invalid file type. Only PDF, JPG, and PNG are allowed for evidence.")
+    }
+
+    if (file.size > MAX_FILE_SIZE) {
+        throw new Error("File size exceeds the 5MB limit.")
+    }
 
     const fileExt = file.name.split('.').pop()
     const fileName = `${projectId}/grn/${Date.now()}.${fileExt}`
@@ -407,6 +423,11 @@ export async function bulkReceiveStock(
 }
 
 export async function getInventoryHistory(inventoryId: string) {
+  try {
+    await requireAuth()
+  } catch (error) {
+    return []
+  }
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('inventory_transactions')

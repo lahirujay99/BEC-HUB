@@ -1,7 +1,7 @@
 "use server"
 
 import { createClient } from "@/utils/supabase/server"
-import { requireWriteAccess } from "@/lib/auth-check"
+import { requireWriteAccess, requireProjectAccess } from "@/lib/auth-check"
 import { CreateVariationSchema, CreateVariationInput, UpdateVariationStatusInput, UpdateVariationStatusSchema } from "@/lib/schemas/variation-ledger"
 import { revalidatePath } from "next/cache"
 
@@ -17,6 +17,11 @@ export async function createVariationAction(
     projectId: string,
     input: CreateVariationInput
 ): Promise<ActionResponse> {
+    try {
+        await requireWriteAccess(projectId)
+    } catch (err: any) {
+        return { success: false, error: err.message || "Unauthorized" }
+    }
     const supabase = await createClient()
 
     // Validate Input
@@ -64,6 +69,11 @@ export async function createVariationAction(
  * Fetches all variations for a specific project.
  */
 export async function getProjectVariationsAction(projectId: string): Promise<ActionResponse<any[]>> {
+    try {
+        await requireProjectAccess(projectId)
+    } catch (err: any) {
+        return { success: false, error: err.message || "Unauthorized" }
+    }
     const supabase = await createClient()
 
     // 1. Fetch variations and BOQ nodes
